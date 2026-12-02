@@ -1,0 +1,452 @@
+import { imageUrl } from "@/lib/export";
+import { EDITABLE_PROPERTIES, type DesignElement, type DesignPage } from "@pryntkit/design-schema";
+import { Input, Textarea } from "@pryntkit/ui/components/input";
+import { AiWrite } from "@/components/ai/ai-write";
+import { Checkbox, Label } from "@pryntkit/ui/components/primitives";
+import { Button } from "@pryntkit/ui/components/button";
+import { Frame, ImagePlus } from "lucide-react";
+import { useId, useState } from "react";
+import { AlignPanel } from "./align-panel";
+import { AssetPicker } from "./asset-picker";
+import { FrameShapePicker } from "./frame-shape-picker";
+import { ColorLinkNote, ColorLinkPanel } from "./color-link-panel";
+import { useStore } from "zustand";
+import { type BuilderStore, uniqueId } from "./builder-store";
+import { boxedSize } from "@pryntkit/renderer";
+
+const sel = "h-9 w-full rounded-md bg-secondary px-2 text-sm";
+
+function Num({ label, value, onChange, step = 1, min, max }: { label: string; value: number | undefined; onChange: (v: number) => void; step?: number; min?: number; max?: number }) {
+  const id = useId();
+  return (
+    <div className="grid gap-1">
+      <Label htmlFor={id} className="text-xs text-muted-foreground">{label}</Label>
+      <Input
+        id={id}
+        type="number"
+        step={step}
+        min={min}
+        max={max}
+        value={Number.isFinite(value) ? Math.round((value ?? 0) * 100) / 100 : ""}
+        onChange={(e) => {
+          const n = Number(e.target.value);
+          if (e.target.value !== "" && Number.isFinite(n)) onChange(min !== undefined ? Math.max(min, max !== undefined ? Math.min(max, n) : n) : n);
+        }}
+        className="h-9"
+      />
+    </div>
+  );
+}
+
+function Color({ label, value, onChange, allowNone }: { label: string; value: string | null | undefined; onChange: (v: string | null) => void; allowNone?: boolean }) {
+  const id = useId();
+  const v = value ?? null;
+  return (
+    <div className="grid gap-1">
+      <Label htmlFor={id} className="text-xs text-muted-foreground">{label}</Label>
+      <div className="flex items-center gap-2">
+        <input type="color" aria-label={`${label} picker`} value={v ?? "#ffffff"} disabled={v === null} onChange={(e) => onChange(e.target.value)} className="h-9 w-10 rounded" />
+        <Input id={id} value={v ?? ""} placeholder={allowNone ? "none" : ""} maxLength={7} className="h-9 font-mono" onChange={(e) => (/^#[0-9a-fA-F]{6}$/.test(e.target.value) ? onChange(e.target.value) : e.target.value === "" && allowNone ? onChange(null) : undefined)} />
+        {allowNone && (
+          <button type="button" className="text-xs underline" onClick={() => onChange(v === null ? "#171a20" : null)}>
+            {v === null ? "Add" : "None"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+type ImageEl = Extract<DesignElement, { type: "image" }>;
+
+/**
+ * Turns a shape into a customer photo frame of the same shape, in place (same id and layer).
+ * Field links that don't apply to photos (fill, outline colour) are dropped.
+ */
+export function shapeToFrame(store: BuilderStore, page: number, id: string) {
+  store.getState().apply((s) => {
+    const els = s.doc.pages[page]!.elements;
+    const i = els.findIndex((e) => e.id === id);
+    const el = els[i];
+    if (!el || (el.type !== "rect" && el.type !== "ellipse" && el.type !== "path")) return s;
+    const clip: ImageEl["clip"] =
+      el.type === "ellipse" ? { shape: "ellipse" } : el.type === "rect" ? { shape: "rect", radius: el.radius ?? 0 } : { shape: "path", d: el.d, viewWidth: el.view?.width ?? el.width, viewHeight: el.view?.height ?? el.height };
+    // Path strokes in view units become canvas units on the frame.
+    const strokeScale = el.type === "path" && el.view ? Math.sqrt((el.width / el.view.width) * (el.height / el.view.height)) : 1;
+    const frame: ImageEl = {
+      id: el.id, type: "image", x: el.x, y: el.y, width: el.width, height: el.height,
+      ...(el.rotation ? { rotation: el.rotation } : {}), ...(el.opacity !== undefined ? { opacity: el.opacity } : {}), ...(el.groupId ? { groupId: el.groupId } : {}),
+      src: "", fit: "cover", placeholder: "Add your photo", clip,
+      ...(el.stroke && el.strokeWidth ? { frameStroke: el.stroke, frameStrokeWidth: el.strokeWidth * strokeScale } : {}),
+    };
+    els[i] = frame;
+    const allowed = EDITABLE_PROPERTIES.image as readonly string[];
+    for (const f of s.fields) f.targets = f.targets.filter((t) => t.elementId !== id || allowed.includes(t.property));
+    s.fields = s.fields.filter((f) => f.targets.length > 0);
+    return s;
+  });
+}
+
+/** Puts a customer photo frame directly under an artwork image (e.g. a PNG frame with a transparent window). */
+export function addPhotoBehind(store: BuilderStore, page: number, id: string) {
+  store.getState().apply((s) => {
+    const els = s.doc.pages[page]!.elements;
+    const i = els.findIndex((e) => e.id === id);
+    const art = els[i];
+    if (!art) return s;
+    const frame: ImageEl = {
+      id: uniqueId(s.doc, "photo"), type: "image", x: art.x, y: art.y, width: art.width, height: art.height,
+      ...(art.rotation ? { rotation: art.rotation } : {}), ...(art.groupId ? { groupId: art.groupId } : {}),
+      src: "", fit: "cover", placeholder: "Add your photo",
+    };
+    els.splice(i, 0, frame);
+    queueMicrotask(() => store.getState().select(frame.id));
+    return s;
+  });
+}
+
+const canFrame = (el: DesignElement) => (el.type === "rect" || el.type === "ellipse" || el.type === "path") && el.width >= 10 && el.height >= 10;
+
+export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore; templateTitle?: string }) {
+  const doc = useStore(store, (s) => s.doc);
+  const page = useStore(store, (s) => s.page);
+  const selectedId = useStore(store, (s) => s.selectedId);
+  const selectedCount = useStore(store, (s) => s.selectedIds.length);
+  const fields = useStore(store, (s) => s.fields);
+  const el = doc.pages[page]?.elements.find((e) => e.id === selectedId);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const up = (patch: Partial<DesignElement>) => el && store.getState().updateElement(el.id, patch);
+
+  if (selectedCount > 1) {
+    return (
+      <div className="grid gap-4">
+        <AlignPanel store={store} />
+        <ColorLinkPanel store={store} />
+        <p className="text-xs text-muted-foreground">
+          Drag to move them together · arrows nudge · Ctrl+G groups · Ctrl+Shift+G ungroups · Delete removes. Double-click an item inside a group to edit it on its own.
+        </p>
+      </div>
+    );
+  }
+
+  if (!el) {
+    const p = doc.pages[page] as DesignPage | undefined;
+    return (
+      <div className="grid gap-4">
+        <p className="text-sm font-medium">Page {page + 1}</p>
+        {p && (
+          <Color
+            label="Background"
+            value={p.background}
+            onChange={(v) =>
+              v &&
+              store.getState().apply((s) => {
+                s.doc.pages[page]!.background = v;
+                return s;
+              }, "page-bg")
+            }
+          />
+        )}
+        <p className="text-xs text-muted-foreground">
+          {doc.physical.width} × {doc.physical.height} {doc.physical.unit}
+          {doc.physical.unit === "mm" && ` · ${doc.bleed} mm bleed`}. Select an element to edit it.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-4">
+      <AlignPanel store={store} />
+      <p className="text-sm font-medium capitalize">
+        {el.type === "rect" ? "Rectangle" : el.type === "ellipse" ? "Ellipse" : el.type === "qr" ? "QR code" : el.type === "image" ? "Photo frame / image" : el.type === "calendar" ? "Calendar" : el.type} <span className="font-mono text-xs text-muted-foreground">{el.id}</span>
+      </p>
+      <ColorLinkNote store={store} el={el} />
+      {canFrame(el) && (
+        <div className="grid gap-1 rounded-md bg-surface p-3">
+          <Button type="button" size="sm" variant="secondary" onClick={() => shapeToFrame(store, page, el.id)}>
+            <Frame /> Convert to photo frame
+          </Button>
+          <p className="text-xs text-muted-foreground">Customers’ photos will fill this exact shape. Then tick “Photo” under Fields.</p>
+        </div>
+      )}
+      {el.type === "image" && el.src && (
+        <div className="grid gap-1 rounded-md bg-surface p-3">
+          <Button type="button" size="sm" variant="secondary" onClick={() => addPhotoBehind(store, page, el.id)}>
+            <Frame /> Use as frame (photo goes behind)
+          </Button>
+          <p className="text-xs text-muted-foreground">For PNG frames with a see-through window: adds a photo slot under this image. Resize the slot to the window, then tick “Photo” under Fields.</p>
+        </div>
+      )}
+
+      {el.type === "text" && (
+        <>
+          <div className="grid gap-1">
+            <Label htmlFor="p-text" className="text-xs text-muted-foreground">Text</Label>
+            <Textarea id="p-text" rows={3} value={el.text} maxLength={2000} onChange={(e) => up({ text: e.target.value })} />
+            {(() => {
+              // If this text is a customer field, respect that field's limits.
+              const field = fields.find((f) => f.targets.some((t) => t.elementId === el.id && t.property === "text"));
+              return (
+                <AiWrite
+                  context={{
+                    purpose: "builder",
+                    templateTitle,
+                    fieldLabel: field?.label ?? "Text on the design",
+                    currentValue: el.text,
+                    maxLength: field?.maxLength ?? 200,
+                    maxLines: field ? (field.type === "multiline" ? (field.maxLines ?? 3) : 1) : Math.max(1, el.text.split("\n").length),
+                  }}
+                  onApply={(text) => up({ text })}
+                />
+              );
+            })()}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-1">
+              <Label htmlFor="p-font" className="text-xs text-muted-foreground">Font</Label>
+              <select id="p-font" className={sel} value={el.fontFamily} onChange={(e) => up({ fontFamily: e.target.value as typeof el.fontFamily })}>
+                <option value="sans">Inter (sans)</option>
+                <option value="serif">Lora (serif)</option>
+                <option value="display">Inter display</option>
+              </select>
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="p-weight" className="text-xs text-muted-foreground">Weight</Label>
+              <select id="p-weight" className={sel} value={el.fontWeight} onChange={(e) => up({ fontWeight: Number(e.target.value) as typeof el.fontWeight })}>
+                {[400, 500, 600, 700, 800].map((w) => <option key={w} value={w}>{w}</option>)}
+              </select>
+            </div>
+            <Num label="Size" value={el.fontSize} min={4} max={600} onChange={(v) => up({ fontSize: v })} />
+            <div className="grid gap-1">
+              <Label htmlFor="p-align" className="text-xs text-muted-foreground">Align</Label>
+              <select id="p-align" className={sel} value={el.align} onChange={(e) => up({ align: e.target.value as typeof el.align })}>
+                <option value="left">Left</option>
+                <option value="center">Centre</option>
+                <option value="right">Right</option>
+              </select>
+            </div>
+            <Num label="Line height" value={el.lineHeight} step={0.05} min={0.6} max={4} onChange={(v) => up({ lineHeight: v })} />
+            <Num label="Letter spacing" value={el.letterSpacing} step={0.5} min={-20} max={50} onChange={(v) => up({ letterSpacing: v })} />
+          </div>
+          <Color label="Colour" value={el.color} onChange={(v) => v && up({ color: v })} />
+          <div className="flex gap-4">
+            <Label className="font-normal"><Checkbox checked={el.italic} onCheckedChange={(v) => up({ italic: v === true })} /> Italic</Label>
+            <Label className="font-normal"><Checkbox checked={el.uppercase} onCheckedChange={(v) => up({ uppercase: v === true })} /> Uppercase</Label>
+          </div>
+          <div className="grid gap-2 rounded-md border p-3">
+            <Label className="font-normal">
+              <Checkbox
+                checked={!!el.boxes}
+                onCheckedChange={(v) =>
+                  up({ boxes: v === true ? { fill: "#2f4f4f", stroke: "#2f4f4f", strokeWidth: 2, shape: "square", padding: 0.15, gap: Math.round(el.fontSize * 0.1), radius: 0 } : undefined })
+                }
+              />
+              Boxed letters
+            </Label>
+            {el.boxes && (
+              <>
+                <p className="text-xs text-muted-foreground">
+                  Each character gets its own box. Spaces stay empty. Boxes never resize: shorter customer text keeps the box size and moves to follow the alignment.
+                </p>
+                <div className="grid gap-1">
+                  <Label htmlFor="p-box-shape" className="text-xs text-muted-foreground">Box shape</Label>
+                  <select id="p-box-shape" className={sel} value={el.boxes.shape ?? "square"} onChange={(e) => up({ boxes: { ...el.boxes!, shape: e.target.value as "square" | "tall" } })}>
+                    <option value="square">Square (1 : 1)</option>
+                    <option value="tall">Tall rectangle (1 wide : 1.5 high)</option>
+                  </select>
+                </div>
+                {(() => {
+                  // Reserve room for the longest text a customer may enter, so alignment has space to work in.
+                  const linked = fields.find((f) => f.targets.some((t) => t.elementId === el.id && t.property === "text"));
+                  const lines = el.text.split("\n");
+                  const chars = linked?.maxLength ?? Math.max(...lines.map((l) => Array.from(l).length), 1);
+                  const size = boxedSize(el, chars, lines.length);
+                  return (
+                    size && (
+                      <Button type="button" size="sm" variant="secondary" onClick={() => up({ width: Math.round(size.width * 10) / 10, height: Math.round(size.height * 10) / 10 })}>
+                        Fit width to {chars} characters{linked?.maxLength ? " (field max)" : ""}
+                      </Button>
+                    )
+                  );
+                })()}
+                <Color label="Box background" value={el.boxes.fill} allowNone onChange={(v) => up({ boxes: { ...el.boxes!, fill: v } })} />
+                <Color label="Box outline" value={el.boxes.stroke} allowNone onChange={(v) => up({ boxes: { ...el.boxes!, stroke: v } })} />
+                <div className="grid grid-cols-2 gap-2">
+                  {el.boxes.stroke && <Num label="Outline width" value={el.boxes.strokeWidth} min={0} max={50} step={0.5} onChange={(v) => up({ boxes: { ...el.boxes!, strokeWidth: v } })} />}
+                  <Num label="Padding (× size)" value={el.boxes.padding} min={0} max={1} step={0.05} onChange={(v) => up({ boxes: { ...el.boxes!, padding: v } })} />
+                  <Num label="Gap" value={el.boxes.gap} min={0} max={500} onChange={(v) => up({ boxes: { ...el.boxes!, gap: v } })} />
+                  <Num label="Corner radius" value={el.boxes.radius} min={0} max={500} onChange={(v) => up({ boxes: { ...el.boxes!, radius: v } })} />
+                </div>
+              </>
+            )}
+          </div>
+        </>
+      )}
+
+      {(el.type === "rect" || el.type === "ellipse" || el.type === "path") && (
+        <>
+          <Color label="Fill" value={el.fill} allowNone onChange={(v) => up({ fill: v })} />
+          <Color label="Outline" value={el.stroke ?? null} allowNone onChange={(v) => up({ stroke: v ?? undefined, strokeWidth: v ? (el.strokeWidth ?? 2) : undefined })} />
+          {el.stroke && <Num label="Outline width" value={el.strokeWidth ?? 1} min={0} max={100} step={0.5} onChange={(v) => up({ strokeWidth: v })} />}
+          {el.type === "rect" && <Num label="Corner radius" value={el.radius ?? 0} min={0} max={500} onChange={(v) => up({ radius: v })} />}
+          {el.type === "path" && (
+            <div className="grid gap-1">
+              <Label htmlFor="p-d" className="text-xs text-muted-foreground">Path data (advanced)</Label>
+              <Textarea
+                id="p-d"
+                rows={3}
+                className="font-mono text-xs"
+                value={el.d}
+                onChange={(e) => /^[MmLlHhVvCcSsQqTtAaZz0-9 .,\-eE]{1,20000}$/.test(e.target.value) && up({ d: e.target.value })}
+              />
+            </div>
+          )}
+        </>
+      )}
+
+      {el.type === "qr" && (
+        <>
+          <div className="grid gap-1">
+            <Label htmlFor="p-qr" className="text-xs text-muted-foreground">Default content</Label>
+            <Input id="p-qr" value={el.content} maxLength={900} onChange={(e) => up({ content: e.target.value })} />
+          </div>
+          <Color label="Foreground" value={el.foreground} onChange={(v) => v && up({ foreground: v })} />
+          <Color label="Background" value={el.background} allowNone onChange={(v) => up({ background: v })} />
+          <div className="grid gap-1">
+            <Label htmlFor="p-ec" className="text-xs text-muted-foreground">Error correction</Label>
+            <select id="p-ec" className={sel} value={el.errorCorrection} onChange={(e) => up({ errorCorrection: e.target.value as typeof el.errorCorrection })}>
+              <option value="L">Low (7%)</option>
+              <option value="M">Medium (15%)</option>
+              <option value="Q">Quartile (25%)</option>
+              <option value="H">High (30%)</option>
+            </select>
+          </div>
+        </>
+      )}
+
+      {el.type === "calendar" && (
+        <>
+          <div className="grid gap-1">
+            <Label htmlFor="p-date" className="text-xs text-muted-foreground">Date shown (month) and marked</Label>
+            <Input id="p-date" type="date" value={el.date} onChange={(e) => up({ date: e.target.value })} className="h-9" />
+            <p className="text-xs text-muted-foreground">Tick “Date” under Fields so customers pick their own date.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-1">
+              <Label htmlFor="p-marker" className="text-xs text-muted-foreground">Marker</Label>
+              <select id="p-marker" className={sel} value={el.marker} onChange={(e) => up({ marker: e.target.value as typeof el.marker })}>
+                <option value="heart">Heart</option>
+                <option value="circle">Circle</option>
+                <option value="square">Square</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="p-week" className="text-xs text-muted-foreground">Week starts on</Label>
+              <select id="p-week" className={sel} value={el.weekStart} onChange={(e) => up({ weekStart: e.target.value as typeof el.weekStart })}>
+                <option value="sunday">Sunday</option>
+                <option value="monday">Monday</option>
+              </select>
+            </div>
+          </div>
+          <Color label="Marker colour" value={el.markerColor} onChange={(v) => v && up({ markerColor: v })} />
+          <Label className="font-normal">
+            <Checkbox checked={el.markerFilled} onCheckedChange={(v) => up({ markerFilled: v === true })} /> Filled marker
+          </Label>
+          {el.markerFilled && <Color label="Marked day number" value={el.markerTextColor} onChange={(v) => v && up({ markerTextColor: v })} />}
+          <Color label="Day numbers" value={el.color} onChange={(v) => v && up({ color: v })} />
+          <Color label="Month heading" value={el.titleColor} allowNone onChange={(v) => up({ titleColor: v })} />
+          <Color label="Weekday names" value={el.weekdayColor} allowNone onChange={(v) => up({ weekdayColor: v })} />
+          <Color label="Grid lines" value={el.gridColor} allowNone onChange={(v) => up({ gridColor: v })} />
+          <div className="grid grid-cols-2 gap-2">
+            <Num label="Grid width" value={el.gridWidth} min={0} max={20} step={0.5} onChange={(v) => up({ gridWidth: v })} />
+            <div className="grid gap-1">
+              <Label htmlFor="p-cfont" className="text-xs text-muted-foreground">Font</Label>
+              <select id="p-cfont" className={sel} value={el.fontFamily} onChange={(e) => up({ fontFamily: e.target.value as typeof el.fontFamily })}>
+                <option value="sans">Inter (sans)</option>
+                <option value="serif">Lora (serif)</option>
+                <option value="display">Inter display</option>
+              </select>
+            </div>
+          </div>
+          <Label className="font-normal">
+            <Checkbox checked={el.uppercase} onCheckedChange={(v) => up({ uppercase: v === true })} /> Capital letters for month and weekdays
+          </Label>
+        </>
+      )}
+
+      {el.type === "image" && (
+        <>
+          <div className="grid gap-2">
+            <Label className="text-xs text-muted-foreground">Image</Label>
+            {el.src && !el.src.startsWith("upload:") && (
+              <div className="flex h-24 items-center justify-center rounded-md bg-surface p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element -- template artwork preview */}
+                <img src={imageUrl(el.src)} alt="" className="max-h-full max-w-full object-contain" />
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="secondary" onClick={() => setPickerOpen(true)}>
+                <ImagePlus /> {el.src ? "Replace image" : "Choose image"}
+              </Button>
+              {el.src && (
+                <Button type="button" size="sm" variant="ghost" onClick={() => up({ src: "" })}>
+                  Remove
+                </Button>
+              )}
+            </div>
+            <details className="text-xs">
+              <summary className="cursor-pointer text-muted-foreground">Use a web address instead</summary>
+              <Input
+                id="p-src"
+                aria-label="Image web address"
+                className="mt-2 h-8"
+                value={el.src.startsWith("upload:") ? "" : el.src}
+                placeholder="https://…"
+                onChange={(e) => up({ src: e.target.value })}
+              />
+            </details>
+            <p className="text-xs text-muted-foreground">
+              Fixed artwork appears on every customer&apos;s design. For a customer photo instead, leave it empty and make “Photo” editable.
+            </p>
+            <AssetPicker
+              open={pickerOpen}
+              onOpenChange={setPickerOpen}
+              onPick={(a) =>
+                // Fit the frame to the image's proportions (keeping the current width).
+                up({ src: a.url, height: Math.round(((el.width * a.height) / a.width) * 10) / 10, fit: "contain" })
+              }
+            />
+          </div>
+          <div className="grid gap-2 rounded-md border p-3">
+              <FrameShapePicker store={store} el={el} />
+              {el.clip?.shape === "rect" && <Num label="Corner radius" value={el.clip.radius} min={0} onChange={(v) => up({ clip: { shape: "rect", radius: v } })} />}
+              <Color label="Frame outline" value={el.frameStroke ?? null} allowNone onChange={(v) => up(v ? { frameStroke: v, frameStrokeWidth: el.frameStrokeWidth || 4 } : { frameStroke: undefined, frameStrokeWidth: undefined })} />
+              {el.frameStroke && <Num label="Outline width" value={el.frameStrokeWidth} min={0} max={200} onChange={(v) => up({ frameStrokeWidth: v })} />}
+          </div>
+          <div className="grid gap-1">
+            <Label htmlFor="p-ph" className="text-xs text-muted-foreground">Placeholder text</Label>
+            <Input id="p-ph" value={el.placeholder ?? ""} maxLength={40} onChange={(e) => up({ placeholder: e.target.value || undefined })} />
+          </div>
+          <div className="grid gap-1">
+            <Label htmlFor="p-fit" className="text-xs text-muted-foreground">Fit</Label>
+            <select id="p-fit" className={sel} value={el.fit} onChange={(e) => up({ fit: e.target.value as typeof el.fit })}>
+              <option value="cover">Fill the frame (crop)</option>
+              <option value="contain">Fit inside the frame</option>
+            </select>
+          </div>
+        </>
+      )}
+
+      <div className="grid grid-cols-2 gap-2 border-t pt-4">
+        <Num label="X" value={el.x} onChange={(v) => up({ x: v })} />
+        <Num label="Y" value={el.y} onChange={(v) => up({ y: v })} />
+        <Num label="Width" value={el.width} min={1} onChange={(v) => up({ width: v })} />
+        <Num label="Height" value={el.height} min={0} onChange={(v) => up({ height: v })} />
+        <Num label="Rotation°" value={el.rotation ?? 0} min={-360} max={360} onChange={(v) => up({ rotation: v || undefined })} />
+        <Num label="Opacity %" value={Math.round((el.opacity ?? 1) * 100)} min={0} max={100} onChange={(v) => up({ opacity: v >= 100 ? undefined : v / 100 })} />
+      </div>
+    </div>
+  );
+}

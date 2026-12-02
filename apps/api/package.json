@@ -1,0 +1,50 @@
+{
+  "name": "@pryntkit/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch --env-file ../../.env",
+    "start": "node --env-file-if-exists=../../.env dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "admin:bootstrap": "node --env-file-if-exists=../../.env dist/scripts/bootstrap-admin.js"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1161.0",
+    "@aws-sdk/s3-request-presigner": "^3.1161.0",
+    "@pryntkit/auth": "workspace:*",
+    "@pryntkit/db": "workspace:*",
+    "@pryntkit/design-schema": "workspace:*",
+    "@pryntkit/email": "workspace:*",
+    "@pryntkit/exporter": "workspace:*",
+    "@pryntkit/queue": "workspace:*",
+    "@pryntkit/renderer": "workspace:*",
+    "@nestjs/bullmq": "^12.0.0",
+    "@nestjs/common": "12.3.2",
+    "@nestjs/core": "12.3.2",
+    "@nestjs/platform-express": "12.3.2",
+    "bullmq": "catalog:",
+    "helmet": "^8.3.0",
+    "ioredis": "catalog:",
+    "multer": "^2.5.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "sharp": "^0.35.5",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.11",
+    "@nestjs/testing": "^12.3.2",
+    "@swc/core": "^1.16.21",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "catalog:",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.1",
+    "typescript": "catalog:",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "catalog:"
+  }
+}

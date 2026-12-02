@@ -1,0 +1,20 @@
+{
+  "name": "@pryntkit/renderer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": { "@pryntkit/design-schema": "workspace:*", "qrcode-generator": "2.0.4" },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "catalog:",
+    "jsqr": "1.4.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

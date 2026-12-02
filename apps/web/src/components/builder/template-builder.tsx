@@ -1,0 +1,433 @@
+"use client";
+
+import type { DesignDocument, DesignElement, TemplateField } from "@pryntkit/design-schema";
+import { Button } from "@pryntkit/ui/components/button";
+import { cn } from "@pryntkit/ui/lib/utils";
+import {
+  CalendarDays,
+  Check,
+  Image as ImageIcon,
+  ImagePlus,
+  Loader2,
+  Plus,
+  QrCode,
+  Redo2,
+  Shapes,
+  Smile,
+  Type,
+  Undo2,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useStore } from "zustand";
+import { ApiError, apiFetch } from "@/lib/api";
+import { AssetPicker } from "./asset-picker";
+import { type BuilderEndpoints, BuilderEndpointsContext, STAFF_BUILDER } from "./builder-endpoints";
+import { BuilderCanvas } from "./builder-canvas";
+import { groupSelection, ungroupSelection } from "./align-panel";
+import { createBuilderStore, type Snapshot, uniqueGroupId, uniqueId } from "./builder-store";
+import { CustomerPreview } from "./customer-preview";
+import { FieldsPanel } from "./fields-panel";
+import { IconsDialog, ShapesDialog } from "./insert-dialogs";
+import { type LayerAction, LayersPanel } from "./layers-panel";
+import { PropertiesPanel } from "./properties-panel";
+
+export interface BuilderData {
+  template: { id: string; slug: string; title: string; status: string; sizeLabel: string };
+  document: DesignDocument;
+  fields: TemplateField[];
+  publishedVersion: number | null;
+  hasUnpublishedChanges: boolean;
+}
+
+/** Field defaults follow the element's current design (so editing the artwork never leaves stale defaults). */
+function syncDefaults(s: Snapshot): Snapshot {
+  const els = new Map(s.doc.pages.flatMap((p) => p.elements.map((e) => [e.id, e] as const)));
+  return {
+    doc: s.doc,
+    fields: s.fields.map((f) => {
+      const t = f.targets[0];
+      const el = t && els.get(t.elementId);
+      if (!el || f.type === "date" || f.type === "image") return f;
+      if (t.property === "visible") return { ...f, default: el.visible === false ? "false" : "true" };
+      const v = (el as unknown as Record<string, unknown>)[t.property];
+      return typeof v === "string" ? { ...f, default: v } : f;
+    }),
+  };
+}
+
+const AUTOSAVE_MS = 2000;
+
+export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: BuilderData; endpoints?: BuilderEndpoints }) {
+  const [store] = useState(() => createBuilderStore({ doc: data.document, fields: data.fields }));
+  const doc = useStore(store, (s) => s.doc);
+  const page = useStore(store, (s) => s.page);
+  const selectedIds = useStore(store, (s) => s.selectedIds);
+  const dirty = useStore(store, (s) => s.dirty);
+  const revision = useStore(store, (s) => s.revision);
+  const canUndo = useStore(store, (s) => s.past.length > 0);
+  const canRedo = useStore(store, (s) => s.future.length > 0);
+  const [zoom, setZoom] = useState(() => Math.min(1, 620 / Math.max(data.document.canvas.width, data.document.canvas.height * 0.75)));
+  const [tab, setTab] = useState<"design" | "fields">("design");
+  const [shapesOpen, setShapesOpen] = useState(false);
+  const [iconsOpen, setIconsOpen] = useState(false);
+  const [saveState, setSaveState] = useState<{ kind: "idle" | "saving" | "saved" | "error"; message?: string }>({ kind: "idle" });
+  const [problems, setProblems] = useState<string[]>([]);
+  const [published, setPublished] = useState({ version: data.publishedVersion, pending: data.hasUnpublishedChanges });
+  const [publishing, setPublishing] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [imagePickerOpen, setImagePickerOpen] = useState(false);
+
+  const save = useCallback(async () => {
+    const st = store.getState();
+    const rev = st.revision;
+    const snap = syncDefaults({ doc: st.doc, fields: st.fields });
+    setSaveState({ kind: "saving" });
+    try {
+      const res = await apiFetch<{ savedAt: string; problems: string[] }>(`${endpoints.templateBase}/${data.template.id}/draft`, {
+        method: "PUT",
+        body: JSON.stringify({ document: snap.doc, fields: snap.fields }),
+      });
+      store.getState().markSaved(rev);
+      setProblems(res.problems);
+      setSaveState({ kind: "saved" });
+      setPublished((p) => ({ ...p, pending: true }));
+      return true;
+    } catch (e) {
+      setSaveState({ kind: "error", message: e instanceof ApiError && e.issues?.length ? e.issues.map((i) => `${i.path}: ${i.message}`).join("; ") : (e as Error).message });
+      return false;
+    }
+  }, [store, data.template.id, endpoints.templateBase]);
+
+  // Autosave after a pause in editing.
+  useEffect(() => {
+    if (!dirty) return;
+    const t = setTimeout(() => void save(), AUTOSAVE_MS);
+    return () => clearTimeout(t);
+  }, [revision, dirty, save]);
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => store.getState().dirty && e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [store]);
+
+  async function publish() {
+    setPublishing(true);
+    try {
+      if (store.getState().dirty && !(await save())) return;
+      const res = await apiFetch<{ version: number; unchanged: boolean }>(`${endpoints.templateBase}/${data.template.id}/publish`, { method: "POST" });
+      setPublished({ version: res.version, pending: false });
+      setSaveState({ kind: "saved", message: res.unchanged ? "Already up to date" : `Published version ${res.version}` });
+    } catch (e) {
+      setSaveState({ kind: "error", message: e instanceof ApiError && e.issues?.length ? e.issues.map((i) => i.message).join("; ") : (e as Error).message });
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  const W = doc.canvas.width;
+  const H = doc.canvas.height;
+  const addElement = (make: (id: string) => DesignElement, prefix: string) =>
+    store.getState().apply((s) => {
+      const el = make(uniqueId(s.doc, prefix));
+      s.doc.pages[page]!.elements.push(el);
+      queueMicrotask(() => store.getState().select(el.id));
+      return s;
+    });
+
+  const tools = [
+    {
+      label: "Text",
+      icon: Type,
+      add: () =>
+        addElement((id) => ({ id, type: "text", x: W * 0.1, y: H * 0.1, width: W * 0.8, height: Math.round(W / 14) * 1.3, text: "Your headline", fontFamily: "sans", fontSize: Math.round(W / 14), fontWeight: 700, italic: false, color: "#171a20", align: "left", lineHeight: 1.2, letterSpacing: 0, uppercase: false }), "text"),
+    },
+    { label: "Shapes", icon: Shapes, add: () => setShapesOpen(true) },
+    { label: "Icons", icon: Smile, add: () => setIconsOpen(true) },
+    { label: "Image", icon: ImageIcon, add: () => setImagePickerOpen(true) },
+    { label: "Photo frame", icon: ImagePlus, add: () => addElement((id) => ({ id, type: "image", x: W * 0.15, y: H * 0.15, width: W * 0.7, height: W * 0.5, src: "", fit: "cover", placeholder: "Add your photo" }), "photo") },
+    {
+      label: "Calendar",
+      icon: CalendarDays,
+      add: () =>
+        addElement((id) => ({ id, type: "calendar", x: W * 0.15, y: H * 0.3, width: W * 0.7, height: W * 0.6, date: "2027-02-14", fontFamily: "sans", color: "#171a20", titleColor: "#171a20", weekdayColor: "#5c5e62", gridColor: "#171a20", gridWidth: Math.max(1, Math.round(W / 600)), marker: "heart", markerColor: "#d4202c", markerFilled: false, markerTextColor: "#ffffff", weekStart: "sunday", uppercase: true }), "calendar"),
+    },
+    { label: "QR code", icon: QrCode, add: () => addElement((id) => ({ id, type: "qr", x: W * 0.7, y: H - W * 0.3, width: W * 0.22, height: W * 0.22, content: "https://example.co.ke", foreground: "#111111", background: "#ffffff", errorCorrection: "M", quietZone: 4 }), "qr") },
+  ];
+
+  const layerAction = (id: string, action: LayerAction) =>
+    store.getState().apply((s) => {
+      const els = s.doc.pages[page]!.elements;
+      const i = els.findIndex((e) => e.id === id);
+      if (i < 0) return s;
+      if (action === "delete") {
+        els.splice(i, 1);
+        for (const f of s.fields) f.targets = f.targets.filter((t) => t.elementId !== id);
+        s.fields = s.fields.filter((f) => f.targets.length > 0);
+        queueMicrotask(() => store.getState().select(null));
+      } else if (action === "duplicate") {
+        const copy = { ...structuredClone(els[i]!), id: uniqueId(s.doc, els[i]!.type), x: els[i]!.x + 12, y: els[i]!.y + 12 };
+        els.splice(i + 1, 0, copy);
+        queueMicrotask(() => store.getState().select(copy.id));
+      } else if (action === "toggle") {
+        els[i] = { ...els[i]!, visible: els[i]!.visible === false ? undefined : false };
+      } else {
+        const j = action === "up" ? i + 1 : i - 1;
+        if (j >= 0 && j < els.length) [els[i], els[j]] = [els[j]!, els[i]!];
+      }
+      return s;
+    });
+
+  /** Deletes every selected element and any field targets pointing at them. */
+  const removeSelection = () => {
+    const ids = new Set(store.getState().selectedIds);
+    store.getState().apply((s) => {
+      s.doc.pages[page]!.elements = s.doc.pages[page]!.elements.filter((e) => !ids.has(e.id));
+      for (const f of s.fields) f.targets = f.targets.filter((t) => !ids.has(t.elementId));
+      s.fields = s.fields.filter((f) => f.targets.length > 0);
+      return s;
+    });
+    store.getState().setSelection([]);
+  };
+
+  /** Duplicates the selection (offset slightly); copied groups get new group ids. */
+  const duplicateSelection = () => {
+    const ids = store.getState().selectedIds;
+    const copies: string[] = [];
+    store.getState().apply((s) => {
+      const els = s.doc.pages[page]!.elements;
+      const groupMap = new Map<string, string>();
+      for (const src of els.filter((e) => ids.includes(e.id))) {
+        const copy = { ...structuredClone(src), id: uniqueId(s.doc, src.type), x: src.x + 12, y: src.y + 12 };
+        if (src.groupId) {
+          if (!groupMap.has(src.groupId)) groupMap.set(src.groupId, uniqueGroupId(s.doc));
+          copy.groupId = groupMap.get(src.groupId);
+        }
+        els.push(copy);
+        copies.push(copy.id);
+      }
+      return s;
+    });
+    store.getState().setSelection(copies);
+  };
+
+  // Keyboard: undo/redo, select all, group, delete, duplicate, nudge.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const st = store.getState();
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) st.redo();
+        else st.undo();
+        return;
+      }
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        st.setSelection(st.doc.pages[st.page]!.elements.map((x) => x.id));
+        return;
+      }
+      if (st.selectedIds.length === 0) return;
+      if (mod && e.key.toLowerCase() === "g") {
+        e.preventDefault();
+        if (e.shiftKey) ungroupSelection(store);
+        else groupSelection(store);
+      } else if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        removeSelection();
+      } else if (mod && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        duplicateSelection();
+      } else if (e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key] ?? [0, 0];
+        const ids = new Set(st.selectedIds);
+        st.apply((s) => {
+          for (const el of s.doc.pages[st.page]!.elements) {
+            if (ids.has(el.id)) {
+              el.x += d[0]!;
+              el.y += d[1]!;
+            }
+          }
+          return s;
+        }, "nudge-selection");
+      } else if (e.key === "Escape") st.setSelection([]);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- layerAction reads the store directly
+  }, [store, page]);
+
+  const elements = doc.pages[page]?.elements ?? [];
+
+  return (
+    <BuilderEndpointsContext.Provider value={endpoints}>
+    <div className="grid h-[calc(100svh-3.5rem)] grid-rows-[auto_1fr]">
+      {/* Top bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-background px-4 py-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href={endpoints.backHref as never} className="text-sm text-muted-foreground hover:text-foreground">← {endpoints.backLabel}</Link>
+          <span className="truncate font-medium">{data.template.title}</span>
+          <span className="text-xs text-muted-foreground">{data.template.sizeLabel}</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" aria-label="Undo" disabled={!canUndo} onClick={() => store.getState().undo()}><Undo2 /></Button>
+          <Button variant="ghost" size="icon" aria-label="Redo" disabled={!canRedo} onClick={() => store.getState().redo()}><Redo2 /></Button>
+          <Button variant="ghost" size="icon" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.15, z / 1.25))}><ZoomOut /></Button>
+          <span className="w-12 text-center text-xs tabular-nums">{Math.round(zoom * 100)}%</span>
+          <Button variant="ghost" size="icon" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(4, z * 1.25))}><ZoomIn /></Button>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-1 text-xs text-muted-foreground" aria-live="polite" title={saveState.message}>
+            {saveState.kind === "saving" && <Loader2 className="size-3.5 animate-spin" />}
+            {saveState.kind === "saved" && !dirty && <Check className="size-3.5" />}
+            {dirty ? "Unsaved changes" : saveState.kind === "error" ? <span className="max-w-64 truncate text-destructive">{saveState.message}</span> : saveState.message ?? "Draft saved"}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {published.version ? `Live: v${published.version}${published.pending ? " · draft changes" : ""}` : "Not published"}
+          </span>
+          <Button variant="secondary" size="sm" onClick={() => setPreviewOpen(true)}>Preview as customer</Button>
+          <Button size="sm" loading={publishing} onClick={() => void publish()}>Publish</Button>
+        </div>
+      </div>
+
+      <div className="grid min-h-0 grid-cols-[272px_1fr_320px]">
+        {/* Left: add elements + layers + pages */}
+        <aside className="grid content-start gap-5 overflow-y-auto border-r p-4">
+          <div className="grid gap-2">
+            <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Add</p>
+            <div className="grid grid-cols-2 gap-2">
+              {tools.map((t) => (
+                <button key={t.label} type="button" onClick={t.add} className="flex flex-col items-center gap-1 rounded-md bg-secondary px-2 py-3 text-xs hover:bg-secondary-hover">
+                  <t.icon className="size-4" aria-hidden /> {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <ShapesDialog store={store} open={shapesOpen} onOpenChange={setShapesOpen} />
+          <IconsDialog store={store} open={iconsOpen} onOpenChange={setIconsOpen} />
+          <LayersPanel store={store} onAction={layerAction} onDeleteSelection={removeSelection} />
+          <div className="grid gap-2">
+            <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Pages</p>
+            <div className="flex flex-wrap gap-1">
+              {doc.pages.map((p, i) => (
+                <button key={p.id} type="button" onClick={() => store.getState().setPage(i)} className={cn("h-8 min-w-8 rounded px-2 text-xs", i === page ? "bg-ink text-ink-foreground" : "bg-secondary")}>{i + 1}</button>
+              ))}
+              <button
+                type="button"
+                aria-label="Add page"
+                className="h-8 rounded bg-secondary px-2 text-xs"
+                onClick={() =>
+                  store.getState().apply((s) => {
+                    const ids = new Set(s.doc.pages.map((p) => p.id));
+                    let n = s.doc.pages.length + 1;
+                    while (ids.has(`page-${n}`)) n++;
+                    s.doc.pages.push({ id: `page-${n}`, background: "#ffffff", elements: [] });
+                    queueMicrotask(() => store.getState().setPage(s.doc.pages.length - 1));
+                    return s;
+                  })
+                }
+              >
+                <Plus className="size-3.5" />
+              </button>
+            </div>
+            <button
+              type="button"
+              className="justify-self-start text-xs underline"
+              onClick={() =>
+                store.getState().apply((s) => {
+                  // Copy this page (new element/group ids). Editable fields aren't copied: set them per page.
+                  const src = s.doc.pages[page]!;
+                  const pageIds = new Set(s.doc.pages.map((p) => p.id));
+                  let n = s.doc.pages.length + 1;
+                  while (pageIds.has(`page-${n}`)) n++;
+                  const groupMap = new Map<string, string>();
+                  const copy = { ...structuredClone(src), id: `page-${n}`, elements: [] as typeof src.elements };
+                  s.doc.pages.splice(page + 1, 0, copy);
+                  for (const el of src.elements) {
+                    const c = { ...structuredClone(el), id: uniqueId(s.doc, el.type) };
+                    if (el.groupId) {
+                      if (!groupMap.has(el.groupId)) groupMap.set(el.groupId, uniqueGroupId(s.doc));
+                      c.groupId = groupMap.get(el.groupId);
+                    }
+                    copy.elements.push(c);
+                  }
+                  queueMicrotask(() => store.getState().setPage(page + 1));
+                  return s;
+                })
+              }
+            >
+              Duplicate this page
+            </button>
+            {doc.pages.length > 1 && (
+              <button
+                type="button"
+                className="justify-self-start text-xs text-destructive underline"
+                onClick={() =>
+                  confirm(`Delete page ${page + 1} and everything on it?`) &&
+                  store.getState().apply((s) => {
+                    const removed = new Set(s.doc.pages[page]!.elements.map((e) => e.id));
+                    s.doc.pages.splice(page, 1);
+                    for (const f of s.fields) f.targets = f.targets.filter((t) => !removed.has(t.elementId));
+                    s.fields = s.fields.filter((f) => f.targets.length > 0);
+                    queueMicrotask(() => store.getState().setPage(Math.max(0, page - 1)));
+                    return s;
+                  })
+                }
+              >
+                Delete this page
+              </button>
+            )}
+          </div>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            Shift-click or drag a box to select several · Ctrl+A all · Ctrl+G group / Ctrl+Shift+G ungroup · double-click inside a group · corners resize (Shift keeps proportions) · Alt disables snapping · arrows nudge · Del deletes · Ctrl+D duplicates · Ctrl+Z undo
+          </p>
+        </aside>
+
+        {/* Canvas */}
+        <div className="flex min-h-0 items-start justify-center overflow-auto bg-surface p-10" onPointerDown={(e) => e.target === e.currentTarget && store.getState().select(null)}>
+          <BuilderCanvas store={store} zoom={zoom} />
+        </div>
+
+        {/* Right: properties / editable fields */}
+        <aside className="grid min-h-0 grid-rows-[auto_1fr] border-l">
+          <div className="flex border-b">
+            {(["design", "fields"] as const).map((t) => (
+              <button key={t} type="button" onClick={() => setTab(t)} className={cn("flex-1 py-2.5 text-sm", tab === t ? "border-b-2 border-ink font-medium" : "text-muted-foreground")}>
+                {t === "design" ? "Design" : "Customer can edit"}
+              </button>
+            ))}
+          </div>
+          <div className="overflow-y-auto p-4">
+            {tab === "design" ? <PropertiesPanel store={store} templateTitle={data.template.title} /> : <FieldsPanel store={store} />}
+            {problems.length > 0 && (
+              <div className="mt-4 grid gap-1 rounded-md border border-destructive/40 p-3 text-xs text-destructive">
+                <p className="font-medium">Fix before publishing:</p>
+                {problems.map((p) => <p key={p}>{p}</p>)}
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      <AssetPicker
+        open={imagePickerOpen}
+        onOpenChange={setImagePickerOpen}
+        onPick={(a) => {
+          // Place the image at 40% of the page width, centred, keeping its proportions.
+          const w = Math.round(W * 0.4);
+          const h = Math.round((w * a.height) / a.width);
+          addElement((id) => ({ id, type: "image", x: Math.round((W - w) / 2), y: Math.round((H - h) / 2), width: w, height: h, src: a.url, fit: "contain" }), "image");
+        }}
+      />
+      <CustomerPreview open={previewOpen} onOpenChange={setPreviewOpen} snapshot={syncDefaults({ doc, fields: store.getState().fields })} />
+    </div>
+    </BuilderEndpointsContext.Provider>
+  );
+}

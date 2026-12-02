@@ -1,0 +1,217 @@
+import { z } from "zod";
+import { type DesignDocument, type DesignElement, findElement, hexColor, imageCrop } from "./document.js";
+import { QR_CONTENT_TYPES, validateQrContent } from "./qr.js";
+
+/**
+ * Editable fields: the ONLY way a customer can change a design. Each field targets explicit
+ * element properties chosen by the template designer; everything else is locked.
+ */
+
+export const FIELD_TYPES = ["text", "multiline", "date", "color", "select", "checkbox", "qr", "image"] as const;
+export type FieldType = (typeof FIELD_TYPES)[number];
+
+/** Properties a field may write, per element type. */
+export const EDITABLE_PROPERTIES = {
+  text: ["text", "color", "visible"],
+  rect: ["fill", "stroke", "visible"],
+  ellipse: ["fill", "stroke", "visible"],
+  path: ["fill", "stroke", "visible"],
+  qr: ["content", "foreground", "visible"],
+  image: ["src", "visible"],
+  calendar: ["date", "markerColor", "visible"],
+} as const satisfies Record<DesignElement["type"], readonly string[]>;
+
+const fieldKey = z.string().regex(/^[a-z][a-z0-9_]{0,40}$/, "Field keys are lowercase letters, digits and _");
+
+export const fieldTarget = z.object({
+  elementId: z.string().min(1).max(64),
+  property: z.enum(["text", "color", "fill", "stroke", "content", "foreground", "src", "visible", "date", "markerColor"]),
+});
+
+export const templateField = z.object({
+  key: fieldKey,
+  label: z.string().min(1).max(60),
+  type: z.enum(FIELD_TYPES),
+  targets: z.array(fieldTarget).min(1).max(20),
+  default: z.string().max(2000),
+  help: z.string().max(200).optional(),
+  required: z.boolean().default(false),
+  maxLength: z.number().int().min(1).max(2000).optional(),
+  maxLines: z.number().int().min(1).max(40).optional(),
+  options: z.array(z.object({ value: z.string().max(200), label: z.string().max(60) })).max(50).optional(),
+  /** Restrict colour choices to this palette (brand rules). */
+  allowedColors: z.array(hexColor).max(24).optional(),
+  dateFormat: z.enum(["full", "long", "medium"]).optional(),
+  qrTypes: z.array(z.enum(QR_CONTENT_TYPES)).min(1).optional(),
+  /** Show this field only when another checkbox/select field has a given value. */
+  visibleWhen: z.object({ field: fieldKey, equals: z.string() }).optional(),
+  group: z.string().max(40).optional(),
+});
+
+export const templateFields = z.array(templateField).max(100);
+
+export type TemplateField = z.infer<typeof templateField>;
+export type TemplateFieldInput = z.input<typeof templateField>;
+export type FieldValues = Record<string, string>;
+
+/** Image field value: the uploaded file plus crop settings, stored as JSON text. */
+export const imageValue = z.object({ upload: z.uuid() }).extend(imageCrop.shape);
+export type ImageValue = z.infer<typeof imageValue>;
+
+export function parseImageValue(value: string): ImageValue | null {
+  if (!value) return null;
+  try {
+    const parsed = imageValue.safeParse(JSON.parse(value));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Upload ids referenced by a set of values (ownership must be checked server-side). */
+export function referencedUploads(fields: TemplateField[], values: FieldValues): string[] {
+  return fields
+    .filter((f) => f.type === "image")
+    .map((f) => parseImageValue(values[f.key] ?? "")?.upload)
+    .filter((id): id is string => !!id);
+}
+
+/** Ensures fields only target existing elements and properties allowed for that element type. */
+export function checkFieldTargets(doc: DesignDocument, fields: TemplateField[]): string[] {
+  const problems: string[] = [];
+  const keys = new Set<string>();
+  for (const f of fields) {
+    if (keys.has(f.key)) problems.push(`Duplicate field key "${f.key}"`);
+    keys.add(f.key);
+    for (const t of f.targets) {
+      const el = findElement(doc, t.elementId);
+      if (!el) {
+        problems.push(`Field "${f.key}" targets missing element "${t.elementId}"`);
+        continue;
+      }
+      const allowed = EDITABLE_PROPERTIES[el.type] as readonly string[];
+      if (!allowed.includes(t.property)) {
+        problems.push(`Field "${f.key}" cannot edit "${t.property}" on a ${el.type} element`);
+      }
+    }
+    if (f.visibleWhen && !fields.some((o) => o.key === f.visibleWhen!.field)) {
+      problems.push(`Field "${f.key}" depends on unknown field "${f.visibleWhen.field}"`);
+    }
+  }
+  return problems;
+}
+
+export function defaultValues(fields: TemplateField[]): FieldValues {
+  return Object.fromEntries(fields.map((f) => [f.key, f.default]));
+}
+
+export function isFieldVisible(field: TemplateField, values: FieldValues): boolean {
+  return !field.visibleWhen || values[field.visibleWhen.field] === field.visibleWhen.equals;
+}
+
+export interface ValidationResult {
+  values: FieldValues;
+  errors: Record<string, string>;
+}
+
+/**
+ * Validates customer input against field rules. Unknown keys are rejected — clients can never
+ * write properties the template designer did not expose.
+ */
+export function validateValues(fields: TemplateField[], input: Record<string, unknown>): ValidationResult {
+  const errors: Record<string, string> = {};
+  const values: FieldValues = {};
+  const byKey = new Map(fields.map((f) => [f.key, f]));
+
+  for (const key of Object.keys(input)) {
+    if (!byKey.has(key)) errors[key] = "This field can't be edited";
+  }
+
+  for (const field of fields) {
+    const raw = input[field.key];
+    const value = raw === undefined ? field.default : raw;
+    if (typeof value !== "string") {
+      errors[field.key] = "Invalid value";
+      continue;
+    }
+    values[field.key] = value;
+    const active = isFieldVisible(field, { ...defaultValues(fields), ...(input as FieldValues) });
+    if (!active) continue;
+
+    if (field.required && !value.trim()) {
+      errors[field.key] = `${field.label} is required`;
+      continue;
+    }
+    switch (field.type) {
+      case "text":
+      case "multiline": {
+        if (field.type === "text" && /[\r\n]/.test(value)) errors[field.key] = "Use a single line";
+        else if (field.maxLength && value.length > field.maxLength) {
+          errors[field.key] = `Keep it under ${field.maxLength} characters`;
+        } else if (field.maxLines && value.split("\n").length > field.maxLines) {
+          errors[field.key] = `Use at most ${field.maxLines} lines`;
+        }
+        break;
+      }
+      case "date":
+        if (value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) errors[field.key] = "Choose a valid date";
+        else if (value && Number.isNaN(Date.parse(`${value}T00:00:00Z`))) errors[field.key] = "Choose a valid date";
+        break;
+      case "color":
+        if (!hexColor.safeParse(value).success) errors[field.key] = "Choose a valid colour";
+        else if (field.allowedColors && !field.allowedColors.map((c) => c.toLowerCase()).includes(value.toLowerCase())) {
+          errors[field.key] = "Choose one of the template's colours";
+        }
+        break;
+      case "select":
+        if (!field.options?.some((o) => o.value === value)) errors[field.key] = "Choose one of the options";
+        break;
+      case "checkbox":
+        if (value !== "true" && value !== "false") errors[field.key] = "Invalid value";
+        break;
+      case "image":
+        if (value && !parseImageValue(value)) errors[field.key] = "Choose a valid image";
+        break;
+      case "qr": {
+        if (!value.trim() && !field.required) break;
+        const result = validateQrContent(value, field.qrTypes ?? QR_CONTENT_TYPES);
+        if (!result.ok) errors[field.key] = result.error;
+        break;
+      }
+    }
+  }
+  return { values, errors };
+}
+
+export function formatDateValue(iso: string, style: "full" | "long" | "medium" = "long"): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  return new Intl.DateTimeFormat("en-KE", { dateStyle: style, timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+}
+
+/**
+ * Produces the customer's design: a copy of the template document with field values applied.
+ * Values must already have passed `validateValues`.
+ */
+export function applyFields(doc: DesignDocument, fields: TemplateField[], values: FieldValues): DesignDocument {
+  const out = structuredClone(doc);
+  const index = new Map<string, DesignElement>();
+  out.pages.forEach((p) => p.elements.forEach((e) => index.set(e.id, e)));
+
+  for (const field of fields) {
+    const raw = values[field.key] ?? field.default;
+    const value = field.type === "date" ? formatDateValue(raw, field.dateFormat) : raw;
+    for (const target of field.targets) {
+      const el = index.get(target.elementId) as (DesignElement & Record<string, unknown>) | undefined;
+      if (!el) continue;
+      if (target.property === "visible") el.visible = value === "true";
+      // Calendars take the raw ISO date, not the formatted text.
+      else if (target.property === "date") el.date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : "";
+      else if (field.type === "image" && target.property === "src") {
+        const img = parseImageValue(value);
+        el.src = img ? `upload:${img.upload}` : "";
+        if (img) el.crop = { zoom: img.zoom, x: img.x, y: img.y, rotate: img.rotate, flipX: img.flipX, aspect: img.aspect };
+      } else el[target.property] = value;
+    }
+  }
+  return out;
+}

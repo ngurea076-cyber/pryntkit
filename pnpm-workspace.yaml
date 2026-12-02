@@ -1,0 +1,25 @@
+packages:
+  - apps/*
+  - packages/*
+
+catalog:
+  '@prisma/client': 7.10.1
+  '@prisma/adapter-pg': 7.10.1
+  prisma: 7.10.1
+  better-auth: 1.7.14
+  typescript: 6.0.3
+  zod: 4.6.7
+  turbo: 2.11.10
+  dotenv: ^17.0.0
+  vitest: 5.0.5
+  '@types/node': 22.20.5
+  bullmq: 6.5.3
+  ioredis: 5.11.1
+
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - prisma
+  - esbuild
+  - '@swc/core'
+  - sharp
+  - '@nestjs/core'

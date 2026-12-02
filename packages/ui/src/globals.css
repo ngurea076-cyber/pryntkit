@@ -1,0 +1,179 @@
+@import "tailwindcss";
+
+/* Scan shared component sources (consumed as source by apps/web). */
+@source "./components";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@keyframes auth-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/*
+ * PryntKit design tokens.
+ * Bright and friendly: royal blue on white, soft blue-tinted surfaces, generous rounding and pill buttons.
+ * Gradients are reserved for brand moments (hero, call-to-action panels) via the utilities below.
+ */
+:root {
+  --radius: 0.75rem;
+
+  --background: #ffffff;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+
+  /* Royal blue is the main action colour. */
+  --primary: #0b4fd9;
+  --primary-hover: #0941b5;
+  --primary-foreground: #ffffff;
+  /* Soft blue — companion actions, chips, hover states. */
+  --secondary: #eef3fd;
+  --secondary-hover: #e0e9fb;
+  --secondary-foreground: #0b2a6b;
+  --muted: #f4f7fd;
+  --muted-foreground: #6b7280;
+
+  /* Light sky blue — highlights, focus and gradient ends. */
+  --accent: #3d7be8;
+  --accent-foreground: #ffffff;
+  --sky: #7aa6ee;
+
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #16a34a;
+  --success-soft: #e3f7e8;
+  --warning: #b45309;
+
+  --border: #e6ecf5;
+  --input: #d5dfee;
+  --ring: #3d7be8;
+
+  /* Deep navy for dark panels and badges. */
+  --ink: #0b1b3f;
+  --ink-foreground: #ffffff;
+  --surface: #f4f7fd;
+}
+
+.dark {
+  --background: #0b1220;
+  --foreground: #f1f5fb;
+  --card: #111a2e;
+  --card-foreground: #f1f5fb;
+  --popover: #111a2e;
+  --popover-foreground: #f1f5fb;
+  --primary: #4d86f0;
+  --primary-hover: #6b9bf3;
+  --primary-foreground: #ffffff;
+  --secondary: #1a2540;
+  --secondary-hover: #22304f;
+  --secondary-foreground: #f1f5fb;
+  --muted: #1a2540;
+  --muted-foreground: #9aa6bd;
+  --accent: #7aa6ee;
+  --accent-foreground: #0b1220;
+  --border: #22304f;
+  --input: #2c3b5e;
+  --ring: #7aa6ee;
+  --surface: #111a2e;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans-family, ui-sans-serif, system-ui, sans-serif);
+  --font-display: var(--font-sans-family, ui-sans-serif, system-ui, sans-serif);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-sky: var(--sky);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-surface: var(--surface);
+
+  --radius-sm: 0.5rem;
+  --radius-md: var(--radius);
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+  --radius-3xl: 2.5rem;
+
+  --shadow-card: 0 1px 2px rgb(11 27 63 / 0.04), 0 8px 24px -8px rgb(11 79 217 / 0.12);
+  --shadow-float: 0 24px 48px -16px rgb(11 27 63 / 0.25);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-medium tracking-tight;
+  }
+}
+
+@layer utilities {
+  /* Brand gradient: deep royal blue fading to sky (hero and call-to-action panels). */
+  .bg-brand-gradient {
+    background-image: linear-gradient(180deg, #0a4cd6 0%, #2f6fe4 45%, #7aa6ee 100%);
+  }
+  .bg-brand-gradient-soft {
+    background-image: linear-gradient(180deg, #eef3fd 0%, #ffffff 100%);
+  }
+  /* Faint square grid laid over the brand gradient. */
+  .bg-grid-pattern {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.07) 1px, transparent 1px);
+    background-size: 116px 116px;
+    background-position: center top;
+  }
+  /* Frosted glass blocks used as decoration on blue panels. */
+  .glass {
+    background-color: rgb(255 255 255 / 0.14);
+    border: 1px solid rgb(255 255 255 / 0.22);
+    backdrop-filter: blur(6px);
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "pryntkit",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.12.4",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:studio": "prisma studio",
+    "admin:bootstrap": "pnpm --filter @pryntkit/api run admin:bootstrap",
+    "db:seed": "tsx --env-file=.env prisma/seed/index.ts",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@pryntkit/db": "workspace:*",
+    "@playwright/test": "1.64.1",
+    "@types/node": "catalog:",
+    "dotenv": "catalog:",
+    "prisma": "catalog:",
+    "tsx": "^4.21.0",
+    "turbo": "catalog:",
+    "typescript": "catalog:",
+    "@pryntkit/design-schema": "workspace:*",
+    "@pryntkit/renderer": "workspace:*"
+  }
+}

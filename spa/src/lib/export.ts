@@ -1,0 +1,262 @@
+/**
+ * Design downloads, generated in the browser (the hosting has no Node exporter).
+ * A port of the old packages/exporter: same sizes, DPI limits, bleed and crop marks.
+ *
+ * - PNG / JPG: the renderer's SVG drawn onto a canvas, with the bundled fonts and every image
+ *   embedded as data URLs (an SVG drawn as an image cannot load anything external).
+ * - PDF: vector, exact physical size, fonts embedded (jsPDF + svg2pdf.js).
+ * - SVG: the renderer's output as-is.
+ */
+import type { DesignDocument, DesignElement } from "@pryntkit/design-schema";
+import { renderSvg } from "@pryntkit/renderer";
+import { API_BASE } from "./api";
+
+const MM_PER_INCH = 25.4;
+const PT_PER_MM = 72 / MM_PER_INCH;
+/** Raster safety limit (~40 megapixels) so very large banners can't exhaust memory. */
+export const MAX_RASTER_PIXELS = 40_000_000;
+const SLUG_MM = 10;
+
+// ── Fonts ────────────────────────────────────────────────────────
+
+const FONT_FILES = [
+  "Inter_400Regular", "Inter_400Regular_Italic", "Inter_500Medium", "Inter_600SemiBold", "Inter_700Bold", "Inter_800ExtraBold",
+  "Lora_400Regular", "Lora_400Regular_Italic", "Lora_700Bold", "Lora_700Bold_Italic",
+] as const;
+
+const INTER: Record<number, string> = { 400: "Inter_400Regular", 500: "Inter_500Medium", 600: "Inter_600SemiBold", 700: "Inter_700Bold", 800: "Inter_800ExtraBold" };
+
+/** Exact font face for a family/weight/style, choosing the nearest available file. */
+export function fontFace(family: "sans" | "serif" | "display", weight: number, italic: boolean): string {
+  if (family === "serif") return `Lora_${weight >= 600 ? "700Bold" : "400Regular"}${italic ? "_Italic" : ""}`;
+  if (italic) return "Inter_400Regular_Italic";
+  const nearest = [400, 500, 600, 700, 800].reduce((a, b) => (Math.abs(b - weight) < Math.abs(a - weight) ? b : a));
+  return INTER[nearest]!;
+}
+
+const fontCache = new Map<string, Promise<string>>();
+/** Base64 of a bundled font file (cached). */
+function fontBase64(face: string): Promise<string> {
+  let p = fontCache.get(face);
+  if (!p) {
+    p = fetch(`/fonts/${face}.ttf`).then((r) => r.arrayBuffer()).then(toBase64);
+    fontCache.set(face, p);
+  }
+  return p;
+}
+
+function toBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** @font-face rules for the SVG itself, so a rasterised SVG uses the real fonts. */
+async function embeddedFontCss(): Promise<string> {
+  const rules = await Promise.all(
+    FONT_FILES.map(async (face) => {
+      const [family, rest] = face.split("_") as [string, string];
+      const weight = Number(rest.slice(0, 3));
+      const italic = face.endsWith("_Italic");
+      return `@font-face{font-family:"${family}";src:url(data:font/ttf;base64,${await fontBase64(face)}) format("truetype");font-weight:${weight};font-style:${italic ? "italic" : "normal"}}`;
+    }),
+  );
+  return rules.join("");
+}
+
+// ── Images ───────────────────────────────────────────────────────
+
+/** URL the browser can fetch for an element image source. */
+export function imageUrl(src: string): string {
+  if (src.startsWith("upload:")) return `${API_BASE}/api/uploads/${src.slice(7)}/content`;
+  if (src.startsWith("/api/")) return `${API_BASE}${src}`;
+  return src;
+}
+
+function imageSources(doc: DesignDocument): string[] {
+  const out = new Set<string>();
+  for (const p of doc.pages) for (const el of p.elements as DesignElement[]) if (el.type === "image" && el.src) out.add(el.src);
+  return [...out];
+}
+
+async function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as string);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+/** Fetches every image in the document (with the session cookie) and returns a resolver to data URLs. */
+async function embeddedImages(doc: DesignDocument): Promise<(src: string) => string> {
+  const map = new Map<string, string>();
+  await Promise.all(
+    imageSources(doc).map(async (src) => {
+      if (src.startsWith("data:")) return;
+      try {
+        const res = await fetch(imageUrl(src), { credentials: "include" });
+        if (res.ok) map.set(src, await blobToDataUrl(await res.blob()));
+      } catch {
+        /* a missing image simply isn't drawn */
+      }
+    }),
+  );
+  return (src) => map.get(src) ?? (src.startsWith("data:") ? src : "");
+}
+
+// ── Raster (PNG / JPG) ───────────────────────────────────────────
+
+function physicalWithBleed(doc: DesignDocument, bleed: boolean) {
+  const extra = bleed && doc.physical.unit === "mm" ? doc.bleed * 2 : 0;
+  return { width: doc.physical.width + extra, height: doc.physical.height + extra };
+}
+
+/** Print designs at the requested DPI (default 300); screen designs at native size × scale. */
+export function rasterSize(doc: DesignDocument, opts: { dpi?: number; scale?: number; bleed?: boolean }) {
+  const phys = physicalWithBleed(doc, !!opts.bleed);
+  let dpi: number | null = null;
+  let width: number;
+  let height: number;
+  if (doc.physical.unit === "mm") {
+    dpi = opts.dpi ?? 300;
+    width = (phys.width / MM_PER_INCH) * dpi;
+    height = (phys.height / MM_PER_INCH) * dpi;
+  } else {
+    const scale = opts.scale ?? 1;
+    width = phys.width * scale;
+    height = phys.height * scale;
+  }
+  const pixels = width * height;
+  if (pixels > MAX_RASTER_PIXELS) {
+    const f = Math.sqrt(MAX_RASTER_PIXELS / pixels);
+    width *= f;
+    height *= f;
+    if (dpi) dpi = Math.floor(dpi * f);
+  }
+  return { width: Math.round(width), height: Math.round(height), dpi };
+}
+
+export interface RasterOptions { page?: number; dpi?: number; scale?: number; bleed?: boolean; format: "png" | "jpg"; quality?: number }
+
+export async function exportRaster(doc: DesignDocument, opts: RasterOptions): Promise<Blob> {
+  const size = rasterSize(doc, opts);
+  const [resolver, fonts] = await Promise.all([embeddedImages(doc), embeddedFontCss()]);
+  let svg = renderSvg(doc, { page: opts.page ?? 0, withBleed: opts.bleed, outputSize: size, imageResolver: resolver, hidePlaceholders: true });
+  svg = svg.replace(/<svg\b[^>]*>/, (open) => `${open}<defs><style>${fonts}</style></defs>`);
+
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  try {
+    const img = new Image();
+    img.decoding = "sync";
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("Could not draw the design"));
+      img.src = url;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#ffffff"; // JPEG has no transparency; PNG gets the same white paper.
+    ctx.fillRect(0, 0, size.width, size.height);
+    ctx.drawImage(img, 0, 0, size.width, size.height);
+    const type = opts.format === "jpg" ? "image/jpeg" : "image/png";
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed"))), type, opts.format === "jpg" ? (opts.quality ?? 92) / 100 : undefined),
+    );
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ── SVG ──────────────────────────────────────────────────────────
+
+export async function exportSvg(doc: DesignDocument, page = 0): Promise<Blob> {
+  const resolver = await embeddedImages(doc);
+  return new Blob([renderSvg(doc, { page, imageResolver: resolver, hidePlaceholders: true })], { type: "image/svg+xml" });
+}
+
+// ── PDF ──────────────────────────────────────────────────────────
+
+export interface PdfOptions { bleed?: boolean; cropMarks?: boolean; title?: string }
+
+/** Print-ready vector PDF: all pages, exact physical size, embedded fonts, optional bleed and crop marks. */
+export async function exportPdf(doc: DesignDocument, opts: PdfOptions = {}): Promise<Blob> {
+  if (doc.physical.unit !== "mm") throw new Error("PDF export is for print designs (mm). Use PNG/JPG for screen designs.");
+  const [{ jsPDF }, { svg2pdf }] = await Promise.all([import("jspdf"), import("svg2pdf.js")]);
+
+  const bleedMm = opts.bleed || opts.cropMarks ? doc.bleed : 0;
+  const slugMm = opts.cropMarks ? SLUG_MM : 0;
+  const artW = doc.physical.width + bleedMm * 2;
+  const artH = doc.physical.height + bleedMm * 2;
+  const pageW = (artW + slugMm * 2) * PT_PER_MM;
+  const pageH = (artH + slugMm * 2) * PT_PER_MM;
+
+  const pdf = new jsPDF({ unit: "pt", format: [pageW, pageH], orientation: pageW > pageH ? "landscape" : "portrait", compress: true });
+  pdf.setProperties({ title: opts.title ?? "PryntKit design", creator: "PryntKit" });
+
+  // Each face (file) is its own font family. Text names its exact face via fontResolver, and
+  // weight/style attributes are dropped below, so jsPDF embeds each used file once.
+  for (const face of FONT_FILES) {
+    pdf.addFileToVFS(`${face}.ttf`, await fontBase64(face));
+    pdf.addFont(`${face}.ttf`, face, "normal");
+  }
+  const resolver = await embeddedImages(doc);
+
+  for (let page = 0; page < doc.pages.length; page++) {
+    if (page > 0) pdf.addPage([pageW, pageH], pageW > pageH ? "landscape" : "portrait");
+    const markup = renderSvg(doc, {
+      page,
+      withBleed: bleedMm > 0,
+      fontResolver: (family, weight, italic) => fontFace(family, weight, italic),
+      imageResolver: resolver,
+      hidePlaceholders: true,
+    });
+    const svgEl = new DOMParser().parseFromString(markup.replace(/ font-(?:weight|style)="[^"]*"/g, ""), "image/svg+xml").documentElement as unknown as SVGElement;
+    // svg2pdf measures text through the DOM, so the SVG must be attached while converting.
+    const host = document.createElement("div");
+    host.style.cssText = "position:fixed;left:-99999px;top:0;width:0;height:0;overflow:hidden";
+    host.appendChild(svgEl);
+    document.body.appendChild(host);
+    try {
+      await svg2pdf(svgEl, pdf, { x: slugMm * PT_PER_MM, y: slugMm * PT_PER_MM, width: artW * PT_PER_MM, height: artH * PT_PER_MM });
+    } finally {
+      host.remove();
+    }
+
+    if (opts.cropMarks) {
+      const s = slugMm * PT_PER_MM;
+      const b = bleedMm * PT_PER_MM;
+      const trimL = s + b, trimT = s + b, trimR = pageW - s - b, trimB = pageH - s - b;
+      const len = 6 * PT_PER_MM;
+      const gap = b + 1 * PT_PER_MM; // marks start just outside the bleed
+      pdf.setLineWidth(0.25);
+      pdf.setDrawColor(0, 0, 0);
+      for (const [x, y, dx, dy] of [[trimL, trimT, -1, -1], [trimR, trimT, 1, -1], [trimL, trimB, -1, 1], [trimR, trimB, 1, 1]] as const) {
+        pdf.line(x + dx * gap, y, x + dx * (gap + len), y);
+        pdf.line(x, y + dy * gap, x, y + dy * (gap + len));
+      }
+    }
+  }
+  return pdf.output("blob");
+}
+
+export function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Catalogue card preview (~900 px wide JPEG) as a data URL; sent with "Publish" by the builder. */
+export async function previewJpegDataUrl(doc: DesignDocument): Promise<string> {
+  const opts = doc.physical.unit === "mm" ? { dpi: Math.round(900 / (doc.physical.width / MM_PER_INCH)) } : { scale: 900 / doc.physical.width };
+  const blob = await exportRaster(doc, { ...opts, format: "jpg", quality: 85 });
+  return blobToDataUrl(blob);
+}

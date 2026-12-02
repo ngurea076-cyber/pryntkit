@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Template;
+use App\Models\TemplateShare;
+use App\Services\AccessService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class SharingController extends Controller
+{
+    public function __construct(private AccessService $access) {}
+
+    // ── Admin: manage invitations on a template ───────────────────
+
+    public function list(Template $template): JsonResponse
+    {
+        $shares = TemplateShare::query()->where('template_id', $template->id)->orderByDesc('created_at')->get();
+
+        return response()->json($shares->map(fn (TemplateShare $s) => $this->shareArray($s))->all());
+    }
+
+    public function invite(Request $request, Template $template): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'permission' => ['sometimes', Rule::in(['VIEW', 'USE'])],
+            'expires_at' => ['sometimes', 'nullable', 'date'],
+        ]);
+
+        $share = TemplateShare::query()->updateOrCreate(
+            ['template_id' => $template->id, 'email' => mb_strtolower($data['email'])],
+            [
+                'permission' => $data['permission'] ?? 'USE',
+                'expires_at' => $data['expires_at'] ?? null,
+                'revoked_at' => null,
+                'invited_by_id' => $request->user()->id,
+            ],
+        );
+
+        return response()->json($this->shareArray($share), 201);
+    }
+
+    public function revoke(Template $template, TemplateShare $share): JsonResponse
+    {
+        abort_if($share->template_id !== $template->id, 404);
+        $share->forceFill(['revoked_at' => now()])->save();
+
+        return response()->json(['ok' => true]);
+    }
+
+    // ── Me: templates shared with my email ────────────────────────
+
+    public function mine(Request $request): JsonResponse
+    {
+        $email = mb_strtolower($request->user()->email);
+        $now = now();
+
+        $templateIds = TemplateShare::query()
+            ->where('email', $email)
+            ->whereNull('revoked_at')
+            ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', $now))
+            ->pluck('template_id');
+
+        $templates = Template::query()->whereIn('id', $templateIds)->with('category:id,slug,name')->get();
+
+        return response()->json($templates->map(fn (Template $t) => [
+            ...$t->cardArray(),
+            'permission' => $this->access->sharePermission($email, $t->id),
+        ])->all());
+    }
+
+    public function show(Request $request, string $slug): JsonResponse
+    {
+        $template = Template::query()->with(['category:id,slug,name', 'currentVersion'])->where('slug', $slug)->first();
+        abort_if(! $template, 404, 'Template not found');
+
+        $permission = $this->access->sharePermission(mb_strtolower($request->user()->email), $template->id);
+        abort_if(! $permission && ! $request->user()->isStaff(), 403, 'This template is not shared with you.');
+
+        $version = $template->currentVersion;
+
+        return response()->json([
+            ...$template->cardArray(),
+            'permission' => $permission,
+            'canUse' => $this->access->canOpenForEditing($request->user(), $template),
+            'version' => $version ? ['id' => $version->id, 'document' => $version->document, 'fields' => $version->fields] : null,
+        ]);
+    }
+
+    private function shareArray(TemplateShare $s): array
+    {
+        return [
+            'id' => $s->id,
+            'email' => $s->email,
+            'permission' => $s->permission,
+            'expiresAt' => $s->expires_at?->toIso8601String(),
+            'revokedAt' => $s->revoked_at?->toIso8601String(),
+            'createdAt' => $s->created_at?->toIso8601String(),
+        ];
+    }
+}

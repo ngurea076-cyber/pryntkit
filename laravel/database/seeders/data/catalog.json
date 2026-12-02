@@ -1,0 +1,5426 @@
+{
+ "categories": [
+  {
+   "slug": "posters",
+   "name": "Posters",
+   "description": "Event, church and promotional posters in A4, A3 and A2."
+  },
+  {
+   "slug": "flyers",
+   "name": "Flyers",
+   "description": "Handouts and promo flyers for shops, salons and services."
+  },
+  {
+   "slug": "business-cards",
+   "name": "Business Cards",
+   "description": "Standard 85 × 55 mm cards for every profession."
+  },
+  {
+   "slug": "invitations",
+   "name": "Invitations",
+   "description": "Weddings, ruracio, birthdays, graduations and more."
+  },
+  {
+   "slug": "certificates",
+   "name": "Certificates",
+   "description": "Awards, completion and appreciation certificates."
+  },
+  {
+   "slug": "social-media",
+   "name": "Social Media",
+   "description": "Instagram, Facebook and WhatsApp status graphics."
+  },
+  {
+   "slug": "menus",
+   "name": "Menus",
+   "description": "Restaurant, café and event menus."
+  },
+  {
+   "slug": "banners",
+   "name": "Banners",
+   "description": "Roll-up and landscape banners for events and shops."
+  },
+  {
+   "slug": "event-passes",
+   "name": "Event Passes",
+   "description": "Tickets, badges and VIP passes."
+  }
+ ],
+ "templates": [
+  {
+   "slug": "sunday-worship-poster",
+   "title": "Sunday Worship Poster",
+   "description": "A bold, warm poster for church services and crusades. Swap the service name, preacher, date and venue in seconds.",
+   "category": "posters",
+   "priceKes": 0,
+   "width": 297,
+   "height": 420,
+   "unit": "MM",
+   "sizeLabel": "A3",
+   "orientation": "PORTRAIT",
+   "tags": [
+    "church",
+    "worship",
+    "event",
+    "crusade"
+   ],
+   "featuredRank": 1,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 600,
+     "height": 848.48
+    },
+    "physical": {
+     "width": 297,
+     "height": 420,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#fbf3e4",
+      "elements": [
+       {
+        "id": "sun-outer",
+        "x": 290,
+        "y": -110,
+        "width": 460,
+        "height": 460,
+        "type": "ellipse",
+        "fill": "#c2410c"
+       },
+       {
+        "id": "sun-inner",
+        "x": 370,
+        "y": -30,
+        "width": 300,
+        "height": 300,
+        "type": "ellipse",
+        "fill": "#f59e0b"
+       },
+       {
+        "id": "stripe",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M-39.6 645.6L376.3 587.1L382.4 630.7L-33.5 689.1Z",
+        "fill": "#f59e0b"
+       },
+       {
+        "id": "eyebrow",
+        "x": 48,
+        "y": 314,
+        "width": 500,
+        "height": 25,
+        "type": "text",
+        "text": "Sunday Service",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#c2410c",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 4,
+        "uppercase": true
+       },
+       {
+        "id": "headline",
+        "x": 48,
+        "y": 342.4,
+        "width": 520,
+        "height": 164,
+        "type": "text",
+        "text": "Rise &\nWorship",
+        "fontFamily": "sans",
+        "fontSize": 72,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "left",
+        "lineHeight": 1.0277777777777777,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "subline",
+        "x": 48,
+        "y": 538.8,
+        "width": 520,
+        "height": 30,
+        "type": "text",
+        "text": "A morning of praise, prayer and the Word",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "footer",
+        "x": 0,
+        "y": 698,
+        "width": 600,
+        "height": 150.48000000000002,
+        "type": "rect",
+        "fill": "#1c1917"
+       },
+       {
+        "id": "details",
+        "x": 48,
+        "y": 733.8,
+        "width": 380,
+        "height": 66,
+        "type": "text",
+        "text": "Sun 9:00 AM · Main Sanctuary\nAll are welcome",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 600,
+        "italic": false,
+        "color": "#fffbf5",
+        "align": "left",
+        "lineHeight": 1.5,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "qr",
+        "x": 450,
+        "y": 712,
+        "width": 122,
+        "height": 122,
+        "type": "qr",
+        "content": "https://example.co.ke",
+        "foreground": "#111111",
+        "background": "#ffffff",
+        "errorCorrection": "M",
+        "quietZone": 4
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "eyebrow",
+     "label": "Small heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "Sunday Service",
+     "required": false,
+     "maxLength": 28
+    },
+    {
+     "key": "headline",
+     "label": "Headline",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "headline",
+       "property": "text"
+      }
+     ],
+     "default": "Rise &\nWorship",
+     "help": "Up to 2 short lines.",
+     "required": true,
+     "maxLength": 30,
+     "maxLines": 2
+    },
+    {
+     "key": "subline",
+     "label": "Tagline",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "subline",
+       "property": "text"
+      }
+     ],
+     "default": "A morning of praise, prayer and the Word",
+     "required": false,
+     "maxLength": 44
+    },
+    {
+     "key": "details",
+     "label": "Date, time & place",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "details",
+       "property": "text"
+      }
+     ],
+     "default": "Sun 9:00 AM · Main Sanctuary\nAll are welcome",
+     "required": false,
+     "maxLength": 60,
+     "maxLines": 2
+    },
+    {
+     "key": "accent",
+     "label": "Accent colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "sun-inner",
+       "property": "fill"
+      },
+      {
+       "elementId": "stripe",
+       "property": "fill"
+      }
+     ],
+     "default": "#f59e0b",
+     "required": false,
+     "allowedColors": [
+      "#f59e0b",
+      "#0f766e",
+      "#1d4ed8",
+      "#be185d",
+      "#c2410c",
+      "#166534",
+      "#6d28d9",
+      "#171a20",
+      "#ca8a04"
+     ]
+    },
+    {
+     "key": "show_qr",
+     "label": "Show QR code",
+     "type": "checkbox",
+     "targets": [
+      {
+       "elementId": "qr",
+       "property": "visible"
+      }
+     ],
+     "default": "true",
+     "required": false
+    },
+    {
+     "key": "qr",
+     "label": "QR code link",
+     "type": "qr",
+     "targets": [
+      {
+       "elementId": "qr",
+       "property": "content"
+      }
+     ],
+     "default": "https://example.co.ke",
+     "help": "A website, WhatsApp link, email, phone number or text.",
+     "required": false,
+     "visibleWhen": {
+      "field": "show_qr",
+      "equals": "true"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "live-music-night-poster",
+   "title": "Live Music Night Poster",
+   "description": "High-contrast poster for concerts, open-mic nights and DJ sets, with room for a headliner and line-up.",
+   "category": "posters",
+   "priceKes": 250,
+   "width": 297,
+   "height": 420,
+   "unit": "MM",
+   "sizeLabel": "A3",
+   "orientation": "PORTRAIT",
+   "tags": [
+    "music",
+    "concert",
+    "nightlife",
+    "event"
+   ],
+   "featuredRank": 2,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 600,
+     "height": 848.48
+    },
+    "physical": {
+     "width": 297,
+     "height": 420,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#0b1020",
+      "elements": [
+       {
+        "id": "sun-outer",
+        "x": 290,
+        "y": -110,
+        "width": 460,
+        "height": 460,
+        "type": "ellipse",
+        "fill": "#1d4ed8"
+       },
+       {
+        "id": "sun-inner",
+        "x": 370,
+        "y": -30,
+        "width": 300,
+        "height": 300,
+        "type": "ellipse",
+        "fill": "#facc15"
+       },
+       {
+        "id": "stripe",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M-39.6 645.6L376.3 587.1L382.4 630.7L-33.5 689.1Z",
+        "fill": "#facc15"
+       },
+       {
+        "id": "eyebrow",
+        "x": 48,
+        "y": 314,
+        "width": 500,
+        "height": 25,
+        "type": "text",
+        "text": "Friday Live",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#1d4ed8",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 4,
+        "uppercase": true
+       },
+       {
+        "id": "headline",
+        "x": 48,
+        "y": 342.4,
+        "width": 520,
+        "height": 164,
+        "type": "text",
+        "text": "Nairobi\nSounds",
+        "fontFamily": "sans",
+        "fontSize": 72,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#f8fafc",
+        "align": "left",
+        "lineHeight": 1.0277777777777777,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "subline",
+        "x": 48,
+        "y": 538.8,
+        "width": 520,
+        "height": 30,
+        "type": "text",
+        "text": "Live band · Open mic · DJ till late",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#f8fafc",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "footer",
+        "x": 0,
+        "y": 698,
+        "width": 600,
+        "height": 150.48000000000002,
+        "type": "rect",
+        "fill": "#f8fafc"
+       },
+       {
+        "id": "details",
+        "x": 48,
+        "y": 733.8,
+        "width": 380,
+        "height": 66,
+        "type": "text",
+        "text": "Fri 8 PM · Westlands\nEntry KSh 500",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 600,
+        "italic": false,
+        "color": "#0b1020",
+        "align": "left",
+        "lineHeight": 1.5,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "qr",
+        "x": 450,
+        "y": 712,
+        "width": 122,
+        "height": 122,
+        "type": "qr",
+        "content": "https://example.co.ke",
+        "foreground": "#111111",
+        "background": "#ffffff",
+        "errorCorrection": "M",
+        "quietZone": 4
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "eyebrow",
+     "label": "Small heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "Friday Live",
+     "required": false,
+     "maxLength": 28
+    },
+    {
+     "key": "headline",
+     "label": "Headline",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "headline",
+       "property": "text"
+      }
+     ],
+     "default": "Nairobi\nSounds",
+     "help": "Up to 2 short lines.",
+     "required": true,
+     "maxLength": 30,
+     "maxLines": 2
+    },
+    {
+     "key": "subline",
+     "label": "Tagline",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "subline",
+       "property": "text"
+      }
+     ],
+     "default": "Live band · Open mic · DJ till late",
+     "required": false,
+     "maxLength": 44
+    },
+    {
+     "key": "details",
+     "label": "Date, time & place",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "details",
+       "property": "text"
+      }
+     ],
+     "default": "Fri 8 PM · Westlands\nEntry KSh 500",
+     "required": false,
+     "maxLength": 60,
+     "maxLines": 2
+    },
+    {
+     "key": "accent",
+     "label": "Accent colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "sun-inner",
+       "property": "fill"
+      },
+      {
+       "elementId": "stripe",
+       "property": "fill"
+      }
+     ],
+     "default": "#facc15",
+     "required": false,
+     "allowedColors": [
+      "#facc15",
+      "#0f766e",
+      "#1d4ed8",
+      "#be185d",
+      "#c2410c",
+      "#166534",
+      "#6d28d9",
+      "#171a20",
+      "#ca8a04"
+     ]
+    },
+    {
+     "key": "show_qr",
+     "label": "Show QR code",
+     "type": "checkbox",
+     "targets": [
+      {
+       "elementId": "qr",
+       "property": "visible"
+      }
+     ],
+     "default": "true",
+     "required": false
+    },
+    {
+     "key": "qr",
+     "label": "QR code link",
+     "type": "qr",
+     "targets": [
+      {
+       "elementId": "qr",
+       "property": "content"
+      }
+     ],
+     "default": "https://example.co.ke",
+     "help": "A website, WhatsApp link, email, phone number or text.",
+     "required": false,
+     "visibleWhen": {
+      "field": "show_qr",
+      "equals": "true"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "back-to-school-sale-poster",
+   "title": "Back to School Sale Poster",
+   "description": "Cheerful A4 poster for stationery and uniform shops announcing seasonal offers.",
+   "category": "posters",
+   "priceKes": 0,
+   "width": 210,
+   "height": 297,
+   "unit": "MM",
+   "sizeLabel": "A4",
+   "orientation": "PORTRAIT",
+   "tags": [
+    "sale",
+    "school",
+    "retail",
+    "promotion"
+   ],
+   "featuredRank": null,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 600,
+     "height": 848.57
+    },
+    "physical": {
+     "width": 210,
+     "height": 297,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#eff6ff",
+      "elements": [
+       {
+        "id": "sun-outer",
+        "x": 290,
+        "y": -110,
+        "width": 460,
+        "height": 460,
+        "type": "ellipse",
+        "fill": "#1e3a8a"
+       },
+       {
+        "id": "sun-inner",
+        "x": 370,
+        "y": -30,
+        "width": 300,
+        "height": 300,
+        "type": "ellipse",
+        "fill": "#38bdf8"
+       },
+       {
+        "id": "stripe",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M-39.6 645.6L376.3 587.1L382.4 630.7L-33.5 689.1Z",
+        "fill": "#38bdf8"
+       },
+       {
+        "id": "eyebrow",
+        "x": 48,
+        "y": 314,
+        "width": 500,
+        "height": 25,
+        "type": "text",
+        "text": "January Offer",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#1e3a8a",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 4,
+        "uppercase": true
+       },
+       {
+        "id": "headline",
+        "x": 48,
+        "y": 342.4,
+        "width": 520,
+        "height": 164,
+        "type": "text",
+        "text": "Back to\nSchool",
+        "fontFamily": "sans",
+        "fontSize": 72,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#0f172a",
+        "align": "left",
+        "lineHeight": 1.0277777777777777,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "subline",
+        "x": 48,
+        "y": 538.8,
+        "width": 520,
+        "height": 30,
+        "type": "text",
+        "text": "Books, uniforms and stationery",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#0f172a",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "footer",
+        "x": 0,
+        "y": 698,
+        "width": 600,
+        "height": 150.57000000000005,
+        "type": "rect",
+        "fill": "#0f172a"
+       },
+       {
+        "id": "details",
+        "x": 48,
+        "y": 733.8,
+        "width": 380,
+        "height": 66,
+        "type": "text",
+        "text": "Up to 20% off this week\nOpen daily 8 AM – 7 PM",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 600,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "left",
+        "lineHeight": 1.5,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "qr",
+        "x": 450,
+        "y": 712,
+        "width": 122,
+        "height": 122,
+        "type": "qr",
+        "content": "https://example.co.ke",
+        "foreground": "#111111",
+        "background": "#ffffff",
+        "errorCorrection": "M",
+        "quietZone": 4
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "eyebrow",
+     "label": "Small heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "January Offer",
+     "required": false,
+     "maxLength": 28
+    },
+    {
+     "key": "headline",
+     "label": "Headline",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "headline",
+       "property": "text"
+      }
+     ],
+     "default": "Back to\nSchool",
+     "help": "Up to 2 short lines.",
+     "required": true,
+     "maxLength": 30,
+     "maxLines": 2
+    },
+    {
+     "key": "subline",
+     "label": "Tagline",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "subline",
+       "property": "text"
+      }
+     ],
+     "default": "Books, uniforms and stationery",
+     "required": false,
+     "maxLength": 44
+    },
+    {
+     "key": "details",
+     "label": "Date, time & place",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "details",
+       "property": "text"
+      }
+     ],
+     "default": "Up to 20% off this week\nOpen daily 8 AM – 7 PM",
+     "required": false,
+     "maxLength": 60,
+     "maxLines": 2
+    },
+    {
+     "key": "accent",
+     "label": "Accent colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "sun-inner",
+       "property": "fill"
+      },
+      {
+       "elementId": "stripe",
+       "property": "fill"
+      }
+     ],
+     "default": "#38bdf8",
+     "required": false,
+     "allowedColors": [
+      "#38bdf8",
+      "#0f766e",
+      "#1d4ed8",
+      "#be185d",
+      "#c2410c",
+      "#166534",
+      "#6d28d9",
+      "#171a20",
+      "#ca8a04"
+     ]
+    },
+    {
+     "key": "show_qr",
+     "label": "Show QR code",
+     "type": "checkbox",
+     "targets": [
+      {
+       "elementId": "qr",
+       "property": "visible"
+      }
+     ],
+     "default": "true",
+     "required": false
+    },
+    {
+     "key": "qr",
+     "label": "QR code link",
+     "type": "qr",
+     "targets": [
+      {
+       "elementId": "qr",
+       "property": "content"
+      }
+     ],
+     "default": "https://example.co.ke",
+     "help": "A website, WhatsApp link, email, phone number or text.",
+     "required": false,
+     "visibleWhen": {
+      "field": "show_qr",
+      "equals": "true"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "salon-promo-flyer",
+   "title": "Salon Promo Flyer",
+   "description": "A5 flyer for salons and barbershops listing signature services and a weekly offer.",
+   "category": "flyers",
+   "priceKes": 150,
+   "width": 148,
+   "height": 210,
+   "unit": "MM",
+   "sizeLabel": "A5",
+   "orientation": "PORTRAIT",
+   "tags": [
+    "salon",
+    "beauty",
+    "barbershop",
+    "promotion"
+   ],
+   "featuredRank": 3,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 600,
+     "height": 851.35
+    },
+    "physical": {
+     "width": 148,
+     "height": 210,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#ffffff",
+      "elements": [
+       {
+        "id": "band",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M0 0 H600 V360 L0 460 Z",
+        "fill": "#be185d"
+       },
+       {
+        "id": "band-edge",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M0 460 L600 360 V390 L0 490 Z",
+        "fill": "#d4a373"
+       },
+       {
+        "id": "eyebrow",
+        "x": 48,
+        "y": 75.6,
+        "width": 500,
+        "height": 22.5,
+        "type": "text",
+        "text": "New Look, New You",
+        "fontFamily": "sans",
+        "fontSize": 18,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#d4a373",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 3,
+        "uppercase": true
+       },
+       {
+        "id": "headline",
+        "x": 48,
+        "y": 122,
+        "width": 500,
+        "height": 139,
+        "type": "text",
+        "text": "Glow\nStudio",
+        "fontFamily": "sans",
+        "fontSize": 60,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "left",
+        "lineHeight": 1.0666666666666667,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "subline",
+        "x": 48,
+        "y": 537.6,
+        "width": 500,
+        "height": 35,
+        "type": "text",
+        "text": "Our signature services",
+        "fontFamily": "sans",
+        "fontSize": 28,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#3f1d2b",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "details",
+        "x": 48,
+        "y": 602.4,
+        "width": 500,
+        "height": 171.5,
+        "type": "text",
+        "text": "•  Braids & locs\n•  Manicure & pedicure\n•  Bridal packages\n•  Walk-ins welcome",
+        "fontFamily": "sans",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#3f1d2b",
+        "align": "left",
+        "lineHeight": 2.1818181818181817,
+        "letterSpacing": 0,
+        "uppercase": false
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "eyebrow",
+     "label": "Small heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "New Look, New You",
+     "required": false,
+     "maxLength": 30
+    },
+    {
+     "key": "headline",
+     "label": "Business name",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "headline",
+       "property": "text"
+      }
+     ],
+     "default": "Glow\nStudio",
+     "required": true,
+     "maxLength": 24,
+     "maxLines": 2
+    },
+    {
+     "key": "subline",
+     "label": "List heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "subline",
+       "property": "text"
+      }
+     ],
+     "default": "Our signature services",
+     "required": false,
+     "maxLength": 32
+    },
+    {
+     "key": "details",
+     "label": "List (one item per line)",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "details",
+       "property": "text"
+      }
+     ],
+     "default": "•  Braids & locs\n•  Manicure & pedicure\n•  Bridal packages\n•  Walk-ins welcome",
+     "required": false,
+     "maxLength": 140,
+     "maxLines": 4
+    },
+    {
+     "key": "brand",
+     "label": "Brand colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "band",
+       "property": "fill"
+      }
+     ],
+     "default": "#be185d",
+     "required": false,
+     "allowedColors": [
+      "#be185d",
+      "#0f766e",
+      "#1d4ed8",
+      "#c2410c",
+      "#166534",
+      "#6d28d9",
+      "#171a20",
+      "#ca8a04"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "grand-opening-flyer",
+   "title": "Grand Opening Flyer",
+   "description": "Announce a new shop or branch with this energetic A5 flyer.",
+   "category": "flyers",
+   "priceKes": 0,
+   "width": 148,
+   "height": 210,
+   "unit": "MM",
+   "sizeLabel": "A5",
+   "orientation": "PORTRAIT",
+   "tags": [
+    "opening",
+    "retail",
+    "business"
+   ],
+   "featuredRank": null,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 600,
+     "height": 851.35
+    },
+    "physical": {
+     "width": 148,
+     "height": 210,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#ffffff",
+      "elements": [
+       {
+        "id": "band",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M0 0 H600 V360 L0 460 Z",
+        "fill": "#e11d48"
+       },
+       {
+        "id": "band-edge",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M0 460 L600 360 V390 L0 490 Z",
+        "fill": "#fb923c"
+       },
+       {
+        "id": "eyebrow",
+        "x": 48,
+        "y": 75.6,
+        "width": 500,
+        "height": 22.5,
+        "type": "text",
+        "text": "You're invited",
+        "fontFamily": "sans",
+        "fontSize": 18,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#fb923c",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 3,
+        "uppercase": true
+       },
+       {
+        "id": "headline",
+        "x": 48,
+        "y": 122,
+        "width": 500,
+        "height": 139,
+        "type": "text",
+        "text": "Grand\nOpening",
+        "fontFamily": "sans",
+        "fontSize": 60,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "left",
+        "lineHeight": 1.0666666666666667,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "subline",
+        "x": 48,
+        "y": 537.6,
+        "width": 500,
+        "height": 35,
+        "type": "text",
+        "text": "Saturday · 10 AM",
+        "fontFamily": "sans",
+        "fontSize": 28,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#1f2937",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "details",
+        "x": 48,
+        "y": 602.4,
+        "width": 500,
+        "height": 171.5,
+        "type": "text",
+        "text": "•  Free gifts for first 50 guests\n•  Live music & snacks\n•  Opening-day discounts",
+        "fontFamily": "sans",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1f2937",
+        "align": "left",
+        "lineHeight": 2.1818181818181817,
+        "letterSpacing": 0,
+        "uppercase": false
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "eyebrow",
+     "label": "Small heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "You're invited",
+     "required": false,
+     "maxLength": 30
+    },
+    {
+     "key": "headline",
+     "label": "Business name",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "headline",
+       "property": "text"
+      }
+     ],
+     "default": "Grand\nOpening",
+     "required": true,
+     "maxLength": 24,
+     "maxLines": 2
+    },
+    {
+     "key": "subline",
+     "label": "List heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "subline",
+       "property": "text"
+      }
+     ],
+     "default": "Saturday · 10 AM",
+     "required": false,
+     "maxLength": 32
+    },
+    {
+     "key": "details",
+     "label": "List (one item per line)",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "details",
+       "property": "text"
+      }
+     ],
+     "default": "•  Free gifts for first 50 guests\n•  Live music & snacks\n•  Opening-day discounts",
+     "required": false,
+     "maxLength": 140,
+     "maxLines": 4
+    },
+    {
+     "key": "brand",
+     "label": "Brand colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "band",
+       "property": "fill"
+      }
+     ],
+     "default": "#e11d48",
+     "required": false,
+     "allowedColors": [
+      "#e11d48",
+      "#0f766e",
+      "#1d4ed8",
+      "#be185d",
+      "#c2410c",
+      "#166534",
+      "#6d28d9",
+      "#171a20",
+      "#ca8a04"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "modern-professional-business-card",
+   "title": "Modern Professional Business Card",
+   "description": "Clean two-tone business card with monogram, ideal for consultants, lawyers and agents.",
+   "category": "business-cards",
+   "priceKes": 200,
+   "width": 85,
+   "height": 55,
+   "unit": "MM",
+   "sizeLabel": "Business card",
+   "orientation": "LANDSCAPE",
+   "tags": [
+    "business",
+    "corporate",
+    "professional"
+   ],
+   "featuredRank": 4,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 850,
+     "height": 550
+    },
+    "physical": {
+     "width": 85,
+     "height": 55,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#ffffff",
+      "elements": [
+       {
+        "id": "panel",
+        "x": 0,
+        "y": 0,
+        "width": 300,
+        "height": 550,
+        "type": "rect",
+        "fill": "#0f766e"
+       },
+       {
+        "id": "ring",
+        "x": 72,
+        "y": 157,
+        "width": 156,
+        "height": 156,
+        "type": "ellipse",
+        "fill": null,
+        "stroke": "#f59e0b",
+        "strokeWidth": 10
+       },
+       {
+        "id": "initial",
+        "x": 80,
+        "y": 203.8,
+        "width": 140,
+        "height": 80,
+        "type": "text",
+        "text": "A",
+        "fontFamily": "sans",
+        "fontSize": 64,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "label",
+        "x": 20,
+        "y": 384,
+        "width": 260,
+        "height": 25,
+        "type": "text",
+        "text": "Amani",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 4,
+        "uppercase": true
+       },
+       {
+        "id": "name",
+        "x": 360,
+        "y": 133.2,
+        "width": 460,
+        "height": 57.5,
+        "type": "text",
+        "text": "Amani Otieno",
+        "fontFamily": "sans",
+        "fontSize": 46,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#0f172a",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "title",
+        "x": 360,
+        "y": 195.8,
+        "width": 460,
+        "height": 30,
+        "type": "text",
+        "text": "Property Consultant",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 600,
+        "italic": false,
+        "color": "#0f766e",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "rule",
+        "x": 360,
+        "y": 245,
+        "width": 70,
+        "height": 6,
+        "type": "rect",
+        "fill": "#f59e0b"
+       },
+       {
+        "id": "details",
+        "x": 360,
+        "y": 300.8,
+        "width": 320,
+        "height": 122.00000000000001,
+        "type": "text",
+        "text": "+254 700 000 000\namani@example.com\nKilimani, Nairobi",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#0f172a",
+        "align": "left",
+        "lineHeight": 1.9166666666666667,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "qr",
+        "x": 700,
+        "y": 390,
+        "width": 130,
+        "height": 130,
+        "type": "qr",
+        "content": "https://example.co.ke",
+        "foreground": "#0f172a",
+        "background": "#ffffff",
+        "errorCorrection": "M",
+        "quietZone": 4
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "name",
+     "label": "Full name",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "name",
+       "property": "text"
+      }
+     ],
+     "default": "Amani Otieno",
+     "required": true,
+     "maxLength": 22
+    },
+    {
+     "key": "title",
+     "label": "Job title",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "title",
+       "property": "text"
+      }
+     ],
+     "default": "Property Consultant",
+     "required": false,
+     "maxLength": 30
+    },
+    {
+     "key": "details",
+     "label": "Contact details",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "details",
+       "property": "text"
+      }
+     ],
+     "default": "+254 700 000 000\namani@example.com\nKilimani, Nairobi",
+     "help": "Phone, email and location — one per line.",
+     "required": false,
+     "maxLength": 90,
+     "maxLines": 3
+    },
+    {
+     "key": "initial",
+     "label": "Monogram letter",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "initial",
+       "property": "text"
+      }
+     ],
+     "default": "A",
+     "required": false,
+     "maxLength": 2
+    },
+    {
+     "key": "label",
+     "label": "Monogram label",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "label",
+       "property": "text"
+      }
+     ],
+     "default": "Amani",
+     "required": false,
+     "maxLength": 14
+    },
+    {
+     "key": "brand",
+     "label": "Brand colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "panel",
+       "property": "fill"
+      },
+      {
+       "elementId": "title",
+       "property": "color"
+      }
+     ],
+     "default": "#0f766e",
+     "required": false,
+     "allowedColors": [
+      "#0f766e",
+      "#1d4ed8",
+      "#be185d",
+      "#c2410c",
+      "#166534",
+      "#6d28d9",
+      "#171a20",
+      "#ca8a04"
+     ]
+    },
+    {
+     "key": "show_qr",
+     "label": "Show QR code",
+     "type": "checkbox",
+     "targets": [
+      {
+       "elementId": "qr",
+       "property": "visible"
+      }
+     ],
+     "default": "true",
+     "required": false
+    },
+    {
+     "key": "qr",
+     "label": "QR code link",
+     "type": "qr",
+     "targets": [
+      {
+       "elementId": "qr",
+       "property": "content"
+      }
+     ],
+     "default": "https://example.co.ke",
+     "help": "A website, WhatsApp link, email, phone number or text.",
+     "required": false,
+     "visibleWhen": {
+      "field": "show_qr",
+      "equals": "true"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "creative-studio-business-card",
+   "title": "Creative Studio Business Card",
+   "description": "Warm, confident card for designers, photographers and creative studios.",
+   "category": "business-cards",
+   "priceKes": 0,
+   "width": 85,
+   "height": 55,
+   "unit": "MM",
+   "sizeLabel": "Business card",
+   "orientation": "LANDSCAPE",
+   "tags": [
+    "creative",
+    "photography",
+    "design"
+   ],
+   "featuredRank": null,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 850,
+     "height": 550
+    },
+    "physical": {
+     "width": 85,
+     "height": 55,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#fffbf5",
+      "elements": [
+       {
+        "id": "panel",
+        "x": 0,
+        "y": 0,
+        "width": 300,
+        "height": 550,
+        "type": "rect",
+        "fill": "#c2410c"
+       },
+       {
+        "id": "ring",
+        "x": 72,
+        "y": 157,
+        "width": 156,
+        "height": 156,
+        "type": "ellipse",
+        "fill": null,
+        "stroke": "#f59e0b",
+        "strokeWidth": 10
+       },
+       {
+        "id": "initial",
+        "x": 80,
+        "y": 203.8,
+        "width": 140,
+        "height": 80,
+        "type": "text",
+        "text": "W",
+        "fontFamily": "sans",
+        "fontSize": 64,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#fffbf5",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "label",
+        "x": 20,
+        "y": 384,
+        "width": 260,
+        "height": 25,
+        "type": "text",
+        "text": "Wanjiru",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#fffbf5",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 4,
+        "uppercase": true
+       },
+       {
+        "id": "name",
+        "x": 360,
+        "y": 133.2,
+        "width": 460,
+        "height": 57.5,
+        "type": "text",
+        "text": "Wanjiru Kamau",
+        "fontFamily": "sans",
+        "fontSize": 46,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "title",
+        "x": 360,
+        "y": 195.8,
+        "width": 460,
+        "height": 30,
+        "type": "text",
+        "text": "Photographer",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 600,
+        "italic": false,
+        "color": "#c2410c",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "rule",
+        "x": 360,
+        "y": 245,
+        "width": 70,
+        "height": 6,
+        "type": "rect",
+        "fill": "#f59e0b"
+       },
+       {
+        "id": "details",
+        "x": 360,
+        "y": 300.8,
+        "width": 320,
+        "height": 122.00000000000001,
+        "type": "text",
+        "text": "+254 711 000 000\nstudio@example.com\nNakuru",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "left",
+        "lineHeight": 1.9166666666666667,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "qr",
+        "x": 700,
+        "y": 390,
+        "width": 130,
+        "height": 130,
+        "type": "qr",
+        "content": "https://example.co.ke",
+        "foreground": "#1c1917",
+        "background": "#fffbf5",
+        "errorCorrection": "M",
+        "quietZone": 4
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "name",
+     "label": "Full name",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "name",
+       "property": "text"
+      }
+     ],
+     "default": "Wanjiru Kamau",
+     "required": true,
+     "maxLength": 22
+    },
+    {
+     "key": "title",
+     "label": "Job title",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "title",
+       "property": "text"
+      }
+     ],
+     "default": "Photographer",
+     "required": false,
+     "maxLength": 30
+    },
+    {
+     "key": "details",
+     "label": "Contact details",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "details",
+       "property": "text"
+      }
+     ],
+     "default": "+254 711 000 000\nstudio@example.com\nNakuru",
+     "help": "Phone, email and location — one per line.",
+     "required": false,
+     "maxLength": 90,
+     "maxLines": 3
+    },
+    {
+     "key": "initial",
+     "label": "Monogram letter",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "initial",
+       "property": "text"
+      }
+     ],
+     "default": "W",
+     "required": false,
+     "maxLength": 2
+    },
+    {
+     "key": "label",
+     "label": "Monogram label",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "label",
+       "property": "text"
+      }
+     ],
+     "default": "Wanjiru",
+     "required": false,
+     "maxLength": 14
+    },
+    {
+     "key": "brand",
+     "label": "Brand colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "panel",
+       "property": "fill"
+      },
+      {
+       "elementId": "title",
+       "property": "color"
+      }
+     ],
+     "default": "#c2410c",
+     "required": false,
+     "allowedColors": [
+      "#c2410c",
+      "#0f766e",
+      "#1d4ed8",
+      "#be185d",
+      "#166534",
+      "#6d28d9",
+      "#171a20",
+      "#ca8a04"
+     ]
+    },
+    {
+     "key": "show_qr",
+     "label": "Show QR code",
+     "type": "checkbox",
+     "targets": [
+      {
+       "elementId": "qr",
+       "property": "visible"
+      }
+     ],
+     "default": "true",
+     "required": false
+    },
+    {
+     "key": "qr",
+     "label": "QR code link",
+     "type": "qr",
+     "targets": [
+      {
+       "elementId": "qr",
+       "property": "content"
+      }
+     ],
+     "default": "https://example.co.ke",
+     "help": "A website, WhatsApp link, email, phone number or text.",
+     "required": false,
+     "visibleWhen": {
+      "field": "show_qr",
+      "equals": "true"
+     }
+    }
+   ]
+  },
+  {
+   "slug": "garden-wedding-invitation",
+   "title": "Garden Wedding Invitation",
+   "description": "Elegant 5×7 in invitation with a double frame and classic serif lettering.",
+   "category": "invitations",
+   "priceKes": 300,
+   "width": 127,
+   "height": 178,
+   "unit": "MM",
+   "sizeLabel": "5 × 7 in",
+   "orientation": "PORTRAIT",
+   "tags": [
+    "wedding",
+    "elegant",
+    "celebration"
+   ],
+   "featuredRank": 5,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 600,
+     "height": 840.94
+    },
+    "physical": {
+     "width": 127,
+     "height": 178,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#fffbeb",
+      "elements": [
+       {
+        "id": "frame",
+        "x": 28,
+        "y": 28,
+        "width": 544,
+        "height": 784,
+        "type": "rect",
+        "fill": null,
+        "stroke": "#d97706",
+        "strokeWidth": 3
+       },
+       {
+        "id": "frame-inner",
+        "x": 44,
+        "y": 44,
+        "width": 512,
+        "height": 752,
+        "type": "rect",
+        "fill": null,
+        "stroke": "#d97706",
+        "strokeWidth": 1
+       },
+       {
+        "id": "arc",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M210 170 Q300 120 390 170",
+        "fill": null,
+        "stroke": "#92400e",
+        "strokeWidth": 3
+       },
+       {
+        "id": "dot",
+        "x": 291,
+        "y": 123,
+        "width": 18,
+        "height": 18,
+        "type": "ellipse",
+        "fill": "#92400e"
+       },
+       {
+        "id": "eyebrow",
+        "x": 50,
+        "y": 222.4,
+        "width": 500,
+        "height": 27.5,
+        "type": "text",
+        "text": "Together with their families",
+        "fontFamily": "serif",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": true,
+        "color": "#92400e",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "names",
+        "x": 50,
+        "y": 288.8,
+        "width": 500,
+        "height": 156,
+        "type": "text",
+        "text": "Achieng\n& Brian",
+        "fontFamily": "serif",
+        "fontSize": 64,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "center",
+        "lineHeight": 1.1875,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "subline",
+        "x": 50,
+        "y": 484.4,
+        "width": 500,
+        "height": 27.5,
+        "type": "text",
+        "text": "request the pleasure of your company",
+        "fontFamily": "serif",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": true,
+        "color": "#92400e",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "divider",
+        "x": 260,
+        "y": 532,
+        "width": 80,
+        "height": 2,
+        "type": "rect",
+        "fill": "#d97706"
+       },
+       {
+        "id": "date",
+        "x": 50,
+        "y": 574.4,
+        "width": 500,
+        "height": 27.5,
+        "type": "text",
+        "text": "",
+        "fontFamily": "serif",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "venue",
+        "x": 50,
+        "y": 612.4,
+        "width": 500,
+        "height": 27.5,
+        "type": "text",
+        "text": "Karen Gardens, Nairobi",
+        "fontFamily": "serif",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "time",
+        "x": 50,
+        "y": 650.4,
+        "width": 500,
+        "height": 27.5,
+        "type": "text",
+        "text": "2:00 PM",
+        "fontFamily": "serif",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "eyebrow",
+     "label": "Opening line",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "Together with their families",
+     "required": false,
+     "maxLength": 40
+    },
+    {
+     "key": "names",
+     "label": "Names",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "names",
+       "property": "text"
+      }
+     ],
+     "default": "Achieng\n& Brian",
+     "required": true,
+     "maxLength": 30,
+     "maxLines": 2
+    },
+    {
+     "key": "subline",
+     "label": "Invitation line",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "subline",
+       "property": "text"
+      }
+     ],
+     "default": "request the pleasure of your company",
+     "required": false,
+     "maxLength": 46
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "type": "date",
+     "targets": [
+      {
+       "elementId": "date",
+       "property": "text"
+      }
+     ],
+     "default": "2026-12-12",
+     "required": true,
+     "dateFormat": "full"
+    },
+    {
+     "key": "venue",
+     "label": "Venue",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "venue",
+       "property": "text"
+      }
+     ],
+     "default": "Karen Gardens, Nairobi",
+     "required": false,
+     "maxLength": 40
+    },
+    {
+     "key": "time",
+     "label": "Time",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "time",
+       "property": "text"
+      }
+     ],
+     "default": "2:00 PM",
+     "required": false,
+     "maxLength": 24
+    }
+   ]
+  },
+  {
+   "slug": "graduation-party-invitation",
+   "title": "Graduation Party Invitation",
+   "description": "Celebrate a graduate with this joyful invitation. Includes space for venue and RSVP.",
+   "category": "invitations",
+   "priceKes": 0,
+   "width": 127,
+   "height": 178,
+   "unit": "MM",
+   "sizeLabel": "5 × 7 in",
+   "orientation": "PORTRAIT",
+   "tags": [
+    "graduation",
+    "party",
+    "celebration"
+   ],
+   "featuredRank": null,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 600,
+     "height": 840.94
+    },
+    "physical": {
+     "width": 127,
+     "height": 178,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#f5f3ff",
+      "elements": [
+       {
+        "id": "frame",
+        "x": 28,
+        "y": 28,
+        "width": 544,
+        "height": 784,
+        "type": "rect",
+        "fill": null,
+        "stroke": "#c4b5fd",
+        "strokeWidth": 3
+       },
+       {
+        "id": "frame-inner",
+        "x": 44,
+        "y": 44,
+        "width": 512,
+        "height": 752,
+        "type": "rect",
+        "fill": null,
+        "stroke": "#c4b5fd",
+        "strokeWidth": 1
+       },
+       {
+        "id": "arc",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M210 170 Q300 120 390 170",
+        "fill": null,
+        "stroke": "#6d28d9",
+        "strokeWidth": 3
+       },
+       {
+        "id": "dot",
+        "x": 291,
+        "y": 123,
+        "width": 18,
+        "height": 18,
+        "type": "ellipse",
+        "fill": "#6d28d9"
+       },
+       {
+        "id": "eyebrow",
+        "x": 50,
+        "y": 222.4,
+        "width": 500,
+        "height": 27.5,
+        "type": "text",
+        "text": "Join us to celebrate",
+        "fontFamily": "serif",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": true,
+        "color": "#6d28d9",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "names",
+        "x": 50,
+        "y": 288.8,
+        "width": 500,
+        "height": 156,
+        "type": "text",
+        "text": "Class of\n2026",
+        "fontFamily": "serif",
+        "fontSize": 64,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1e1b4b",
+        "align": "center",
+        "lineHeight": 1.1875,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "subline",
+        "x": 50,
+        "y": 484.4,
+        "width": 500,
+        "height": 27.5,
+        "type": "text",
+        "text": "a graduation celebration",
+        "fontFamily": "serif",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": true,
+        "color": "#6d28d9",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "divider",
+        "x": 260,
+        "y": 532,
+        "width": 80,
+        "height": 2,
+        "type": "rect",
+        "fill": "#c4b5fd"
+       },
+       {
+        "id": "date",
+        "x": 50,
+        "y": 574.4,
+        "width": 500,
+        "height": 27.5,
+        "type": "text",
+        "text": "",
+        "fontFamily": "serif",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1e1b4b",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "venue",
+        "x": 50,
+        "y": 612.4,
+        "width": 500,
+        "height": 27.5,
+        "type": "text",
+        "text": "Garden Party · 1:00 PM",
+        "fontFamily": "serif",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1e1b4b",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "time",
+        "x": 50,
+        "y": 650.4,
+        "width": 500,
+        "height": 27.5,
+        "type": "text",
+        "text": "RSVP 0700 000 000",
+        "fontFamily": "serif",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1e1b4b",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "eyebrow",
+     "label": "Opening line",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "Join us to celebrate",
+     "required": false,
+     "maxLength": 40
+    },
+    {
+     "key": "names",
+     "label": "Names",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "names",
+       "property": "text"
+      }
+     ],
+     "default": "Class of\n2026",
+     "required": true,
+     "maxLength": 30,
+     "maxLines": 2
+    },
+    {
+     "key": "subline",
+     "label": "Invitation line",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "subline",
+       "property": "text"
+      }
+     ],
+     "default": "a graduation celebration",
+     "required": false,
+     "maxLength": 46
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "type": "date",
+     "targets": [
+      {
+       "elementId": "date",
+       "property": "text"
+      }
+     ],
+     "default": "2026-12-12",
+     "required": true,
+     "dateFormat": "full"
+    },
+    {
+     "key": "venue",
+     "label": "Venue",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "venue",
+       "property": "text"
+      }
+     ],
+     "default": "Garden Party · 1:00 PM",
+     "required": false,
+     "maxLength": 40
+    },
+    {
+     "key": "time",
+     "label": "Time",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "time",
+       "property": "text"
+      }
+     ],
+     "default": "RSVP 0700 000 000",
+     "required": false,
+     "maxLength": 24
+    }
+   ]
+  },
+  {
+   "slug": "certificate-of-achievement",
+   "title": "Certificate of Achievement",
+   "description": "Formal A4 landscape certificate with seal and signature lines. Perfect for schools and training.",
+   "category": "certificates",
+   "priceKes": 0,
+   "width": 297,
+   "height": 210,
+   "unit": "MM",
+   "sizeLabel": "A4",
+   "orientation": "LANDSCAPE",
+   "tags": [
+    "school",
+    "award",
+    "training"
+   ],
+   "featuredRank": 6,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 848,
+     "height": 599.6
+    },
+    "physical": {
+     "width": 297,
+     "height": 210,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#ffffff",
+      "elements": [
+       {
+        "id": "border",
+        "x": 20,
+        "y": 20,
+        "width": 808,
+        "height": 560,
+        "type": "rect",
+        "fill": null,
+        "stroke": "#1e3a8a",
+        "strokeWidth": 14
+       },
+       {
+        "id": "border-inner",
+        "x": 44,
+        "y": 44,
+        "width": 760,
+        "height": 512,
+        "type": "rect",
+        "fill": null,
+        "stroke": "#38bdf8",
+        "strokeWidth": 2
+       },
+       {
+        "id": "eyebrow",
+        "x": 174,
+        "y": 112.4,
+        "width": 500,
+        "height": 27.5,
+        "type": "text",
+        "text": "Certificate",
+        "fontFamily": "sans",
+        "fontSize": 22,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#1e3a8a",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 6,
+        "uppercase": true
+       },
+       {
+        "id": "title",
+        "x": 74,
+        "y": 156.8,
+        "width": 700,
+        "height": 67.5,
+        "type": "text",
+        "text": "of Achievement",
+        "fontFamily": "serif",
+        "fontSize": 54,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#0f172a",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "presented",
+        "x": 174,
+        "y": 234,
+        "width": 500,
+        "height": 25,
+        "type": "text",
+        "text": "is proudly presented to",
+        "fontFamily": "serif",
+        "fontSize": 20,
+        "fontWeight": 400,
+        "italic": true,
+        "color": "#0f172a",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "recipient",
+        "x": 74,
+        "y": 281.6,
+        "width": 700,
+        "height": 60,
+        "type": "text",
+        "text": "Recipient Name",
+        "fontFamily": "serif",
+        "fontSize": 48,
+        "fontWeight": 400,
+        "italic": true,
+        "color": "#1e3a8a",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "recipient-rule",
+        "x": 204,
+        "y": 340,
+        "width": 440,
+        "height": 2,
+        "type": "rect",
+        "fill": "#38bdf8"
+       },
+       {
+        "id": "reason",
+        "x": 104,
+        "y": 370.6,
+        "width": 640,
+        "height": 22.5,
+        "type": "text",
+        "text": "For outstanding performance in the 2026 academic year",
+        "fontFamily": "sans",
+        "fontSize": 18,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#0f172a",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "sign-left",
+        "x": 110,
+        "y": 490,
+        "width": 200,
+        "height": 2,
+        "type": "rect",
+        "fill": "#0f172a"
+       },
+       {
+        "id": "signatory",
+        "x": 110,
+        "y": 507.2,
+        "width": 200,
+        "height": 20,
+        "type": "text",
+        "text": "Head Teacher",
+        "fontFamily": "sans",
+        "fontSize": 16,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#0f172a",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "sign-right",
+        "x": 538,
+        "y": 490,
+        "width": 200,
+        "height": 2,
+        "type": "rect",
+        "fill": "#0f172a"
+       },
+       {
+        "id": "date",
+        "x": 538,
+        "y": 507.2,
+        "width": 200,
+        "height": 20,
+        "type": "text",
+        "text": "",
+        "fontFamily": "sans",
+        "fontSize": 16,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#0f172a",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "seal",
+        "x": 376,
+        "y": 447,
+        "width": 96,
+        "height": 96,
+        "type": "ellipse",
+        "fill": "#38bdf8"
+       },
+       {
+        "id": "seal-ring",
+        "x": 388,
+        "y": 459,
+        "width": 72,
+        "height": 72,
+        "type": "ellipse",
+        "fill": null,
+        "stroke": "#ffffff",
+        "strokeWidth": 3
+       },
+       {
+        "id": "seal-star",
+        "x": 394,
+        "y": 482.2,
+        "width": 60,
+        "height": 32.5,
+        "type": "text",
+        "text": "★",
+        "fontFamily": "sans",
+        "fontSize": 26,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "title",
+     "label": "Certificate title",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "title",
+       "property": "text"
+      }
+     ],
+     "default": "of Achievement",
+     "required": false,
+     "maxLength": 26
+    },
+    {
+     "key": "recipient",
+     "label": "Recipient name",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "recipient",
+       "property": "text"
+      }
+     ],
+     "default": "Recipient Name",
+     "required": true,
+     "maxLength": 30
+    },
+    {
+     "key": "reason",
+     "label": "Reason",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "reason",
+       "property": "text"
+      }
+     ],
+     "default": "For outstanding performance in the 2026 academic year",
+     "required": false,
+     "maxLength": 70
+    },
+    {
+     "key": "signatory",
+     "label": "Signatory title",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "signatory",
+       "property": "text"
+      }
+     ],
+     "default": "Head Teacher",
+     "required": false,
+     "maxLength": 24
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "type": "date",
+     "targets": [
+      {
+       "elementId": "date",
+       "property": "text"
+      }
+     ],
+     "default": "2026-11-30",
+     "required": false,
+     "dateFormat": "long"
+    },
+    {
+     "key": "brand",
+     "label": "Border colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "border",
+       "property": "stroke"
+      },
+      {
+       "elementId": "eyebrow",
+       "property": "color"
+      },
+      {
+       "elementId": "recipient",
+       "property": "color"
+      }
+     ],
+     "default": "#1e3a8a",
+     "required": false,
+     "allowedColors": [
+      "#1e3a8a",
+      "#0f766e",
+      "#1d4ed8",
+      "#be185d",
+      "#c2410c",
+      "#166534",
+      "#6d28d9",
+      "#171a20",
+      "#ca8a04"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "appreciation-certificate-gold",
+   "title": "Appreciation Certificate — Gold",
+   "description": "Warm gold-accented certificate to thank volunteers, staff and partners.",
+   "category": "certificates",
+   "priceKes": 200,
+   "width": 297,
+   "height": 210,
+   "unit": "MM",
+   "sizeLabel": "A4",
+   "orientation": "LANDSCAPE",
+   "tags": [
+    "appreciation",
+    "volunteer",
+    "corporate"
+   ],
+   "featuredRank": null,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 848,
+     "height": 599.6
+    },
+    "physical": {
+     "width": 297,
+     "height": 210,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#fffdf7",
+      "elements": [
+       {
+        "id": "border",
+        "x": 20,
+        "y": 20,
+        "width": 808,
+        "height": 560,
+        "type": "rect",
+        "fill": null,
+        "stroke": "#92400e",
+        "strokeWidth": 14
+       },
+       {
+        "id": "border-inner",
+        "x": 44,
+        "y": 44,
+        "width": 760,
+        "height": 512,
+        "type": "rect",
+        "fill": null,
+        "stroke": "#d97706",
+        "strokeWidth": 2
+       },
+       {
+        "id": "eyebrow",
+        "x": 174,
+        "y": 112.4,
+        "width": 500,
+        "height": 27.5,
+        "type": "text",
+        "text": "Certificate",
+        "fontFamily": "sans",
+        "fontSize": 22,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#92400e",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 6,
+        "uppercase": true
+       },
+       {
+        "id": "title",
+        "x": 74,
+        "y": 156.8,
+        "width": 700,
+        "height": 67.5,
+        "type": "text",
+        "text": "of Appreciation",
+        "fontFamily": "serif",
+        "fontSize": 54,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "presented",
+        "x": 174,
+        "y": 234,
+        "width": 500,
+        "height": 25,
+        "type": "text",
+        "text": "is proudly presented to",
+        "fontFamily": "serif",
+        "fontSize": 20,
+        "fontWeight": 400,
+        "italic": true,
+        "color": "#1c1917",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "recipient",
+        "x": 74,
+        "y": 281.6,
+        "width": 700,
+        "height": 60,
+        "type": "text",
+        "text": "Recipient Name",
+        "fontFamily": "serif",
+        "fontSize": 48,
+        "fontWeight": 400,
+        "italic": true,
+        "color": "#92400e",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "recipient-rule",
+        "x": 204,
+        "y": 340,
+        "width": 440,
+        "height": 2,
+        "type": "rect",
+        "fill": "#d97706"
+       },
+       {
+        "id": "reason",
+        "x": 104,
+        "y": 370.6,
+        "width": 640,
+        "height": 22.5,
+        "type": "text",
+        "text": "In recognition of your dedicated service",
+        "fontFamily": "sans",
+        "fontSize": 18,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "sign-left",
+        "x": 110,
+        "y": 490,
+        "width": 200,
+        "height": 2,
+        "type": "rect",
+        "fill": "#1c1917"
+       },
+       {
+        "id": "signatory",
+        "x": 110,
+        "y": 507.2,
+        "width": 200,
+        "height": 20,
+        "type": "text",
+        "text": "Chairperson",
+        "fontFamily": "sans",
+        "fontSize": 16,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "sign-right",
+        "x": 538,
+        "y": 490,
+        "width": 200,
+        "height": 2,
+        "type": "rect",
+        "fill": "#1c1917"
+       },
+       {
+        "id": "date",
+        "x": 538,
+        "y": 507.2,
+        "width": 200,
+        "height": 20,
+        "type": "text",
+        "text": "",
+        "fontFamily": "sans",
+        "fontSize": 16,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "seal",
+        "x": 376,
+        "y": 447,
+        "width": 96,
+        "height": 96,
+        "type": "ellipse",
+        "fill": "#d97706"
+       },
+       {
+        "id": "seal-ring",
+        "x": 388,
+        "y": 459,
+        "width": 72,
+        "height": 72,
+        "type": "ellipse",
+        "fill": null,
+        "stroke": "#fffdf7",
+        "strokeWidth": 3
+       },
+       {
+        "id": "seal-star",
+        "x": 394,
+        "y": 482.2,
+        "width": 60,
+        "height": 32.5,
+        "type": "text",
+        "text": "★",
+        "fontFamily": "sans",
+        "fontSize": 26,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#fffdf7",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "title",
+     "label": "Certificate title",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "title",
+       "property": "text"
+      }
+     ],
+     "default": "of Appreciation",
+     "required": false,
+     "maxLength": 26
+    },
+    {
+     "key": "recipient",
+     "label": "Recipient name",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "recipient",
+       "property": "text"
+      }
+     ],
+     "default": "Recipient Name",
+     "required": true,
+     "maxLength": 30
+    },
+    {
+     "key": "reason",
+     "label": "Reason",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "reason",
+       "property": "text"
+      }
+     ],
+     "default": "In recognition of your dedicated service",
+     "required": false,
+     "maxLength": 70
+    },
+    {
+     "key": "signatory",
+     "label": "Signatory title",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "signatory",
+       "property": "text"
+      }
+     ],
+     "default": "Chairperson",
+     "required": false,
+     "maxLength": 24
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "type": "date",
+     "targets": [
+      {
+       "elementId": "date",
+       "property": "text"
+      }
+     ],
+     "default": "2026-11-30",
+     "required": false,
+     "dateFormat": "long"
+    },
+    {
+     "key": "brand",
+     "label": "Border colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "border",
+       "property": "stroke"
+      },
+      {
+       "elementId": "eyebrow",
+       "property": "color"
+      },
+      {
+       "elementId": "recipient",
+       "property": "color"
+      }
+     ],
+     "default": "#92400e",
+     "required": false,
+     "allowedColors": [
+      "#92400e",
+      "#0f766e",
+      "#1d4ed8",
+      "#be185d",
+      "#c2410c",
+      "#166534",
+      "#6d28d9",
+      "#171a20",
+      "#ca8a04"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "flash-sale-instagram-post",
+   "title": "Flash Sale Instagram Post",
+   "description": "Square social graphic for weekend offers and limited-time sales.",
+   "category": "social-media",
+   "priceKes": 0,
+   "width": 1080,
+   "height": 1080,
+   "unit": "PX",
+   "sizeLabel": "Instagram post",
+   "orientation": "SQUARE",
+   "tags": [
+    "sale",
+    "instagram",
+    "promotion"
+   ],
+   "featuredRank": 7,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 600,
+     "height": 600
+    },
+    "physical": {
+     "width": 1080,
+     "height": 1080,
+     "unit": "px"
+    },
+    "bleed": 0,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#e11d48",
+      "elements": [
+       {
+        "id": "bg",
+        "x": 0,
+        "y": 0,
+        "width": 600,
+        "height": 600,
+        "type": "rect",
+        "fill": "#e11d48"
+       },
+       {
+        "id": "blob",
+        "x": 260,
+        "y": 260,
+        "width": 440,
+        "height": 440,
+        "type": "ellipse",
+        "fill": "#fb923c"
+       },
+       {
+        "id": "frame",
+        "x": 40,
+        "y": 40,
+        "width": 520,
+        "height": 520,
+        "opacity": 0.5,
+        "type": "rect",
+        "fill": null,
+        "stroke": "#ffffff",
+        "strokeWidth": 2
+       },
+       {
+        "id": "eyebrow",
+        "x": 70,
+        "y": 104,
+        "width": 500,
+        "height": 25,
+        "type": "text",
+        "text": "This weekend only",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#fb923c",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 4,
+        "uppercase": true
+       },
+       {
+        "id": "headline",
+        "x": 70,
+        "y": 150.4,
+        "width": 460,
+        "height": 143.5,
+        "type": "text",
+        "text": "Flash\nSale",
+        "fontFamily": "sans",
+        "fontSize": 62,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "left",
+        "lineHeight": 1.064516129032258,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "subline",
+        "x": 70,
+        "y": 318.8,
+        "width": 460,
+        "height": 30,
+        "type": "text",
+        "text": "Up to 40% off selected items",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "button",
+        "x": 70,
+        "y": 480,
+        "width": 210,
+        "height": 56,
+        "type": "rect",
+        "fill": "#ffffff",
+        "radius": 28
+       },
+       {
+        "id": "cta",
+        "x": 75,
+        "y": 498.4,
+        "width": 200,
+        "height": 27.5,
+        "type": "text",
+        "text": "Shop now",
+        "fontFamily": "sans",
+        "fontSize": 22,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#1f2937",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "eyebrow",
+     "label": "Small heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "This weekend only",
+     "required": false,
+     "maxLength": 26
+    },
+    {
+     "key": "headline",
+     "label": "Headline",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "headline",
+       "property": "text"
+      }
+     ],
+     "default": "Flash\nSale",
+     "required": true,
+     "maxLength": 24,
+     "maxLines": 2
+    },
+    {
+     "key": "subline",
+     "label": "Supporting text",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "subline",
+       "property": "text"
+      }
+     ],
+     "default": "Up to 40% off selected items",
+     "required": false,
+     "maxLength": 36
+    },
+    {
+     "key": "cta",
+     "label": "Button text",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "cta",
+       "property": "text"
+      }
+     ],
+     "default": "Shop now",
+     "required": false,
+     "maxLength": 14
+    },
+    {
+     "key": "background",
+     "label": "Background colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "bg",
+       "property": "fill"
+      }
+     ],
+     "default": "#e11d48",
+     "required": false,
+     "allowedColors": [
+      "#e11d48",
+      "#0f766e",
+      "#1d4ed8",
+      "#be185d",
+      "#c2410c",
+      "#166534",
+      "#6d28d9",
+      "#171a20",
+      "#ca8a04"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "birthday-photo-post",
+   "title": "Birthday Photo Post",
+   "description": "Celebrate someone special with their photo, a headline and a short message. Upload a photo, then zoom and frame it.",
+   "category": "social-media",
+   "priceKes": 0,
+   "width": 1080,
+   "height": 1080,
+   "unit": "PX",
+   "sizeLabel": "Instagram post",
+   "orientation": "SQUARE",
+   "tags": [
+    "birthday",
+    "photo",
+    "instagram",
+    "celebration"
+   ],
+   "featuredRank": 9,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 600,
+     "height": 600
+    },
+    "physical": {
+     "width": 1080,
+     "height": 1080,
+     "unit": "px"
+    },
+    "bleed": 0,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#fff1f2",
+      "elements": [
+       {
+        "id": "bg",
+        "x": 0,
+        "y": 0,
+        "width": 600,
+        "height": 600,
+        "type": "rect",
+        "fill": "#fff1f2"
+       },
+       {
+        "id": "frame",
+        "x": 40,
+        "y": 40,
+        "width": 520,
+        "height": 360,
+        "type": "rect",
+        "fill": "#ffffff"
+       },
+       {
+        "id": "photo",
+        "x": 52,
+        "y": 52,
+        "width": 496,
+        "height": 336,
+        "type": "image",
+        "src": "",
+        "fit": "cover",
+        "placeholder": "Add your photo"
+       },
+       {
+        "id": "band",
+        "x": 0,
+        "y": 430,
+        "width": 600,
+        "height": 6,
+        "type": "rect",
+        "fill": "#d4a373"
+       },
+       {
+        "id": "eyebrow",
+        "x": 48,
+        "y": 463.6,
+        "width": 504,
+        "height": 22.5,
+        "type": "text",
+        "text": "Happy birthday",
+        "fontFamily": "sans",
+        "fontSize": 18,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#d4a373",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 4,
+        "uppercase": true
+       },
+       {
+        "id": "headline",
+        "x": 48,
+        "y": 493.2,
+        "width": 504,
+        "height": 57.5,
+        "type": "text",
+        "text": "Wanjiku turns 30!",
+        "fontFamily": "sans",
+        "fontSize": 46,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#3f1d2b",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "subline",
+        "x": 48,
+        "y": 552,
+        "width": 504,
+        "height": 25,
+        "type": "text",
+        "text": "Wishing you joy, laughter and love today.",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#3f1d2b",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "photo",
+     "label": "Photo",
+     "type": "image",
+     "targets": [
+      {
+       "elementId": "photo",
+       "property": "src"
+      }
+     ],
+     "default": "",
+     "help": "Zoom and drag the sliders to frame your photo.",
+     "required": false
+    },
+    {
+     "key": "eyebrow",
+     "label": "Small heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "Happy birthday",
+     "required": false,
+     "maxLength": 26
+    },
+    {
+     "key": "headline",
+     "label": "Headline",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "headline",
+       "property": "text"
+      }
+     ],
+     "default": "Wanjiku turns 30!",
+     "required": true,
+     "maxLength": 22
+    },
+    {
+     "key": "subline",
+     "label": "Message",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "subline",
+       "property": "text"
+      }
+     ],
+     "default": "Wishing you joy, laughter and love today.",
+     "required": false,
+     "maxLength": 46
+    },
+    {
+     "key": "background",
+     "label": "Background colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "bg",
+       "property": "fill"
+      }
+     ],
+     "default": "#fff1f2",
+     "required": false,
+     "allowedColors": [
+      "#fff1f2",
+      "#f0fdf4",
+      "#eff6ff",
+      "#fffbeb",
+      "#171a20",
+      "#f4f4f4"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "webinar-announcement-post",
+   "title": "Webinar Announcement Post",
+   "description": "Professional square graphic for webinars, workshops and Twitter Spaces.",
+   "category": "social-media",
+   "priceKes": 150,
+   "width": 1080,
+   "height": 1080,
+   "unit": "PX",
+   "sizeLabel": "Instagram post",
+   "orientation": "SQUARE",
+   "tags": [
+    "webinar",
+    "business",
+    "education"
+   ],
+   "featuredRank": null,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 600,
+     "height": 600
+    },
+    "physical": {
+     "width": 1080,
+     "height": 1080,
+     "unit": "px"
+    },
+    "bleed": 0,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#6d28d9",
+      "elements": [
+       {
+        "id": "bg",
+        "x": 0,
+        "y": 0,
+        "width": 600,
+        "height": 600,
+        "type": "rect",
+        "fill": "#6d28d9"
+       },
+       {
+        "id": "blob",
+        "x": 260,
+        "y": 260,
+        "width": 440,
+        "height": 440,
+        "type": "ellipse",
+        "fill": "#c4b5fd"
+       },
+       {
+        "id": "frame",
+        "x": 40,
+        "y": 40,
+        "width": 520,
+        "height": 520,
+        "opacity": 0.5,
+        "type": "rect",
+        "fill": null,
+        "stroke": "#ffffff",
+        "strokeWidth": 2
+       },
+       {
+        "id": "eyebrow",
+        "x": 70,
+        "y": 104,
+        "width": 500,
+        "height": 25,
+        "type": "text",
+        "text": "Free webinar",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#c4b5fd",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 4,
+        "uppercase": true
+       },
+       {
+        "id": "headline",
+        "x": 70,
+        "y": 150.4,
+        "width": 460,
+        "height": 143.5,
+        "type": "text",
+        "text": "Grow your\nbusiness",
+        "fontFamily": "sans",
+        "fontSize": 62,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "left",
+        "lineHeight": 1.064516129032258,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "subline",
+        "x": 70,
+        "y": 318.8,
+        "width": 460,
+        "height": 30,
+        "type": "text",
+        "text": "Thursday · 6 PM EAT",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "button",
+        "x": 70,
+        "y": 480,
+        "width": 210,
+        "height": 56,
+        "type": "rect",
+        "fill": "#ffffff",
+        "radius": 28
+       },
+       {
+        "id": "cta",
+        "x": 75,
+        "y": 498.4,
+        "width": 200,
+        "height": 27.5,
+        "type": "text",
+        "text": "Register",
+        "fontFamily": "sans",
+        "fontSize": 22,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#1e1b4b",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "eyebrow",
+     "label": "Small heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "Free webinar",
+     "required": false,
+     "maxLength": 26
+    },
+    {
+     "key": "headline",
+     "label": "Headline",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "headline",
+       "property": "text"
+      }
+     ],
+     "default": "Grow your\nbusiness",
+     "required": true,
+     "maxLength": 24,
+     "maxLines": 2
+    },
+    {
+     "key": "subline",
+     "label": "Supporting text",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "subline",
+       "property": "text"
+      }
+     ],
+     "default": "Thursday · 6 PM EAT",
+     "required": false,
+     "maxLength": 36
+    },
+    {
+     "key": "cta",
+     "label": "Button text",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "cta",
+       "property": "text"
+      }
+     ],
+     "default": "Register",
+     "required": false,
+     "maxLength": 14
+    },
+    {
+     "key": "background",
+     "label": "Background colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "bg",
+       "property": "fill"
+      }
+     ],
+     "default": "#6d28d9",
+     "required": false,
+     "allowedColors": [
+      "#6d28d9",
+      "#0f766e",
+      "#1d4ed8",
+      "#be185d",
+      "#c2410c",
+      "#166534",
+      "#171a20",
+      "#ca8a04"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "grill-house-restaurant-menu",
+   "title": "Grill House Restaurant Menu",
+   "description": "A4 menu with dotted price leaders, built for grills, cafés and hotels.",
+   "category": "menus",
+   "priceKes": 250,
+   "width": 210,
+   "height": 297,
+   "unit": "MM",
+   "sizeLabel": "A4",
+   "orientation": "PORTRAIT",
+   "tags": [
+    "restaurant",
+    "food",
+    "menu"
+   ],
+   "featuredRank": 8,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 600,
+     "height": 848.57
+    },
+    "physical": {
+     "width": 210,
+     "height": 297,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#f0fdf4",
+      "elements": [
+       {
+        "id": "header",
+        "x": 0,
+        "y": 0,
+        "width": 600,
+        "height": 230,
+        "type": "rect",
+        "fill": "#052e16"
+       },
+       {
+        "id": "eyebrow",
+        "x": 50,
+        "y": 65.6,
+        "width": 500,
+        "height": 22.5,
+        "type": "text",
+        "text": "Since 2010",
+        "fontFamily": "sans",
+        "fontSize": 18,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#ca8a04",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 6,
+        "uppercase": true
+       },
+       {
+        "id": "name",
+        "x": 20,
+        "y": 103.6,
+        "width": 560,
+        "height": 72.5,
+        "type": "text",
+        "text": "The Grill House",
+        "fontFamily": "serif",
+        "fontSize": 58,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "tagline",
+        "x": 50,
+        "y": 179,
+        "width": 500,
+        "height": 25,
+        "type": "text",
+        "text": "Flame-grilled favourites",
+        "fontFamily": "serif",
+        "fontSize": 20,
+        "fontWeight": 400,
+        "italic": true,
+        "color": "#ffffff",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "dishes",
+        "x": 56,
+        "y": 289.2,
+        "width": 360,
+        "height": 422.5,
+        "type": "text",
+        "text": "Nyama Choma (½ kg)\nGrilled Tilapia\nChicken Wings\nKachumbari\nUgali / Chips\nFresh Juice",
+        "fontFamily": "sans",
+        "fontSize": 26,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#052e16",
+        "align": "left",
+        "lineHeight": 3,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "prices",
+        "x": 404,
+        "y": 290.8,
+        "width": 140,
+        "height": 420,
+        "type": "text",
+        "text": "KSh 850\nKSh 950\nKSh 650\nKSh 150\nKSh 150\nKSh 200",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#166534",
+        "align": "right",
+        "lineHeight": 3.25,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "rule-1",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M56 332 H544",
+        "fill": null,
+        "stroke": "#ca8a04",
+        "strokeWidth": 1,
+        "strokeDasharray": "3 6"
+       },
+       {
+        "id": "rule-2",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M56 410 H544",
+        "fill": null,
+        "stroke": "#ca8a04",
+        "strokeWidth": 1,
+        "strokeDasharray": "3 6"
+       },
+       {
+        "id": "rule-3",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M56 488 H544",
+        "fill": null,
+        "stroke": "#ca8a04",
+        "strokeWidth": 1,
+        "strokeDasharray": "3 6"
+       },
+       {
+        "id": "rule-4",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M56 566 H544",
+        "fill": null,
+        "stroke": "#ca8a04",
+        "strokeWidth": 1,
+        "strokeDasharray": "3 6"
+       },
+       {
+        "id": "rule-5",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M56 644 H544",
+        "fill": null,
+        "stroke": "#ca8a04",
+        "strokeWidth": 1,
+        "strokeDasharray": "3 6"
+       },
+       {
+        "id": "rule-6",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M56 722 H544",
+        "fill": null,
+        "stroke": "#ca8a04",
+        "strokeWidth": 1,
+        "strokeDasharray": "3 6"
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "name",
+     "label": "Restaurant name",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "name",
+       "property": "text"
+      }
+     ],
+     "default": "The Grill House",
+     "required": true,
+     "maxLength": 18
+    },
+    {
+     "key": "tagline",
+     "label": "Tagline",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "tagline",
+       "property": "text"
+      }
+     ],
+     "default": "Flame-grilled favourites",
+     "required": false,
+     "maxLength": 34
+    },
+    {
+     "key": "eyebrow",
+     "label": "Small heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "Since 2010",
+     "required": false,
+     "maxLength": 20
+    },
+    {
+     "key": "dishes",
+     "label": "Dishes (one per line)",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "dishes",
+       "property": "text"
+      }
+     ],
+     "default": "Nyama Choma (½ kg)\nGrilled Tilapia\nChicken Wings\nKachumbari\nUgali / Chips\nFresh Juice",
+     "required": false,
+     "maxLength": 160,
+     "maxLines": 6
+    },
+    {
+     "key": "prices",
+     "label": "Prices (same order)",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "prices",
+       "property": "text"
+      }
+     ],
+     "default": "KSh 850\nKSh 950\nKSh 650\nKSh 150\nKSh 150\nKSh 200",
+     "help": "One price per line, matching the dishes.",
+     "required": false,
+     "maxLength": 80,
+     "maxLines": 6
+    }
+   ]
+  },
+  {
+   "slug": "cafe-drinks-menu",
+   "title": "Café Drinks Menu",
+   "description": "Minimal coffee and tea menu for cafés and kiosks.",
+   "category": "menus",
+   "priceKes": 0,
+   "width": 210,
+   "height": 297,
+   "unit": "MM",
+   "sizeLabel": "A4",
+   "orientation": "PORTRAIT",
+   "tags": [
+    "cafe",
+    "coffee",
+    "menu"
+   ],
+   "featuredRank": null,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 600,
+     "height": 848.57
+    },
+    "physical": {
+     "width": 210,
+     "height": 297,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#fbf3e4",
+      "elements": [
+       {
+        "id": "header",
+        "x": 0,
+        "y": 0,
+        "width": 600,
+        "height": 230,
+        "type": "rect",
+        "fill": "#1c1917"
+       },
+       {
+        "id": "eyebrow",
+        "x": 50,
+        "y": 65.6,
+        "width": 500,
+        "height": 22.5,
+        "type": "text",
+        "text": "Freshly brewed",
+        "fontFamily": "sans",
+        "fontSize": 18,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#f59e0b",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 6,
+        "uppercase": true
+       },
+       {
+        "id": "name",
+        "x": 20,
+        "y": 103.6,
+        "width": 560,
+        "height": 72.5,
+        "type": "text",
+        "text": "Kahawa Corner",
+        "fontFamily": "serif",
+        "fontSize": 58,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#fffbf5",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "tagline",
+        "x": 50,
+        "y": 179,
+        "width": 500,
+        "height": 25,
+        "type": "text",
+        "text": "Kenyan coffee & more",
+        "fontFamily": "serif",
+        "fontSize": 20,
+        "fontWeight": 400,
+        "italic": true,
+        "color": "#fffbf5",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "dishes",
+        "x": 56,
+        "y": 289.2,
+        "width": 360,
+        "height": 422.5,
+        "type": "text",
+        "text": "Espresso\nCappuccino\nCafé Latte\nMasala Chai\nHot Chocolate",
+        "fontFamily": "sans",
+        "fontSize": 26,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#1c1917",
+        "align": "left",
+        "lineHeight": 3,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "prices",
+        "x": 404,
+        "y": 290.8,
+        "width": 140,
+        "height": 420,
+        "type": "text",
+        "text": "KSh 180\nKSh 250\nKSh 280\nKSh 150\nKSh 250",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#c2410c",
+        "align": "right",
+        "lineHeight": 3.25,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "rule-1",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M56 332 H544",
+        "fill": null,
+        "stroke": "#f59e0b",
+        "strokeWidth": 1,
+        "strokeDasharray": "3 6"
+       },
+       {
+        "id": "rule-2",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M56 410 H544",
+        "fill": null,
+        "stroke": "#f59e0b",
+        "strokeWidth": 1,
+        "strokeDasharray": "3 6"
+       },
+       {
+        "id": "rule-3",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M56 488 H544",
+        "fill": null,
+        "stroke": "#f59e0b",
+        "strokeWidth": 1,
+        "strokeDasharray": "3 6"
+       },
+       {
+        "id": "rule-4",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M56 566 H544",
+        "fill": null,
+        "stroke": "#f59e0b",
+        "strokeWidth": 1,
+        "strokeDasharray": "3 6"
+       },
+       {
+        "id": "rule-5",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M56 644 H544",
+        "fill": null,
+        "stroke": "#f59e0b",
+        "strokeWidth": 1,
+        "strokeDasharray": "3 6"
+       },
+       {
+        "id": "rule-6",
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 1,
+        "type": "path",
+        "d": "M56 722 H544",
+        "fill": null,
+        "stroke": "#f59e0b",
+        "strokeWidth": 1,
+        "strokeDasharray": "3 6"
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "name",
+     "label": "Restaurant name",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "name",
+       "property": "text"
+      }
+     ],
+     "default": "Kahawa Corner",
+     "required": true,
+     "maxLength": 18
+    },
+    {
+     "key": "tagline",
+     "label": "Tagline",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "tagline",
+       "property": "text"
+      }
+     ],
+     "default": "Kenyan coffee & more",
+     "required": false,
+     "maxLength": 34
+    },
+    {
+     "key": "eyebrow",
+     "label": "Small heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "Freshly brewed",
+     "required": false,
+     "maxLength": 20
+    },
+    {
+     "key": "dishes",
+     "label": "Dishes (one per line)",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "dishes",
+       "property": "text"
+      }
+     ],
+     "default": "Espresso\nCappuccino\nCafé Latte\nMasala Chai\nHot Chocolate",
+     "required": false,
+     "maxLength": 160,
+     "maxLines": 6
+    },
+    {
+     "key": "prices",
+     "label": "Prices (same order)",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "prices",
+       "property": "text"
+      }
+     ],
+     "default": "KSh 180\nKSh 250\nKSh 280\nKSh 150\nKSh 250",
+     "help": "One price per line, matching the dishes.",
+     "required": false,
+     "maxLength": 80,
+     "maxLines": 6
+    }
+   ]
+  },
+  {
+   "slug": "business-expo-roll-up-banner",
+   "title": "Business Expo Roll-up Banner",
+   "description": "850 × 2000 mm roll-up banner for exhibitions, launches and reception areas.",
+   "category": "banners",
+   "priceKes": 500,
+   "width": 850,
+   "height": 2000,
+   "unit": "MM",
+   "sizeLabel": "Roll-up 850 × 2000 mm",
+   "orientation": "PORTRAIT",
+   "tags": [
+    "banner",
+    "exhibition",
+    "corporate"
+   ],
+   "featuredRank": null,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 400,
+     "height": 941.18
+    },
+    "physical": {
+     "width": 850,
+     "height": 2000,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#ffffff",
+      "elements": [
+       {
+        "id": "hero",
+        "x": 0,
+        "y": 0,
+        "width": 400,
+        "height": 420,
+        "type": "rect",
+        "fill": "#0f766e"
+       },
+       {
+        "id": "disc",
+        "x": 290,
+        "y": 310,
+        "width": 220,
+        "height": 220,
+        "type": "ellipse",
+        "fill": "#f59e0b"
+       },
+       {
+        "id": "eyebrow",
+        "x": 36,
+        "y": 77.2,
+        "width": 330,
+        "height": 20,
+        "type": "text",
+        "text": "Visit our stand",
+        "fontFamily": "sans",
+        "fontSize": 16,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#f59e0b",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 3,
+        "uppercase": true
+       },
+       {
+        "id": "headline",
+        "x": 36,
+        "y": 128.4,
+        "width": 330,
+        "height": 177,
+        "type": "text",
+        "text": "Smart\nSolar\nHomes",
+        "fontFamily": "sans",
+        "fontSize": 52,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "left",
+        "lineHeight": 1.0769230769230769,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "subline",
+        "x": 36,
+        "y": 560.8,
+        "width": 340,
+        "height": 30,
+        "type": "text",
+        "text": "Power that pays for itself",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#0f172a",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "mark-1",
+        "x": 36,
+        "y": 616,
+        "width": 6,
+        "height": 40,
+        "type": "rect",
+        "fill": "#f59e0b"
+       },
+       {
+        "id": "mark-2",
+        "x": 36,
+        "y": 682,
+        "width": 6,
+        "height": 40,
+        "type": "rect",
+        "fill": "#f59e0b"
+       },
+       {
+        "id": "mark-3",
+        "x": 36,
+        "y": 748,
+        "width": 6,
+        "height": 40,
+        "type": "rect",
+        "fill": "#f59e0b"
+       },
+       {
+        "id": "points",
+        "x": 58,
+        "y": 628,
+        "width": 320,
+        "height": 157,
+        "type": "text",
+        "text": "Free site assessment\nFlexible payment plans\n5-year warranty",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#0f172a",
+        "align": "left",
+        "lineHeight": 3.3,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "footer",
+        "x": 0,
+        "y": 850,
+        "width": 400,
+        "height": 91.17999999999995,
+        "type": "rect",
+        "fill": "#0f172a"
+       },
+       {
+        "id": "website",
+        "x": 20,
+        "y": 886,
+        "width": 360,
+        "height": 25,
+        "type": "text",
+        "text": "www.yourwebsite.co.ke",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 600,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "eyebrow",
+     "label": "Small heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "Visit our stand",
+     "required": false,
+     "maxLength": 26
+    },
+    {
+     "key": "headline",
+     "label": "Headline",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "headline",
+       "property": "text"
+      }
+     ],
+     "default": "Smart\nSolar\nHomes",
+     "required": true,
+     "maxLength": 30,
+     "maxLines": 3
+    },
+    {
+     "key": "subline",
+     "label": "Tagline",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "subline",
+       "property": "text"
+      }
+     ],
+     "default": "Power that pays for itself",
+     "required": false,
+     "maxLength": 30
+    },
+    {
+     "key": "points",
+     "label": "Key points (3 lines)",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "points",
+       "property": "text"
+      }
+     ],
+     "default": "Free site assessment\nFlexible payment plans\n5-year warranty",
+     "required": false,
+     "maxLength": 90,
+     "maxLines": 3
+    },
+    {
+     "key": "website",
+     "label": "Website or phone",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "website",
+       "property": "text"
+      }
+     ],
+     "default": "www.yourwebsite.co.ke",
+     "required": false,
+     "maxLength": 30
+    },
+    {
+     "key": "brand",
+     "label": "Brand colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "hero",
+       "property": "fill"
+      }
+     ],
+     "default": "#0f766e",
+     "required": false,
+     "allowedColors": [
+      "#0f766e",
+      "#1d4ed8",
+      "#be185d",
+      "#c2410c",
+      "#166534",
+      "#6d28d9",
+      "#171a20",
+      "#ca8a04"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "conference-roll-up-banner",
+   "title": "Conference Roll-up Banner",
+   "description": "Tall banner for church conferences, seminars and youth camps.",
+   "category": "banners",
+   "priceKes": 0,
+   "width": 850,
+   "height": 2000,
+   "unit": "MM",
+   "sizeLabel": "Roll-up 850 × 2000 mm",
+   "orientation": "PORTRAIT",
+   "tags": [
+    "church",
+    "conference",
+    "banner"
+   ],
+   "featuredRank": null,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 400,
+     "height": 941.18
+    },
+    "physical": {
+     "width": 850,
+     "height": 2000,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#ffffff",
+      "elements": [
+       {
+        "id": "hero",
+        "x": 0,
+        "y": 0,
+        "width": 400,
+        "height": 420,
+        "type": "rect",
+        "fill": "#6d28d9"
+       },
+       {
+        "id": "disc",
+        "x": 290,
+        "y": 310,
+        "width": 220,
+        "height": 220,
+        "type": "ellipse",
+        "fill": "#c4b5fd"
+       },
+       {
+        "id": "eyebrow",
+        "x": 36,
+        "y": 77.2,
+        "width": 330,
+        "height": 20,
+        "type": "text",
+        "text": "Annual conference",
+        "fontFamily": "sans",
+        "fontSize": 16,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#c4b5fd",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 3,
+        "uppercase": true
+       },
+       {
+        "id": "headline",
+        "x": 36,
+        "y": 128.4,
+        "width": 330,
+        "height": 177,
+        "type": "text",
+        "text": "Arise\n& Shine",
+        "fontFamily": "sans",
+        "fontSize": 52,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "left",
+        "lineHeight": 1.0769230769230769,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "subline",
+        "x": 36,
+        "y": 560.8,
+        "width": 340,
+        "height": 30,
+        "type": "text",
+        "text": "Youth Conference 2026",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#1e1b4b",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "mark-1",
+        "x": 36,
+        "y": 616,
+        "width": 6,
+        "height": 40,
+        "type": "rect",
+        "fill": "#c4b5fd"
+       },
+       {
+        "id": "mark-2",
+        "x": 36,
+        "y": 682,
+        "width": 6,
+        "height": 40,
+        "type": "rect",
+        "fill": "#c4b5fd"
+       },
+       {
+        "id": "mark-3",
+        "x": 36,
+        "y": 748,
+        "width": 6,
+        "height": 40,
+        "type": "rect",
+        "fill": "#c4b5fd"
+       },
+       {
+        "id": "points",
+        "x": 58,
+        "y": 628,
+        "width": 320,
+        "height": 157,
+        "type": "text",
+        "text": "Worship & teaching\nWorkshops\nFree registration",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#1e1b4b",
+        "align": "left",
+        "lineHeight": 3.3,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "footer",
+        "x": 0,
+        "y": 850,
+        "width": 400,
+        "height": 91.17999999999995,
+        "type": "rect",
+        "fill": "#1e1b4b"
+       },
+       {
+        "id": "website",
+        "x": 20,
+        "y": 886,
+        "width": 360,
+        "height": 25,
+        "type": "text",
+        "text": "www.yourwebsite.co.ke",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 600,
+        "italic": false,
+        "color": "#ffffff",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "eyebrow",
+     "label": "Small heading",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "Annual conference",
+     "required": false,
+     "maxLength": 26
+    },
+    {
+     "key": "headline",
+     "label": "Headline",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "headline",
+       "property": "text"
+      }
+     ],
+     "default": "Arise\n& Shine",
+     "required": true,
+     "maxLength": 30,
+     "maxLines": 3
+    },
+    {
+     "key": "subline",
+     "label": "Tagline",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "subline",
+       "property": "text"
+      }
+     ],
+     "default": "Youth Conference 2026",
+     "required": false,
+     "maxLength": 30
+    },
+    {
+     "key": "points",
+     "label": "Key points (3 lines)",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "points",
+       "property": "text"
+      }
+     ],
+     "default": "Worship & teaching\nWorkshops\nFree registration",
+     "required": false,
+     "maxLength": 90,
+     "maxLines": 3
+    },
+    {
+     "key": "website",
+     "label": "Website or phone",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "website",
+       "property": "text"
+      }
+     ],
+     "default": "www.yourwebsite.co.ke",
+     "required": false,
+     "maxLength": 30
+    },
+    {
+     "key": "brand",
+     "label": "Brand colour",
+     "type": "color",
+     "targets": [
+      {
+       "elementId": "hero",
+       "property": "fill"
+      }
+     ],
+     "default": "#6d28d9",
+     "required": false,
+     "allowedColors": [
+      "#6d28d9",
+      "#0f766e",
+      "#1d4ed8",
+      "#be185d",
+      "#c2410c",
+      "#166534",
+      "#171a20",
+      "#ca8a04"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "vip-event-pass",
+   "title": "VIP Event Pass",
+   "description": "Tear-off style pass for concerts, galas and conferences.",
+   "category": "event-passes",
+   "priceKes": 200,
+   "width": 170,
+   "height": 80,
+   "unit": "MM",
+   "sizeLabel": "Ticket 170 × 80 mm",
+   "orientation": "LANDSCAPE",
+   "tags": [
+    "ticket",
+    "event",
+    "vip"
+   ],
+   "featuredRank": null,
+   "document": {
+    "schemaVersion": 1,
+    "canvas": {
+     "width": 850,
+     "height": 400
+    },
+    "physical": {
+     "width": 170,
+     "height": 80,
+     "unit": "mm"
+    },
+    "bleed": 3,
+    "pages": [
+     {
+      "id": "page-1",
+      "background": "#0b1020",
+      "elements": [
+       {
+        "id": "stub",
+        "x": 600,
+        "y": 0,
+        "width": 250,
+        "height": 400,
+        "type": "rect",
+        "fill": "#facc15"
+       },
+       {
+        "id": "perf-1",
+        "x": 593,
+        "y": 23,
+        "width": 14,
+        "height": 14,
+        "type": "ellipse",
+        "fill": "#0b1020"
+       },
+       {
+        "id": "perf-2",
+        "x": 593,
+        "y": 66,
+        "width": 14,
+        "height": 14,
+        "type": "ellipse",
+        "fill": "#0b1020"
+       },
+       {
+        "id": "perf-3",
+        "x": 593,
+        "y": 109,
+        "width": 14,
+        "height": 14,
+        "type": "ellipse",
+        "fill": "#0b1020"
+       },
+       {
+        "id": "perf-4",
+        "x": 593,
+        "y": 152,
+        "width": 14,
+        "height": 14,
+        "type": "ellipse",
+        "fill": "#0b1020"
+       },
+       {
+        "id": "perf-5",
+        "x": 593,
+        "y": 195,
+        "width": 14,
+        "height": 14,
+        "type": "ellipse",
+        "fill": "#0b1020"
+       },
+       {
+        "id": "perf-6",
+        "x": 593,
+        "y": 238,
+        "width": 14,
+        "height": 14,
+        "type": "ellipse",
+        "fill": "#0b1020"
+       },
+       {
+        "id": "perf-7",
+        "x": 593,
+        "y": 281,
+        "width": 14,
+        "height": 14,
+        "type": "ellipse",
+        "fill": "#0b1020"
+       },
+       {
+        "id": "perf-8",
+        "x": 593,
+        "y": 324,
+        "width": 14,
+        "height": 14,
+        "type": "ellipse",
+        "fill": "#0b1020"
+       },
+       {
+        "id": "perf-9",
+        "x": 593,
+        "y": 367,
+        "width": 14,
+        "height": 14,
+        "type": "ellipse",
+        "fill": "#0b1020"
+       },
+       {
+        "id": "eyebrow",
+        "x": 48,
+        "y": 65.6,
+        "width": 500,
+        "height": 22.5,
+        "type": "text",
+        "text": "VIP Access",
+        "fontFamily": "sans",
+        "fontSize": 18,
+        "fontWeight": 700,
+        "italic": false,
+        "color": "#facc15",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 4,
+        "uppercase": true
+       },
+       {
+        "id": "headline",
+        "x": 48,
+        "y": 106.8,
+        "width": 520,
+        "height": 127.5,
+        "type": "text",
+        "text": "Summer\nGala 2026",
+        "fontFamily": "sans",
+        "fontSize": 54,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#f8fafc",
+        "align": "left",
+        "lineHeight": 1.1111111111111112,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "when",
+        "x": 48,
+        "y": 282.4,
+        "width": 520,
+        "height": 27.5,
+        "type": "text",
+        "text": "Saturday · 7:00 PM · Nairobi",
+        "fontFamily": "sans",
+        "fontSize": 22,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#f8fafc",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "seat",
+        "x": 48,
+        "y": 324,
+        "width": 520,
+        "height": 25,
+        "type": "text",
+        "text": "Table 12 · Seat 4",
+        "fontFamily": "sans",
+        "fontSize": 20,
+        "fontWeight": 600,
+        "italic": false,
+        "color": "#facc15",
+        "align": "left",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "admit",
+        "x": 615,
+        "y": 90.8,
+        "width": 220,
+        "height": 30,
+        "type": "text",
+        "text": "ADMIT",
+        "fontFamily": "sans",
+        "fontSize": 24,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#0b1020",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 4,
+        "uppercase": false
+       },
+       {
+        "id": "one",
+        "x": 615,
+        "y": 125.19999999999999,
+        "width": 220,
+        "height": 70,
+        "type": "text",
+        "text": "ONE",
+        "fontFamily": "sans",
+        "fontSize": 56,
+        "fontWeight": 800,
+        "italic": false,
+        "color": "#0b1020",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       },
+       {
+        "id": "qr",
+        "x": 670,
+        "y": 200,
+        "width": 110,
+        "height": 110,
+        "type": "qr",
+        "content": "https://example.co.ke/tickets/000128",
+        "foreground": "#0b1020",
+        "background": "#facc15",
+        "errorCorrection": "M",
+        "quietZone": 4
+       },
+       {
+        "id": "ticket-no",
+        "x": 615,
+        "y": 327.2,
+        "width": 220,
+        "height": 20,
+        "type": "text",
+        "text": "No. 000128",
+        "fontFamily": "sans",
+        "fontSize": 16,
+        "fontWeight": 400,
+        "italic": false,
+        "color": "#0b1020",
+        "align": "center",
+        "lineHeight": 1.2,
+        "letterSpacing": 0,
+        "uppercase": false
+       }
+      ]
+     }
+    ]
+   },
+   "fields": [
+    {
+     "key": "eyebrow",
+     "label": "Pass type",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "eyebrow",
+       "property": "text"
+      }
+     ],
+     "default": "VIP Access",
+     "required": false,
+     "maxLength": 20
+    },
+    {
+     "key": "headline",
+     "label": "Event name",
+     "type": "multiline",
+     "targets": [
+      {
+       "elementId": "headline",
+       "property": "text"
+      }
+     ],
+     "default": "Summer\nGala 2026",
+     "required": true,
+     "maxLength": 26,
+     "maxLines": 2
+    },
+    {
+     "key": "when",
+     "label": "Date, time & place",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "when",
+       "property": "text"
+      }
+     ],
+     "default": "Saturday · 7:00 PM · Nairobi",
+     "required": false,
+     "maxLength": 44
+    },
+    {
+     "key": "seat",
+     "label": "Seat / table",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "seat",
+       "property": "text"
+      }
+     ],
+     "default": "Table 12 · Seat 4",
+     "required": false,
+     "maxLength": 30
+    },
+    {
+     "key": "ticket_no",
+     "label": "Ticket number",
+     "type": "text",
+     "targets": [
+      {
+       "elementId": "ticket-no",
+       "property": "text"
+      }
+     ],
+     "default": "No. 000128",
+     "required": false,
+     "maxLength": 20
+    },
+    {
+     "key": "qr",
+     "label": "Ticket QR code",
+     "type": "qr",
+     "targets": [
+      {
+       "elementId": "qr",
+       "property": "content"
+      }
+     ],
+     "default": "https://example.co.ke/tickets/000128",
+     "help": "Usually a link to verify the ticket.",
+     "required": false
+    }
+   ]
+  }
+ ],
+ "bundles": [
+  {
+   "slug": "wedding-essentials",
+   "title": "Wedding Essentials",
+   "description": "An elegant invitation, a gold appreciation certificate for your committee and an event pass for the reception.",
+   "priceCents": 50000,
+   "accessDays": 14,
+   "templates": [
+    "garden-wedding-invitation",
+    "appreciation-certificate-gold",
+    "vip-event-pass"
+   ]
+  },
+  {
+   "slug": "business-starter-pack",
+   "title": "Business Starter Pack",
+   "description": "Launch with a professional business card, a promo flyer and a webinar announcement for social media.",
+   "priceCents": 40000,
+   "accessDays": 7,
+   "templates": [
+    "modern-professional-business-card",
+    "salon-promo-flyer",
+    "webinar-announcement-post"
+   ]
+  }
+ ],
+ "campaign": {
+  "name": "Launch week",
+  "description": "10% off every premium template and bundle while we launch.",
+  "type": "PERCENT",
+  "value": 10,
+  "days": 14,
+  "perCustomerLimit": 3
+ }
+}
