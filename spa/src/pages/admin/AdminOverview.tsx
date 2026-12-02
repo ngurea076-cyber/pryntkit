@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { kes } from "@/components/admin/admin-format";
 import { useAuth } from "../../lib/auth";
-import { Card, Spinner } from "../../components/ui";
+import { Button, Card, Spinner } from "../../components/ui";
 import { AdminHeading, useResource } from "./shared";
 
 interface Overview {
@@ -18,8 +18,19 @@ interface Overview {
 /** Admin overview: headline numbers for the last 30 days (port of the old admin overview). */
 export function AdminOverview() {
   const { user } = useAuth();
-  const { data, loading } = useResource<Overview | null>("/admin/overview", null);
-  if (loading || !data) return <Spinner />;
+  const { data, loading, error, reload } = useResource<Overview | null>("/admin/overview", null);
+  if (loading) return <Spinner />;
+  if (error || !data) {
+    return (
+      <div className="grid gap-4">
+        <AdminHeading title="Overview" description={`Signed in as ${user?.name ?? ""}.`} />
+        <div role="alert" className="grid justify-items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm">
+          <p>{error ?? "The overview data could not be loaded."}</p>
+          <Button variant="outline" onClick={() => void reload()}>Try again</Button>
+        </div>
+      </div>
+    );
+  }
 
   const n = (v: number) => v.toLocaleString("en-KE");
   const stats: { label: string; value: string; to?: string }[] = [

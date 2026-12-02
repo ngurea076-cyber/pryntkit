@@ -201,7 +201,10 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 // ── Admin (staff only; each route checks a specific permission) ────
-Route::prefix('admin')->middleware('auth:sanctum')->group(function () {
+// Admin is served by the first-party SPA on this same host. Apply Laravel's
+// web session middleware directly so authentication does not depend solely
+// on Sanctum classifying a shared-hosting request's Origin/Referer as stateful.
+Route::prefix('admin')->middleware(['web', 'auth:sanctum'])->group(function () {
     // Site settings (the controller checks each key's own read/write permission).
     Route::get('settings/{key}', [ContentController::class, 'adminSetting']);
     Route::put('settings/{key}', [ContentController::class, 'putSetting']);

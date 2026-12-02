@@ -17,10 +17,14 @@ export function AdminHeading({ title, description, action }: { title: string; de
 export function useResource<T>(path: string, initial: T) {
   const [data, setData] = useState<T>(initial);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   async function reload() {
     setLoading(true);
+    setError(null);
     try {
       setData(await api.get<T>(path));
+    } catch (e) {
+      setError(errorText(e));
     } finally {
       setLoading(false);
     }
@@ -28,7 +32,7 @@ export function useResource<T>(path: string, initial: T) {
   useEffect(() => {
     reload();
   }, [path]);
-  return { data, loading, reload, setData };
+  return { data, loading, error, reload, setData };
 }
 
 export function Modal({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
