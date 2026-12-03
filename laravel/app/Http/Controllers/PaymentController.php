@@ -66,21 +66,27 @@ class PaymentController extends Controller
             return response()->json(['ok' => true]);
         }
 
-        PaymentEvent::create([
+        $event = PaymentEvent::create([
             'provider' => 'paystack',
             'event_type' => $payload['event'] ?? 'unknown',
             'reference' => $reference,
             'payload_hash' => $hash,
             'signature_valid' => $valid,
             'payload' => $payload,
-            'processed_at' => $valid ? now() : null,
+            'processed_at' => null,
         ]);
 
         if ($valid && ($payload['event'] ?? null) === 'charge.success' && $reference) {
+            $providerData = $payload['data'] ?? [];
             $payment = Payment::query()->where('reference', $reference)->first();
-            if ($payment) {
-                $this->payments->markPaidAndGrant($payment, $payload['data'] ?? []);
+            if ($payment && $this->matchesPayment($payment, $providerData) && ($providerData['status'] ?? null) === 'success') {
+                $this->payments->markPaidAndGrant($payment, $providerData);
+                $event->forceFill(['processed_at' => now()])->save();
+            } else {
+                $event->forceFill(['error' => 'Payment reference, amount, currency, or status did not match.'])->save();
             }
+        } elseif ($valid) {
+            $event->forceFill(['processed_at' => now()])->save();
         }
 
         return response()->json(['ok' => true]);
@@ -97,8 +103,19 @@ class PaymentController extends Controller
 
         if ($this->paystack->configured()) {
             $result = $this->paystack->verify($data['reference']);
+            if ($result && ! $this->matchesPayment($payment, $result)) {
+                abort(422, 'The verified transaction details do not match this order.');
+            }
             if (($result['status'] ?? null) === 'success') {
                 $this->payments->markPaidAndGrant($payment, $result);
+            } elseif (in_array($result['status'] ?? null, ['failed', 'abandoned'], true)) {
+                $payment->forceFill([
+                    'status' => ($result['status'] ?? null) === 'abandoned' ? 'ABANDONED' : 'FAILED',
+                    'failure_reason' => $result['gateway_response'] ?? $result['status'],
+                ])->save();
+                $payment->order()->where('status', 'PENDING')->update([
+                    'status' => ($result['status'] ?? null) === 'abandoned' ? 'CANCELLED' : 'FAILED',
+                ]);
             }
         } else {
             // Dev mode (no Paystack keys): treat the confirm as success.
@@ -109,6 +126,14 @@ class PaymentController extends Controller
             'status' => $payment->fresh()->status,
             'orderStatus' => $payment->order()->first()?->status,
         ]);
+    }
+
+    /** Ensure provider confirmation matches the exact server-created order. */
+    private function matchesPayment(Payment $payment, array $providerData): bool
+    {
+        return ($providerData['reference'] ?? null) === $payment->reference
+            && (int) ($providerData['amount'] ?? -1) === $payment->amount_cents
+            && strtoupper((string) ($providerData['currency'] ?? '')) === strtoupper($payment->currency);
     }
 
     /**
@@ -122,6 +147,9 @@ class PaymentController extends Controller
         abort_unless($this->paystack->configured(), 422, 'Paystack is not configured, so payments cannot be checked.');
 
         $result = $this->paystack->verify($reference);
+        if ($result && ! $this->matchesPayment($payment, $result)) {
+            abort(422, 'The verified transaction details do not match this order.');
+        }
         if (($result['status'] ?? null) === 'success') {
             $this->payments->markPaidAndGrant($payment, $result);
         }

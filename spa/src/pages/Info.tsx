@@ -175,8 +175,7 @@ export function Pricing() {
 
       <h2>Payment</h2>
       <p>
-        Payments are processed securely by Paystack, supporting M-Pesa and cards. Online checkout is being rolled out;
-        see our <Link to="/refunds">Refund Policy</Link> for how refunds work.
+        Payments are processed securely by Paystack using the payment methods available at checkout. See our <Link to="/refunds">Refund Policy</Link> for how refunds work.
       </p>
 
       <div className="mt-6 flex justify-center">

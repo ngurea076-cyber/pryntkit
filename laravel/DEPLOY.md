@@ -67,5 +67,5 @@ Seeded logins: `admin@pryntkit.com` / `ChangeMe!2026` (super admin),
 ## Notes
 
 - **Images:** template previews are generated in the browser (GD-only hosting; no Imagick needed).
-- **Payments:** add Paystack keys to go live; without them, checkout uses a dev stub.
+- **Payments:** set `PAYSTACK_PUBLIC_KEY` and `PAYSTACK_SECRET_KEY` in `.env`; enable Cards and any other payment channels you want in the Paystack Dashboard. Set the Paystack webhook URL to `https://yourdomain.example/api/payments/paystack/webhook`. Checkout uses Paystack-hosted pages; never put the secret key in the frontend. Without keys, live checkout is disabled.
 - **AI writing:** add `AI_API_KEY` (OpenRouter) to enable the "Write for me" button.

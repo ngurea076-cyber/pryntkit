@@ -27,6 +27,7 @@ import { BuilderPage, DesignEditorPage, DesignStudioPage, GuestEditPage } from "
 import { EditorRedirect } from "./pages/EditorRedirect";
 import { DashboardEvents } from "./pages/dashboard/Events";
 import { EventPage } from "./pages/EventPage";
+import { CheckoutCallback } from "./pages/CheckoutCallback";
 import { Section } from "./components/ui";
 import { AdminLayout } from "./pages/admin/AdminLayout";
 import { AdminReports } from "./pages/admin/AdminReports";
@@ -101,6 +102,7 @@ export default function App() {
               <Route path="settings" element={<Settings />} />
             </Route>
             <Route path="/events/:slug" element={<EventPage />} />
+            <Route path="/checkout/callback" element={<CheckoutCallback />} />
 
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<AdminOverview />} />

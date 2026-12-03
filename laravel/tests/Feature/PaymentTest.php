@@ -7,7 +7,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class PaymentTest extends TestCase
@@ -18,7 +17,7 @@ class PaymentTest extends TestCase
     {
         $user = User::factory()->create();
         $template = Template::factory()->published()->create(['access' => 'FREE', 'price_cents' => 0]);
-        Sanctum::actingAs($user);
+        $this->actingAs($user);
 
         $this->postJson("/api/checkout/templates/{$template->id}")->assertStatus(422);
     }
@@ -27,7 +26,7 @@ class PaymentTest extends TestCase
     {
         $user = User::factory()->create();
         $template = Template::factory()->published()->premium(200000)->create();
-        Sanctum::actingAs($user);
+        $this->actingAs($user);
 
         // No Paystack key configured → stub checkout.
         $checkout = $this->postJson("/api/checkout/templates/{$template->id}")->assertCreated();
@@ -53,13 +52,13 @@ class PaymentTest extends TestCase
 
         $user = User::factory()->create();
         $template = Template::factory()->published()->premium(150000)->create();
-        Sanctum::actingAs($user);
+        $this->actingAs($user);
 
         $reference = $this->postJson("/api/checkout/templates/{$template->id}")->json('reference');
 
         $payload = json_encode([
             'event' => 'charge.success',
-            'data' => ['reference' => $reference, 'id' => 99, 'channel' => 'card', 'status' => 'success'],
+            'data' => ['reference' => $reference, 'id' => 99, 'channel' => 'card', 'status' => 'success', 'amount' => 150000, 'currency' => 'KES'],
         ]);
         $signature = hash_hmac('sha512', $payload, 'sk_test_secret');
 
@@ -83,7 +82,7 @@ class PaymentTest extends TestCase
 
         $user = User::factory()->create();
         $template = Template::factory()->published()->premium()->create();
-        Sanctum::actingAs($user);
+        $this->actingAs($user);
         $reference = $this->postJson("/api/checkout/templates/{$template->id}")->json('reference');
 
         $payload = json_encode(['event' => 'charge.success', 'data' => ['reference' => $reference]]);
