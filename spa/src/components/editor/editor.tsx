@@ -25,6 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { ApiError, apiFetch } from "@/lib/api";
 import { FieldInput } from "./field-input";
+import { GUEST_UPLOADS } from "./image-field";
 import { pageSections } from "./page-sections";
 import { createEditorStore, type SaveStatus } from "./store";
 
@@ -245,6 +246,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
       warning={warningsByField[field.key]}
       onChange={(v) => state.setValue(field.key, v)}
       document={design.document}
+      uploadTarget={guest ? GUEST_UPLOADS : undefined}
       signInHref={guest?.signInHref}
       ai={readOnly ? undefined : { templateTitle: design.template.title, otherFields: aiOtherFields }}
     />

@@ -54,7 +54,7 @@ export function GuestEditor({ data }: { data: GuestTemplate }) {
 }
 
 /** Signed in: save the guest draft (if any) as a design in the account, then open the full editor. */
-export function ClaimGuestDraft({ templateId, slug }: { templateId: string; slug: string }) {
+export function ClaimGuestDraft({ templateId, slug, fields }: { templateId: string; slug: string; fields: TemplateField[] }) {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
@@ -63,10 +63,22 @@ export function ClaimGuestDraft({ templateId, slug }: { templateId: string; slug
     if (started.current) return;
     started.current = true;
     const draft = readDraft(templateId);
-    apiFetch<{ id: string }>("/designs", {
+    const uploadIds = [...new Set(fields.flatMap((field) => {
+      if (field.type !== "image" || !draft?.values[field.key]) return [];
+      try {
+        const parsed = JSON.parse(draft.values[field.key]!) as { upload?: unknown };
+        return typeof parsed.upload === "string" ? [parsed.upload] : [];
+      } catch {
+        return [];
+      }
+    }))];
+    const attachUploads = uploadIds.length
+      ? apiFetch("/guest/uploads/claim", { method: "POST", body: JSON.stringify({ ids: uploadIds }) })
+      : Promise.resolve();
+    attachUploads.then(() => apiFetch<{ id: string }>("/designs", {
       method: "POST",
       body: JSON.stringify(draft ? { templateId, values: draft.values, title: draft.title } : { templateId }),
-    })
+    }))
       .then(({ id }) => {
         try {
           localStorage.removeItem(guestDraftKey(templateId));
@@ -74,7 +86,7 @@ export function ClaimGuestDraft({ templateId, slug }: { templateId: string; slug
         navigate(`/designs/${id}`, { replace: true });
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Something went wrong"));
-  }, [templateId, navigate]);
+  }, [templateId, slug, fields, navigate]);
 
   if (error) {
     return (

@@ -134,7 +134,7 @@ export function GuestEditPage() {
 
   if (loading || (!data && !error)) return <Loading label="Loading editor…" />;
   if (error) return <Problem message={error instanceof ApiError && error.status === 404 ? "This template isn't available." : error.message} />;
-  if (user) return <ClaimGuestDraft templateId={data!.template.id} slug={data!.template.slug} />;
+  if (user) return <ClaimGuestDraft templateId={data!.template.id} slug={data!.template.slug} fields={data!.fields} />;
   return <GuestEditor data={data!} />;
 }
 

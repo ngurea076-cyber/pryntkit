@@ -14,7 +14,7 @@ interface UploadInfo {
 }
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 8 * 1024 * 1024;
 
 /** Where photos go. Signed-in customers use their library; event attendees upload to their poster. */
 export interface UploadTarget {
@@ -29,6 +29,12 @@ const ACCOUNT_UPLOADS: UploadTarget = {
   uploadUrl: "/uploads",
   contentUrl: (id, size) => apiUrl(`/uploads/${id}/${size === "thumb" ? "thumb" : "content"}`),
   libraryUrl: "/me/uploads",
+};
+
+export const GUEST_UPLOADS: UploadTarget = {
+  uploadUrl: "/guest/uploads",
+  contentUrl: (id, size) => apiUrl(`/guest/uploads/${id}/${size === "thumb" ? "thumb" : "content"}`),
+  libraryUrl: null,
 };
 
 async function uploadFile(file: File, url: string): Promise<UploadInfo> {
@@ -62,7 +68,6 @@ export function ImageField({
   elementId,
   invalid,
   target = ACCOUNT_UPLOADS,
-  signInHref,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -70,8 +75,6 @@ export function ImageField({
   elementId: string;
   invalid?: boolean;
   target?: UploadTarget;
-  /** Guest editor: photos need an account, so link to sign-in instead of the uploader. */
-  signInHref?: string;
 }) {
   const id = useId();
   const qc = useQueryClient();
@@ -84,7 +87,7 @@ export function ImageField({
   const library = useQuery({
     queryKey: ["uploads", target.libraryUrl],
     queryFn: () => apiFetch<{ data: UploadInfo[] }>(target.libraryUrl!),
-    enabled: target.libraryUrl !== null && !signInHref,
+    enabled: target.libraryUrl !== null,
   });
   const current = img ? (library.data?.data.find((u) => u.id === img.upload) ?? (lastUpload?.id === img.upload ? lastUpload : undefined)) : undefined;
 
@@ -115,17 +118,6 @@ export function ImageField({
   }
 
   const dpi = img ? effectiveDpi(document, elementId, img, current) : null;
-
-  if (signInHref) {
-    return (
-      <p className="rounded-md bg-surface p-3 text-sm">
-        <a href={signInHref} className="font-medium underline underline-offset-4">
-          Sign in
-        </a>{" "}
-        to add your own photo. Your other changes are kept.
-      </p>
-    );
-  }
 
   return (
     <div className="grid gap-3">
@@ -191,7 +183,7 @@ export function ImageField({
           )}
         >
           <ImagePlus className="size-5" aria-hidden />
-          {busy ? "Uploading…" : "Upload a photo (JPG, PNG or WebP, up to 10 MB)"}
+          {busy ? "Uploading…" : "Upload a photo (JPG, PNG or WebP, up to 8 MB)"}
         </button>
       )}
 

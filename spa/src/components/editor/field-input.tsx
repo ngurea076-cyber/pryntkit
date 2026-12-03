@@ -128,7 +128,7 @@ export function FieldInput({
       break;
     case "image":
       control = document ? (
-        <ImageField value={value} onChange={onChange} document={document} elementId={field.targets[0]!.elementId} invalid={!!error} target={uploadTarget} signInHref={signInHref} />
+        <ImageField value={value} onChange={onChange} document={document} elementId={field.targets[0]!.elementId} invalid={!!error} target={uploadTarget} />
       ) : null;
       break;
     default:

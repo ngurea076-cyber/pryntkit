@@ -84,6 +84,14 @@ Route::get('templates/{slug}/preview.jpg', [CatalogController::class, 'preview']
 Route::get('templates/{slug}/editor', [CatalogController::class, 'editor']);
 Route::get('template-assets/{asset}/content', [TemplateAssetController::class, 'content']);
 Route::get('template-thumbnails/{id}/{file}', [CatalogController::class, 'thumbnail']);
+Route::post('guest/uploads', [UploadController::class, 'guestStore'])->middleware('throttle:20,1');
+Route::get('guest/uploads/{upload}/content', [UploadController::class, 'content']);
+Route::get('guest/uploads/{upload}/thumb', fn (Request $r, \App\Models\Upload $upload) => app(UploadController::class)->content($r, $upload, 'thumb'));
+// The controller enforces owner-only access for account uploads and expiry for guest uploads.
+Route::middleware('web')->group(function () {
+    Route::get('uploads/{upload}/content', [UploadController::class, 'content']);
+    Route::get('uploads/{upload}/thumb', fn (Request $r, \App\Models\Upload $upload) => app(UploadController::class)->content($r, $upload, 'thumb'));
+});
 Route::get('bundles', [CatalogController::class, 'bundles']);
 Route::get('bundles/{slug}', [CatalogController::class, 'bundle']);
 
@@ -150,9 +158,8 @@ Route::middleware(['web', 'auth:web'])->group(function () {
     // Uploads (customer photos & logos).
     Route::get('me/uploads', [UploadController::class, 'index']);
     Route::post('uploads', [UploadController::class, 'store']);
+    Route::post('guest/uploads/claim', [UploadController::class, 'claimGuests']);
     Route::delete('uploads/{upload}', [UploadController::class, 'destroy']);
-    Route::get('uploads/{upload}/content', [UploadController::class, 'content']);
-    Route::get('uploads/{upload}/thumb', fn (\Illuminate\Http\Request $r, \App\Models\Upload $upload) => app(UploadController::class)->content($r, $upload, 'thumb'));
 
     // Collections.
     Route::get('collections', [CollectionController::class, 'index']);

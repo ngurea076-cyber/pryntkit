@@ -11,7 +11,7 @@ class Upload extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'key', 'thumb_key', 'mime_type', 'width', 'height', 'bytes'];
+    protected $fillable = ['user_id', 'guest_expires_at', 'key', 'thumb_key', 'mime_type', 'width', 'height', 'bytes'];
 
     protected function casts(): array
     {
@@ -20,6 +20,7 @@ class Upload extends Model
             'height' => 'integer',
             'bytes' => 'integer',
             'created_at' => 'datetime',
+            'guest_expires_at' => 'datetime',
         ];
     }
 }
