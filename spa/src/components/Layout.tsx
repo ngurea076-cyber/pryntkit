@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Outlet } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { getCategories, type CategorySummary } from "../lib/catalog";
@@ -12,6 +13,8 @@ import { AnnouncementBar } from "./marketing/banners";
 
 export function Layout() {
   const { user } = useAuth();
+  const { pathname } = useLocation();
+  const inWorkspace = pathname.startsWith("/dashboard");
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [tools, setTools] = useState<HeaderTool[]>([]);
   const [bundles, setBundles] = useState<Bundle[]>([]);
@@ -33,13 +36,13 @@ export function Layout() {
         categories={categories}
         tools={tools}
         bundles={bundles}
-        announcement={announcement ? <AnnouncementBar banner={announcement} /> : undefined}
+        announcement={!inWorkspace && announcement ? <AnnouncementBar banner={announcement} /> : undefined}
       />
       <ScrollToHash />
       <main>
         <Outlet />
       </main>
-      <SiteFooter />
+      {!inWorkspace && <SiteFooter />}
     </>
   );
 }
