@@ -17,6 +17,7 @@ class AccountController extends Controller
             'name' => ['sometimes', 'string', 'max:120'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:40'],
             'recently_viewed_enabled' => ['sometimes', 'boolean'],
+            'marketing_opt_in' => ['sometimes', 'boolean'],
         ]);
 
         $user->fill($data)->save();

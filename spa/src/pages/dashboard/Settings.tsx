@@ -65,6 +65,38 @@ function ProfileForm() {
   );
 }
 
+function MarketingPreferences() {
+  const { user, refresh } = useAuth();
+  const [enabled, setEnabled] = useState(!!user?.marketingOptIn);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function update(value: boolean) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await api.patch("/account/profile", { marketing_opt_in: value });
+      setEnabled(value);
+      await refresh();
+      setMessage(value ? "You are subscribed to occasional offers." : "You are unsubscribed from offers.");
+    } catch {
+      setMessage("Couldn’t update this preference. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <SettingsSection title="Email offers" description="Choose whether PryntKit can email you promotions and new template announcements. You can unsubscribe at any time.">
+      <label className="flex items-center gap-3 text-sm">
+        <input type="checkbox" checked={enabled} disabled={busy} onChange={(e) => void update(e.target.checked)} className="accent-primary" />
+        Receive occasional promotional emails
+      </label>
+      {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
+    </SettingsSection>
+  );
+}
+
 function AccountTypeSection() {
   const { user, setAccountType } = useAuth();
   const [value, setValue] = useState<AccountType>(user?.accountType === "creator" ? "creator" : "personal");
@@ -211,6 +243,7 @@ export function Settings() {
       )}
 
       <ProfileForm />
+      <MarketingPreferences />
       <AccountTypeSection />
       <ChangePasswordForm />
       <DeleteAccountSection />

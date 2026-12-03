@@ -49,7 +49,7 @@ export function ForgotPassword() {
   return (
     <AuthSplit
       title={sentTo ? "Check your email" : "Forgot password?"}
-      subtitle={sentTo ? "Follow the link in the email to choose a new password." : "Enter your account email and we'll send you a link to reset your password."}
+      subtitle={sentTo ? "Enter the one-time code from the email to choose a new password." : "Enter your account email and we'll send you a one-time reset code."}
       switchText="Remembered it?"
       switchLabel="Sign in"
       switchTo="/sign-in"
@@ -61,10 +61,13 @@ export function ForgotPassword() {
           <div className="flex items-start gap-4 rounded-2xl bg-secondary p-5">
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-primary shadow-sm"><MailCheck className="size-5" /></span>
             <p className="text-sm leading-relaxed text-secondary-foreground">
-              If an account exists for <strong className="font-semibold">{sentTo}</strong>, a reset link is on its way. It expires in 60 minutes.
+              If an account exists for <strong className="font-semibold">{sentTo}</strong>, a reset code is on its way. It expires in 10 minutes.
               Check your spam folder if you don't see it.
             </p>
           </div>
+          <Link to={`/reset-password?email=${encodeURIComponent(sentTo)}`} className="inline-flex h-12 w-fit items-center rounded-full bg-primary px-8 text-[15px] font-semibold text-white hover:bg-primary-hover">
+            Enter reset code
+          </Link>
           {serverError && <p role="alert" className="text-sm text-destructive">{serverError}</p>}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
             <button
@@ -98,7 +101,7 @@ export function ForgotPassword() {
             valid={!!dirtyFields.email && !errors.email && !!getValues("email")}
             {...register("email")}
           />
-          <AuthActions label="Send link" loading={isSubmitting} />
+          <AuthActions label="Send code" loading={isSubmitting} />
         </form>
       )}
     </AuthSplit>

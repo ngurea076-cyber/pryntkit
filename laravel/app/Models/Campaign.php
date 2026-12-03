@@ -9,7 +9,7 @@ class Campaign extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['name', 'description', 'code', 'type', 'value', 'scope', 'template_ids', 'category_ids', 'bundle_ids', 'min_subtotal_cents', 'starts_at', 'ends_at', 'max_redemptions', 'per_customer_limit', 'budget_cents', 'first_purchase_only', 'show_on_site', 'status'];
+    protected $fillable = ['name', 'description', 'code', 'type', 'value', 'scope', 'template_ids', 'category_ids', 'bundle_ids', 'min_subtotal_cents', 'starts_at', 'ends_at', 'max_redemptions', 'per_customer_limit', 'budget_cents', 'first_purchase_only', 'show_on_site', 'status', 'promotion_email_sent_at'];
 
     protected function casts(): array
     {
@@ -26,6 +26,7 @@ class Campaign extends Model
             'max_redemptions' => 'integer',
             'per_customer_limit' => 'integer',
             'budget_cents' => 'integer',
+            'promotion_email_sent_at' => 'datetime',
         ];
     }
 

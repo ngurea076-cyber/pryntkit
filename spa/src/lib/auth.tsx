@@ -13,6 +13,7 @@ export interface AuthUser {
   accountType: "personal" | "creator";
   phone: string | null;
   recentlyViewedEnabled: boolean;
+  marketingOptIn: boolean;
 }
 
 interface AuthState {
@@ -20,7 +21,7 @@ interface AuthState {
   loading: boolean;
   refresh: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
-  register: (input: { name: string; email: string; password: string; account_type: string }) => Promise<void>;
+  register: (input: { name: string; email: string; password: string; account_type: string; marketing_opt_in?: boolean }) => Promise<void>;
   logout: () => Promise<void>;
   setAccountType: (type: "personal" | "creator") => Promise<void>;
 }

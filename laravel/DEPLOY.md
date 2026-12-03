@@ -56,16 +56,20 @@ Seeded logins: `admin@pryntkit.com` / `ChangeMe!2026` (super admin),
    DB_DATABASE=...     DB_USERNAME=...     DB_PASSWORD=...
    SESSION_DOMAIN=yourdomain.co.ke
    SANCTUM_STATEFUL_DOMAINS=yourdomain.co.ke
-   # Fill in GOOGLE_*, PAYSTACK_*, AI_* and MAIL_* when ready.
+   # Fill in GOOGLE_*, PAYSTACK_*, AI_* and your cPanel SMTP MAIL_* values.
    ```
 6. **Migrate:** without SSH, run migrations with phpMyAdmin (import a dump created
    locally with `php artisan schema:dump`) **or** add a temporary protected route that
    calls `Artisan::call('migrate --force --seed')`, hit it once, then remove it.
-7. **Scheduled tasks** (optional): add a cPanel cron job running
-   `php /home/you/laravel/artisan schedule:run` every minute.
+7. **Email and scheduled tasks:** create/use a mailbox in cPanel and copy its outgoing SMTP host, port, encryption, username and password into `.env` (`MAIL_MAILER=smtp`, `MAIL_FROM_ADDRESS` should use that mailbox). Do not leave `MAIL_MAILER=log` in production. Set `QUEUE_CONNECTION=database`.
+8. Add cPanel cron jobs so queued messages and timed emails are delivered:
+   - Every minute: `cd /home/ACCOUNT/pryntkit-app/laravel && php artisan schedule:run`
+   - Every minute: `cd /home/ACCOUNT/pryntkit-app/laravel && php artisan queue:work --stop-when-empty --max-time=50 --tries=3`
+   The scheduler queues 24-hour access reminders and opt-in promotions when they become active. The queue worker sends those and payment confirmation emails.
 
 ## Notes
 
 - **Images:** template previews are generated in the browser (GD-only hosting; no Imagick needed).
 - **Payments:** set `PAYSTACK_PUBLIC_KEY` and `PAYSTACK_SECRET_KEY` in `.env`; enable Cards and any other payment channels you want in the Paystack Dashboard. Set the Paystack webhook URL to `https://yourdomain.example/api/payments/paystack/webhook`. Checkout uses Paystack-hosted pages; never put the secret key in the frontend. Without keys, live checkout is disabled.
+- **Email:** registration verification, password reset codes, payment receipts, expiry reminders and opt-in offer emails use the configured SMTP transport. Customers can change marketing consent in Account settings or unsubscribe from any promotion email.
 - **AI writing:** add `AI_API_KEY` (OpenRouter) to enable the "Write for me" button.

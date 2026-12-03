@@ -20,6 +20,7 @@ const ICONS = { personal: Palette, creator: CalendarDays } as const;
 /** `next`: where to continue after the account exists (e.g. back to a guest design). */
 export function SignUpForm({ next, google = false }: { next?: string; google?: boolean }) {
   const [accountType, setAccountType] = useState<AccountType>("personal");
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const navigate = useNavigate();
   const { register: registerUser } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export function SignUpForm({ next, google = false }: { next?: string; google?: b
   async function onSubmit(values: Values) {
     setServerError(null);
     try {
-      await registerUser({ name: values.name, email: values.email, password: values.password, account_type: accountType });
+      await registerUser({ name: values.name, email: values.email, password: values.password, account_type: accountType, marketing_opt_in: marketingOptIn });
       navigate(next ?? "/dashboard");
     } catch (e) {
       const duplicate = e instanceof ApiError && !!e.errors?.email?.some((m) => /taken|exists|already/i.test(m));
@@ -91,6 +92,11 @@ export function SignUpForm({ next, google = false }: { next?: string; google?: b
       </div>
 
       <LineField label="Re-type password" icon={Lock} type="password" autoComplete="new-password" error={errors.confirmPassword} {...register("confirmPassword")} />
+
+      <label className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+        <input type="checkbox" checked={marketingOptIn} onChange={(e) => setMarketingOptIn(e.target.checked)} className="mt-0.5 accent-primary" />
+        <span>Email me occasional PryntKit offers and new template announcements. I can unsubscribe at any time.</span>
+      </label>
 
       <AuthActions label="Sign Up" loading={isSubmitting} google={google && <GoogleIconButton next={next ?? "/dashboard"} accountType={accountType} />} />
     </form>

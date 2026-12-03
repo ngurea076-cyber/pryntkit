@@ -22,6 +22,7 @@ class AuthController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:'.Permissions::MIN_PASSWORD_LENGTH, 'max:128'],
             'account_type' => ['sometimes', Rule::in(['personal', 'creator'])],
+            'marketing_opt_in' => ['sometimes', 'boolean'],
         ]);
 
         $user = User::create([
@@ -30,6 +31,7 @@ class AuthController extends Controller
             'password' => $data['password'],
             'account_type' => $data['account_type'] ?? 'personal',
             'role' => 'customer',
+            'marketing_opt_in' => (bool) ($data['marketing_opt_in'] ?? false),
         ]);
 
         event(new \Illuminate\Auth\Events\Registered($user));
@@ -148,6 +150,7 @@ class AuthController extends Controller
             'accountType' => $user->account_type,
             'phone' => $user->phone,
             'recentlyViewedEnabled' => $user->recently_viewed_enabled,
+            'marketingOptIn' => $user->marketing_opt_in,
         ];
     }
 }

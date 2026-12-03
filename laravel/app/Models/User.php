@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use App\Support\Permissions;
+use App\Mail\AccountCreatedMail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements MustVerifyEmail
@@ -25,6 +28,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'phone',
         'account_type',
         'recently_viewed_enabled',
+        'marketing_opt_in',
     ];
 
     protected $hidden = [
@@ -41,6 +45,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'banned' => 'boolean',
             'recently_viewed_enabled' => 'boolean',
+            'marketing_opt_in' => 'boolean',
         ];
     }
 
@@ -55,6 +60,22 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isStaff(): bool
     {
         return Permissions::isStaff($this->role);
+    }
+
+    /** Branded account creation/verification email used by Laravel's Registered event. */
+    public function sendEmailVerificationNotification(): void
+    {
+        $url = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $this->getKey(), 'hash' => sha1($this->getEmailForVerification())],
+        );
+
+        try {
+            Mail::to($this->getEmailForVerification())->send(new AccountCreatedMail($this, $url));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /** @param array<string, string[]> $request */

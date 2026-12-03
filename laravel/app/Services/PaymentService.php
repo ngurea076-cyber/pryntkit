@@ -5,8 +5,11 @@ namespace App\Services;
 use App\Models\Entitlement;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Mail\PaymentConfirmationMail;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 /** Marks payments successful and grants the resulting entitlements (idempotently). */
 class PaymentService
@@ -21,7 +24,8 @@ class PaymentService
             return;   // already processed
         }
 
-        DB::transaction(function () use ($payment, $providerData) {
+        $sendReceipt = false;
+        DB::transaction(function () use ($payment, $providerData, &$sendReceipt) {
             $payment->forceFill([
                 'status' => 'SUCCESS',
                 'provider_tx_id' => $providerData['id'] ?? $payment->provider_tx_id,
@@ -31,12 +35,32 @@ class PaymentService
                 'verified_at' => now(),
             ])->save();
 
-            $order = $payment->order()->first();
+            $order = $payment->order()->lockForUpdate()->first();
             if ($order && $order->status !== 'PAID') {
                 $order->forceFill(['status' => 'PAID', 'paid_at' => now()])->save();
                 $this->grantEntitlements($order);
+                $sendReceipt = true;
             }
         });
+
+        if ($sendReceipt) {
+            try {
+                $order = $payment->order()->with('user')->first();
+                if ($order?->user) {
+                    $items = DB::table('order_items')->where('order_id', $order->id)->get()->map(function ($item) {
+                        $expiresAt = DB::table('entitlements')->where('order_item_id', $item->id)->max('expires_at');
+
+                        return [
+                            'description' => $item->description,
+                            'expiresAt' => $expiresAt ? Carbon::parse($expiresAt)->timezone('Africa/Nairobi')->format('j M Y, g:i a') : 'See your purchases page',
+                        ];
+                    })->all();
+                    Mail::to($order->user->email)->queue(new PaymentConfirmationMail($order, $items));
+                }
+            } catch (\Throwable $e) {
+                Log::error('Could not queue a payment confirmation email.', ['payment_id' => $payment->id, 'exception' => $e::class]);
+            }
+        }
     }
 
     /** Create time-limited entitlements for every template in a paid order. */

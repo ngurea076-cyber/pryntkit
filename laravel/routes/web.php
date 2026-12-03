@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Auth\GoogleController;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,6 +18,13 @@ Route::prefix('api/auth/google')->middleware('throttle:20,1')->group(function ()
     Route::get('redirect', [GoogleController::class, 'redirect']);
     Route::get('callback', [GoogleController::class, 'callback']);
 });
+
+Route::get('/email/unsubscribe/{user}', function (Request $request, User $user) {
+    abort_unless($request->hasValidSignature(), 403);
+    $user->forceFill(['marketing_opt_in' => false])->save();
+
+    return response()->view('emails.unsubscribed');
+})->name('email.unsubscribe');
 
 /*
 |--------------------------------------------------------------------------

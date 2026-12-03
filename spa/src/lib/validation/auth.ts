@@ -24,7 +24,7 @@ export const signUpSchema = z
 export const forgotPasswordSchema = z.object({ email: z.email("Enter a valid email address") });
 
 export const resetPasswordSchema = z
-  .object({ password, confirmPassword: z.string() })
+  .object({ password, confirmPassword: z.string(), otp: z.string().optional() })
   .refine((d) => d.password === d.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match" });
 
 export const changePasswordSchema = z
