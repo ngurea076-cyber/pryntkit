@@ -61,7 +61,19 @@ Seeded logins: `admin@pryntkit.com` / `ChangeMe!2026` (super admin),
 6. **Migrate:** without SSH, run migrations with phpMyAdmin (import a dump created
    locally with `php artisan schema:dump`) **or** add a temporary protected route that
    calls `Artisan::call('migrate --force --seed')`, hit it once, then remove it.
-7. **Email and scheduled tasks:** create/use a mailbox in cPanel and copy its outgoing SMTP host, port, encryption, username and password into `.env` (`MAIL_MAILER=smtp`, `MAIL_FROM_ADDRESS` should use that mailbox). Do not leave `MAIL_MAILER=log` in production. Set `QUEUE_CONNECTION=database`.
+7. **Email and scheduled tasks:** put the following in the server's `.env`; use the mailbox password from cPanel for `MAIL_PASSWORD` (do not commit it):
+   ```
+   MAIL_MAILER=smtp
+   MAIL_SCHEME=smtps
+   MAIL_HOST=pryntkit.zuridoc.com
+   MAIL_PORT=465
+   MAIL_USERNAME=no-reply@pryntkit.zuridoc.com
+   MAIL_PASSWORD=your-mailbox-password
+   MAIL_FROM_ADDRESS=no-reply@pryntkit.zuridoc.com
+   MAIL_FROM_NAME="PryntKit"
+   QUEUE_CONNECTION=database
+   ```
+   Port 465 uses implicit TLS. Do not leave `MAIL_MAILER=log` in production. Then run `php artisan config:clear` and `php artisan migrate --force` from the Laravel directory.
 8. Add cPanel cron jobs so queued messages and timed emails are delivered:
    - Every minute: `cd /home/ACCOUNT/pryntkit-app/laravel && php artisan schedule:run`
    - Every minute: `cd /home/ACCOUNT/pryntkit-app/laravel && php artisan queue:work --stop-when-empty --max-time=50 --tries=3`
