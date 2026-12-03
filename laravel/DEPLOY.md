@@ -73,7 +73,7 @@ Seeded logins: `admin@pryntkit.com` / `ChangeMe!2026` (super admin),
    MAIL_FROM_NAME="PryntKit"
    QUEUE_CONNECTION=database
    ```
-   Port 465 uses implicit TLS. Do not leave `MAIL_MAILER=log` in production. Then run `php artisan config:clear` and `php artisan migrate --force` from the Laravel directory.
+   Port 465 uses implicit TLS. Do not leave `MAIL_MAILER=log` in production. Then run `php artisan config:clear` and `php artisan migrate --force` from the Laravel directory. Check delivery without Tinker using `php artisan mail:test your-address@example.com`.
 8. Add cPanel cron jobs so queued messages and timed emails are delivered:
    - Every minute: `cd /home/ACCOUNT/pryntkit-app/laravel && php artisan schedule:run`
    - Every minute: `cd /home/ACCOUNT/pryntkit-app/laravel && php artisan queue:work --stop-when-empty --max-time=50 --tries=3`
