@@ -15,6 +15,7 @@ interface UploadInfo {
 
 const ACCEPT = "image/jpeg,image/png,image/webp";
 const MAX_BYTES = 8 * 1024 * 1024;
+const COMFORTABLE_UPLOAD_BYTES = 1.4 * 1024 * 1024;
 
 /** Where photos go. Signed-in customers use their library; event attendees upload to their poster. */
 export interface UploadTarget {
@@ -39,10 +40,47 @@ export const GUEST_UPLOADS: UploadTarget = {
 
 async function uploadFile(file: File, url: string): Promise<UploadInfo> {
   const body = new FormData();
-  body.append("file", file);
+  body.append("file", await prepareUploadFile(file));
   // multipart: let the browser set the Content-Type boundary.
   // `url` is an API path such as "/uploads".
   return apiUpload<UploadInfo>(url, body);
+}
+
+/** Keep uploads below common shared-hosting PHP limits, while preserving small transparent PNGs. */
+async function prepareUploadFile(file: File): Promise<File> {
+  if (file.size <= COMFORTABLE_UPLOAD_BYTES) return file;
+
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("This browser couldn't prepare the photo. Try a smaller image.");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+    const encode = (quality: number) => new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("This browser couldn't prepare the photo.")), "image/jpeg", quality);
+    });
+    let compressed = await encode(0.8);
+    if (compressed.size > COMFORTABLE_UPLOAD_BYTES) compressed = await encode(0.65);
+    if (compressed.size > COMFORTABLE_UPLOAD_BYTES) {
+      canvas.width = Math.max(1, Math.round(canvas.width * 0.8));
+      canvas.height = Math.max(1, Math.round(canvas.height * 0.8));
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      compressed = await encode(0.6);
+    }
+    if (compressed.size > 2 * 1024 * 1024) throw new Error("This photo is too large for the hosting upload limit. Choose a smaller image.");
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "photo";
+    return new File([compressed], `${baseName}.jpg`, { type: "image/jpeg", lastModified: Date.now() });
+  } finally {
+    bitmap.close();
+  }
 }
 
 /** Effective print resolution of the photo inside its frame (null for screen designs). */
@@ -102,7 +140,7 @@ export function ImageField({
     if (!file) return;
     setError(null);
     if (!ACCEPT.split(",").includes(file.type)) return setError("Use a JPG, PNG or WebP image.");
-    if (file.size > MAX_BYTES) return setError("Images must be 10 MB or smaller.");
+    if (file.size > MAX_BYTES) return setError("Images must be 8 MB or smaller.");
     setBusy(true);
     try {
       const uploaded = await uploadFile(file, target.uploadUrl);
@@ -129,11 +167,11 @@ export function ImageField({
             {/* eslint-disable-next-line @next/next/no-img-element -- authenticated upload thumbnail */}
             <img src={target.contentUrl(img.upload, "thumb")} alt="" className="size-14 rounded object-cover" />
             <div className="flex flex-1 flex-wrap gap-1">
-              <Button type="button" size="sm" variant="ghost" onClick={() => set({ rotate: (((img.rotate + 90) % 360) as ImageValue["rotate"]) })} aria-label="Rotate 90 degrees">
-                <RotateCw />
+              <Button type="button" size="sm" variant="ghost" onClick={() => set({ rotate: (((img.rotate + 90) % 360) as ImageValue["rotate"]) })} aria-label="Rotate 90 degrees" title="Rotate 90°">
+                <RotateCw /> Rotate
               </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => set({ flipX: !img.flipX })} aria-pressed={img.flipX} aria-label="Flip horizontally">
-                <FlipHorizontal2 />
+              <Button type="button" size="sm" variant="ghost" onClick={() => set({ flipX: !img.flipX })} aria-pressed={img.flipX} aria-label="Flip horizontally" title="Flip horizontally">
+                <FlipHorizontal2 /> Flip
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => input.current?.click()} loading={busy}>
                 Replace
