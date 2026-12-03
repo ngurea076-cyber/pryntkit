@@ -8,7 +8,10 @@ use App\Models\Template;
 use App\Models\TemplateBundle;
 use App\Services\Paystack;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -96,13 +99,30 @@ class CheckoutController extends Controller
                 'currency' => 'KES',
             ]);
 
-            $init = $this->paystack->initialize(
-                reference: $reference,
-                amountCents: $amountCents,
-                email: $user->email,
-                callbackUrl: rtrim((string) config('app.frontend_url'), '/').'/checkout/callback?reference='.$reference,
-                metadata: ['order_id' => $order->id, 'user_id' => $user->id],
-            );
+            try {
+                $init = $this->paystack->initialize(
+                    reference: $reference,
+                    amountCents: $amountCents,
+                    email: $user->email,
+                    callbackUrl: rtrim((string) config('app.frontend_url'), '/').'/checkout/callback?reference='.$reference,
+                    metadata: ['order_id' => $order->id, 'user_id' => $user->id],
+                );
+            } catch (RequestException $e) {
+                Log::error('Paystack rejected checkout initialization.', [
+                    'http_status' => $e->response->status(),
+                    'gateway_message' => $e->response->json('message'),
+                ]);
+                throw new HttpResponseException(response()->json([
+                    'message' => $e->response->status() === 401
+                        ? 'Paystack rejected the secret key. Check that the matching live or test keys are set on the server.'
+                        : 'Paystack could not start this payment. Check the Paystack account and currency settings, then try again.',
+                ], 502));
+            } catch (\Throwable $e) {
+                report($e);
+                throw new HttpResponseException(response()->json([
+                    'message' => 'Could not connect to Paystack to start this payment. Please try again shortly.',
+                ], 502));
+            }
 
             $payment->forceFill([
                 'authorization_url' => $init['authorization_url'],
