@@ -132,6 +132,8 @@ export interface OrderRow {
   currency: string;
   createdAt: string;
   paidAt: string | null;
+  paymentReference: string | null;
+  paymentStatus: string | null;
 }
 
 export async function getOrders(): Promise<OrderRow[]> {
@@ -145,5 +147,7 @@ export async function getOrders(): Promise<OrderRow[]> {
     currency: o.currency ?? "KES",
     createdAt: o.createdAt ?? "",
     paidAt: o.paidAt ?? null,
+    paymentReference: o.paymentReference ?? null,
+    paymentStatus: o.paymentStatus ?? null,
   }));
 }

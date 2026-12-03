@@ -2,6 +2,8 @@ import { Badge } from "@pryntkit/ui/components/primitives";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@pryntkit/ui/components/table";
 import { useEffect, useState } from "react";
 import { EmptyState, PageHeading } from "@/components/dashboard/empty-state";
+import { Button } from "@pryntkit/ui/components/button";
+import { apiFetch } from "@/lib/api";
 import { getOrders, type OrderRow } from "@/lib/dashboard";
 
 const dateFormat = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" });
@@ -18,15 +20,36 @@ const STATUS: Record<string, { label: string; variant: "success" | "secondary" |
 
 export function Payments() {
   const [data, setData] = useState<OrderRow[] | null>(null);
+  const [checking, setChecking] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
     getOrders().then(setData).catch(() => setData([]));
   }, []);
 
   const rows = data ?? [];
 
+  async function checkPayment(order: OrderRow) {
+    if (!order.paymentReference) return;
+    setChecking(order.id);
+    setMessage(null);
+    try {
+      const result = await apiFetch<{ status: string }>("/payments/verify", {
+        method: "POST",
+        body: JSON.stringify({ reference: order.paymentReference }),
+      });
+      setData(await getOrders());
+      setMessage(result.status === "SUCCESS" ? "Payment confirmed. Your purchase is ready." : "Paystack has not confirmed this payment yet. Check again in a moment.");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Could not check the payment yet.");
+    } finally {
+      setChecking(null);
+    }
+  }
+
   return (
     <>
       <PageHeading title="Payment history" description="Receipts for your template and bundle purchases." />
+      {message && <p className="mb-4 text-sm text-muted-foreground" role="status">{message}</p>}
       {data === null ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : rows.length === 0 ? (
@@ -40,6 +63,7 @@ export function Payments() {
                 <TableHead>Item</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead><span className="sr-only">Actions</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -52,6 +76,9 @@ export function Payments() {
                     <TableCell className="text-right tabular-nums">{money(o.totalCents, o.currency)}</TableCell>
                     <TableCell>
                       <Badge variant={status.variant}>{status.label}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {o.status === "PENDING" && o.paymentReference && <Button size="sm" variant="outline" disabled={checking === o.id} onClick={() => void checkPayment(o)}>{checking === o.id ? "Checking…" : "Check payment"}</Button>}
                     </TableCell>
                   </TableRow>
                 );

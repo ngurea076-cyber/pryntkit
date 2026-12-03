@@ -8,6 +8,7 @@ use App\Services\PaymentService;
 use App\Services\Paystack;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 
 class PaymentController extends Controller
@@ -101,8 +102,27 @@ class PaymentController extends Controller
         abort_if(! $payment, 404, 'Payment not found');
         abort_if($payment->order?->user_id !== $request->user()->id, 403, 'Not your payment');
 
+        // A webhook may have completed the purchase while the customer was still on Paystack.
+        // Trust our already-verified terminal state and avoid a second, slower gateway request.
+        if (in_array($payment->status, ['SUCCESS', 'FAILED', 'ABANDONED'], true)) {
+            return response()->json([
+                'status' => $payment->status,
+                'orderStatus' => $payment->order?->status,
+            ]);
+        }
+
         if ($this->paystack->configured()) {
-            $result = $this->paystack->verify($data['reference']);
+            try {
+                $result = $this->paystack->verify($data['reference']);
+            } catch (ConnectionException $e) {
+                report($e);
+
+                return response()->json([
+                    'status' => $payment->status,
+                    'orderStatus' => $payment->order?->status,
+                    'verificationPending' => true,
+                ]);
+            }
             if ($result && ! $this->matchesPayment($payment, $result)) {
                 abort(422, 'The verified transaction details do not match this order.');
             }
@@ -163,8 +183,11 @@ class PaymentController extends Controller
 
     public function myOrders(Request $request): JsonResponse
     {
-        $orders = DB::table('orders')->where('user_id', $request->user()->id)
-            ->orderByDesc('created_at')->limit(50)->get();
+        $orders = DB::table('orders')
+            ->leftJoin('payments', 'payments.order_id', '=', 'orders.id')
+            ->where('orders.user_id', $request->user()->id)
+            ->orderByDesc('orders.created_at')->limit(50)
+            ->get(['orders.*', 'payments.reference as payment_reference', 'payments.status as payment_status']);
 
         return response()->json($orders->map(fn ($o) => [
             'id' => $o->id,
@@ -174,6 +197,8 @@ class PaymentController extends Controller
             'currency' => $o->currency,
             'createdAt' => $o->created_at,
             'paidAt' => $o->paid_at,
+            'paymentReference' => $o->payment_reference,
+            'paymentStatus' => $o->payment_status,
         ])->all());
     }
 

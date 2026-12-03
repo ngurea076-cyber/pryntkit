@@ -27,6 +27,13 @@ export function CheckoutCallback() {
     return () => { current = false; };
   }, [reference, authLoading, user, attempt]);
 
+  useEffect(() => {
+    if (!reference || authLoading || !user || !result || error || attempt >= 12) return;
+    if (["SUCCESS", "FAILED", "ABANDONED", "CANCELLED"].includes(result.status)) return;
+    const timer = window.setTimeout(() => setAttempt((n) => n + 1), 5000);
+    return () => window.clearTimeout(timer);
+  }, [reference, authLoading, user, result, error, attempt]);
+
   const retry = () => setAttempt((n) => n + 1);
   const returnPath = reference ? `/checkout/callback?reference=${encodeURIComponent(reference)}` : "/checkout/callback";
 
@@ -67,13 +74,20 @@ export function CheckoutCallback() {
           <p className="text-sm text-muted-foreground">Your purchase is ready. You can find the template in your purchases.</p>
           <Button asChild><Link to="/dashboard/purchases">View purchases</Link></Button>
         </>
+      ) : ["FAILED", "ABANDONED", "CANCELLED"].includes(result.status) ? (
+        <>
+          <CircleAlert className="size-10 text-destructive" aria-hidden />
+          <h1 className="text-2xl font-semibold">Payment was not completed</h1>
+          <p className="text-sm text-muted-foreground">No access was granted. You can try the purchase again from the template page.</p>
+          <Button asChild variant="outline"><Link to="/dashboard/payments">Payment history</Link></Button>
+        </>
       ) : (
         <>
           <CircleAlert className="size-10 text-warning" aria-hidden />
           <h1 className="text-2xl font-semibold">Payment is still processing</h1>
-          <p className="text-sm text-muted-foreground">We haven’t received confirmation yet. If you approved an M-PESA prompt, allow a moment and check again.</p>
+          <p className="text-sm text-muted-foreground">We have not received confirmation yet. If you approved an M-PESA prompt, allow a moment while we check again automatically. If you close this page, Paystack's webhook can still update your purchase. You can also check it in Payment history.</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Button onClick={retry}>Check again</Button>
+            <Button onClick={retry}>{attempt >= 12 ? "Check again" : "Check now"}</Button>
             <Button asChild variant="outline"><Link to="/dashboard/payments">Payment history</Link></Button>
           </div>
         </>

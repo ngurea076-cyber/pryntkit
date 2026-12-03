@@ -62,6 +62,8 @@ class Paystack
         }
 
         $res = Http::withToken(config('services.paystack.secret_key'))->acceptJson()
+            ->connectTimeout(4)
+            ->timeout(10)
             ->get("https://api.paystack.co/transaction/verify/{$reference}");
 
         return $res->ok() ? $res->json('data') : null;
