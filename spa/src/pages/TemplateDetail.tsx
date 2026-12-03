@@ -58,7 +58,7 @@ export function TemplateDetail() {
             <h1 className="text-[28px] leading-tight font-medium">{t.title}</h1>
             <p className="text-2xl tabular-nums">{formatPrice(t)}</p>
             <p className="text-xs text-muted-foreground">
-              {t.access === "free" ? "Free to edit · sign in to download" : "Includes 7 days of editing and downloads"}
+              {t.access === "free" ? (t.allowGuestDownload ? "Free to edit and download" : "Free to edit · sign in to download") : `Includes ${t.accessDays} days of editing and downloads`}
             </p>
           </div>
 

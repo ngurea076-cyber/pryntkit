@@ -7,6 +7,8 @@ export interface TemplateCard {
   title: string;
   access: "free" | "premium";
   priceCents: number;
+  accessDays: number;
+  allowGuestDownload: boolean;
   currency: string;
   sizeLabel: string;
   orientation: "portrait" | "landscape" | "square";
@@ -51,6 +53,8 @@ export function mapCard(r: any): TemplateCard {
     title: r.title,
     access: String(r.access ?? "FREE").toLowerCase() as "free" | "premium",
     priceCents: r.priceCents ?? 0,
+    accessDays: Number(r.accessDays ?? 7),
+    allowGuestDownload: Boolean(r.allowGuestDownload),
     currency: r.currency ?? "KES",
     sizeLabel: r.sizeLabel ?? "",
     orientation: String(r.orientation ?? "PORTRAIT").toLowerCase() as TemplateCard["orientation"],

@@ -216,8 +216,8 @@ class CatalogController extends Controller
     }
 
     /**
-     * Guest editing: free templates can be customised without an account (downloading needs
-     * sign-in). Premium templates answer 403 so the page sends people to buy access first.
+     * Guest editing: free templates can be customised without an account. The response also
+     * tells the SPA whether this template permits guest downloads. Premium templates answer 403.
      */
     public function editor(string $slug): JsonResponse
     {
@@ -230,6 +230,7 @@ class CatalogController extends Controller
             'template' => [
                 'id' => $template->id, 'slug' => $template->slug, 'title' => $template->title,
                 'access' => 'free', 'sizeLabel' => $template->size_label,
+                'allowGuestDownload' => (bool) $template->allow_guest_download,
             ],
             'document' => $template->currentVersion->document,
             'fields' => $template->currentVersion->fields,

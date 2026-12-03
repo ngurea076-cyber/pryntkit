@@ -29,7 +29,7 @@ export function TemplatePurchasePanel({ template: t, signedIn }: { template: Tem
     return <p className="rounded-md bg-surface px-4 py-3 text-center text-sm text-foreground/80">This template can&apos;t be customized online yet.</p>;
   }
 
-  // Free: anyone can edit (guests in the browser); downloading asks for sign-in.
+  // Free: anyone can edit; the template may allow downloads without sign-in.
   if (t.access === "free") {
     return signedIn ? (
       <CustomizeButton templateId={t.id} slug={t.slug} />
@@ -38,7 +38,7 @@ export function TemplatePurchasePanel({ template: t, signedIn }: { template: Tem
         <Button asChild size="lg" className="w-full">
           <Link to={`/templates/${t.slug}/edit`}>Customize this template</Link>
         </Button>
-        <p className="text-center text-xs text-muted-foreground">No account needed to edit. Sign in to download.</p>
+        <p className="text-center text-xs text-muted-foreground">No account needed to edit. {t.allowGuestDownload ? "Download without signing in." : "Sign in to download."}</p>
       </div>
     );
   }
@@ -66,7 +66,7 @@ export function TemplatePurchasePanel({ template: t, signedIn }: { template: Tem
           You have access until {dateFormat.format(new Date(acc.expiresAt!))}
         </p>
         <CustomizeButton templateId={t.id} slug={t.slug} />
-        {enabled && <BuyButton endpoint={`/checkout/templates/${t.id}`} label="Add 7 more days" variant="secondary" />}
+        {enabled && <BuyButton endpoint={`/checkout/templates/${t.id}`} label={`Add ${t.accessDays} more days`} variant="secondary" />}
       </div>
     );
   }
@@ -89,7 +89,7 @@ export function TemplatePurchasePanel({ template: t, signedIn }: { template: Tem
       <PurchaseBox
         kind="template"
         id={t.id}
-        verb={`${acc?.expiresAt ? "Renew" : "Buy"} 7-day access`}
+        verb={`${acc?.expiresAt ? "Renew" : "Buy"} ${t.accessDays}-day access`}
         accessNote={`Regular price ${formatPrice(t)}`}
       />
     </div>

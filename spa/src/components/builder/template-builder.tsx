@@ -5,6 +5,7 @@ import { cn } from "@pryntkit/ui/lib/utils";
 import {
   CalendarDays,
   Check,
+  Settings2,
   Image as ImageIcon,
   ImagePlus,
   Loader2,
@@ -34,7 +35,7 @@ import { type LayerAction, LayersPanel } from "./layers-panel";
 import { PropertiesPanel } from "./properties-panel";
 
 export interface BuilderData {
-  template: { id: string; slug: string; title: string; status: string; sizeLabel: string };
+  template: { id: string; slug: string; title: string; status: string; sizeLabel: string; access: "FREE" | "PREMIUM"; priceCents: number; isPrivate: boolean; allowGuestDownload: boolean; accessDays: number };
   document: DesignDocument;
   fields: TemplateField[];
   publishedVersion: number | null;
@@ -78,6 +79,61 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
   const [publishing, setPublishing] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [imagePickerOpen, setImagePickerOpen] = useState(false);
+  const [accessOpen, setAccessOpen] = useState(false);
+  const [access, setAccess] = useState({
+    visibility: data.template.isPrivate ? "PRIVATE" : "PUBLIC",
+    tier: data.template.access,
+    priceKes: Math.round(data.template.priceCents / 100),
+    allowGuestDownload: data.template.allowGuestDownload,
+    accessDays: data.template.accessDays || 7,
+  });
+  const [accessSaving, setAccessSaving] = useState(false);
+  const [accessMessage, setAccessMessage] = useState<string | null>(null);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [shares, setShares] = useState<{ id: string; email: string; permission: string; revokedAt: string | null }[]>([]);
+
+  useEffect(() => {
+    if (!accessOpen || access.visibility !== "PRIVATE" || endpoints !== STAFF_BUILDER) return;
+    void apiFetch<typeof shares>(`/admin/templates/${data.template.id}/shares`).then(setShares).catch((e) => setAccessMessage((e as Error).message));
+  }, [accessOpen, access.visibility, endpoints, data.template.id]);
+
+  async function saveAccess() {
+    setAccessSaving(true);
+    setAccessMessage(null);
+    try {
+      await apiFetch(`${endpoints.templateBase}/${data.template.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          is_private: access.visibility === "PRIVATE",
+          access: access.tier,
+          price_cents: access.tier === "PREMIUM" ? Math.round(Number(access.priceKes) * 100) : 0,
+          allow_guest_download: access.visibility === "PUBLIC" && access.tier === "FREE" && access.allowGuestDownload,
+          access_days: Number(access.accessDays),
+        }),
+      });
+      setAccessMessage("Access settings saved.");
+    } catch (e) {
+      setAccessMessage(e instanceof Error ? e.message : "Couldn't save access settings.");
+    } finally {
+      setAccessSaving(false);
+    }
+  }
+
+  async function inviteToTemplate() {
+    try {
+      await apiFetch(`/admin/templates/${data.template.id}/shares`, { method: "POST", body: JSON.stringify({ email: inviteEmail, permission: "USE" }) });
+      setInviteEmail("");
+      setShares(await apiFetch<typeof shares>(`/admin/templates/${data.template.id}/shares`));
+      setAccessMessage("Invitation saved. The recipient can use the template after signing in with that email.");
+    } catch (e) { setAccessMessage((e as Error).message); }
+  }
+
+  async function revokeInvite(id: string) {
+    try {
+      await apiFetch(`/admin/templates/${data.template.id}/shares/${id}`, { method: "DELETE" });
+      setShares((list) => list.filter((share) => share.id !== id));
+    } catch (e) { setAccessMessage((e as Error).message); }
+  }
 
   const save = useCallback(async () => {
     const st = store.getState();
@@ -289,6 +345,7 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
           <Button variant="ghost" size="icon" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(4, z * 1.25))}><ZoomIn /></Button>
         </div>
         <div className="flex items-center gap-3">
+          {endpoints === STAFF_BUILDER && <Button variant="outline" size="sm" onClick={() => setAccessOpen(true)}><Settings2 className="size-4" /> Access</Button>}
           <span className="flex items-center gap-1 text-xs text-muted-foreground" aria-live="polite" title={saveState.message}>
             {saveState.kind === "saving" && <Loader2 className="size-3.5 animate-spin" />}
             {saveState.kind === "saved" && !dirty && <Check className="size-3.5" />}
@@ -301,6 +358,22 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
           <Button size="sm" loading={publishing} onClick={() => void publish()}>Publish</Button>
         </div>
       </div>
+
+      {accessOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && setAccessOpen(false)}>
+          <section role="dialog" aria-modal="true" aria-labelledby="builder-access-title" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-background p-6 shadow-xl">
+            <div className="mb-5 flex items-start justify-between gap-3"><div><h2 id="builder-access-title" className="text-lg font-semibold">Template access</h2><p className="mt-1 text-sm text-muted-foreground">Choose who can find and download this template.</p></div><button type="button" className="text-sm text-muted-foreground" onClick={() => setAccessOpen(false)}>Close</button></div>
+            <div className="grid gap-5">
+              <label className="grid gap-1.5 text-sm"><span className="font-medium">Visibility</span><select className="h-10 rounded-lg border bg-background px-3" value={access.visibility} onChange={(e) => setAccess((s) => ({ ...s, visibility: e.target.value }))}><option value="PUBLIC">Public — listed in the marketplace</option><option value="PRIVATE">Private — invite people by email</option></select></label>
+              {access.visibility === "PRIVATE" && <div className="grid gap-2 rounded-lg bg-surface p-3"><p className="text-xs text-muted-foreground">Private templates are hidden from the marketplace. Invitees need to sign in with the email you add.</p><div className="flex gap-2"><input className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm" type="email" placeholder="person@example.com" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} /><Button variant="outline" disabled={!inviteEmail.includes("@")} onClick={() => void inviteToTemplate()}>Invite</Button></div><ul className="grid gap-1">{shares.filter((s) => !s.revokedAt).map((s) => <li key={s.id} className="flex items-center justify-between rounded-md border bg-background px-3 py-2 text-sm"><span>{s.email} <span className="text-muted-foreground">· {s.permission === "USE" ? "can use" : "view only"}</span></span><button type="button" className="text-xs text-destructive" onClick={() => void revokeInvite(s.id)}>Remove</button></li>)}{shares.filter((s) => !s.revokedAt).length === 0 && <li className="text-xs text-muted-foreground">No invited people yet.</li>}</ul></div>}
+              <label className="grid gap-1.5 text-sm"><span className="font-medium">Access type</span><select className="h-10 rounded-lg border bg-background px-3" value={access.tier} onChange={(e) => setAccess((s) => ({ ...s, tier: e.target.value as "FREE" | "PREMIUM" }))}><option value="FREE">Free</option><option value="PREMIUM">Premium</option></select></label>
+              {access.tier === "PREMIUM" ? <div className="grid grid-cols-2 gap-3"><label className="grid gap-1.5 text-sm"><span className="font-medium">Price (KES)</span><input className="h-10 rounded-lg border bg-background px-3" type="number" min="1" step="1" value={access.priceKes} onChange={(e) => setAccess((s) => ({ ...s, priceKes: Number(e.target.value) }))} /></label><label className="grid gap-1.5 text-sm"><span className="font-medium">Access period (days)</span><input className="h-10 rounded-lg border bg-background px-3" type="number" min="1" max="3650" value={access.accessDays} onChange={(e) => setAccess((s) => ({ ...s, accessDays: Number(e.target.value) }))} /></label></div> : access.visibility === "PUBLIC" ? <label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" checked={access.allowGuestDownload} onChange={(e) => setAccess((s) => ({ ...s, allowGuestDownload: e.target.checked }))} /><span><span className="font-medium">Allow download without registration</span><span className="block text-muted-foreground">Visitors can edit and download this free template without signing in.</span></span></label> : <p className="rounded-lg bg-surface p-3 text-sm text-muted-foreground">Private templates require invitees to sign in to edit and download.</p>}
+              {accessMessage && <p className="text-sm text-muted-foreground" role="status">{accessMessage}</p>}
+              <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setAccessOpen(false)}>Done</Button><Button loading={accessSaving} onClick={() => void saveAccess()}>Save settings</Button></div>
+            </div>
+          </section>
+        </div>
+      )}
 
       <div className="grid min-h-0 grid-cols-[272px_1fr_320px]">
         {/* Left: add elements + layers + pages */}

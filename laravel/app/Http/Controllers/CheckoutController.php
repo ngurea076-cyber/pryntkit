@@ -6,7 +6,6 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Template;
 use App\Models\TemplateBundle;
-use App\Services\AccessService;
 use App\Services\Paystack;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,9 +14,9 @@ use Illuminate\Support\Str;
 
 class CheckoutController extends Controller
 {
-    public function __construct(private Paystack $paystack, private AccessService $access) {}
+    public function __construct(private Paystack $paystack) {}
 
-    /** Buy 7-day access to a single premium template. */
+    /** Buy the configured access period for a single premium template. */
     public function template(Request $request, Template $template): JsonResponse
     {
         abort_if($template->status !== 'PUBLISHED', 404, 'Template not available');
@@ -25,10 +24,6 @@ class CheckoutController extends Controller
         if ($template->access !== 'PREMIUM') {
             abort(422, 'This template is free — no purchase needed.');
         }
-        if ($this->access->hasActiveEntitlement($request->user()->id, $template->id)) {
-            abort(409, 'You already have access to this template.');
-        }
-
         return $this->startCheckout(
             $request,
             kind: 'DIGITAL',
@@ -39,7 +34,7 @@ class CheckoutController extends Controller
                 'unit_price_cents' => (int) $template->price_cents,
                 'quantity' => 1,
                 'total_cents' => (int) $template->price_cents,
-                'access_days' => 7,
+                'access_days' => max(1, (int) $template->access_days),
             ],
         );
     }

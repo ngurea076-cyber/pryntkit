@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/api";
 import { Editor, type EditorDesign, type GuestDraft } from "./editor";
 
 export interface GuestTemplate {
-  template: { id: string; slug: string; title: string; access: "free"; sizeLabel: string };
+  template: { id: string; slug: string; title: string; access: "free"; sizeLabel: string; allowGuestDownload: boolean };
   document: DesignDocument;
   fields: TemplateField[];
 }
@@ -42,12 +42,13 @@ export function GuestEditor({ data }: { data: GuestTemplate }) {
     template,
     document: data.document,
     fields: data.fields,
+    // Keep the action enabled so the editor can either export for a guest or open sign-in.
     access: { canEdit: true, canDownload: true, reason: null, expiresAt: null },
   };
   return (
     <Editor
       design={design}
-      guest={{ storageKey: guestDraftKey(template.id), signInHref: `/sign-in?next=${next}`, signUpHref: `/sign-up?next=${next}` }}
+      guest={{ storageKey: guestDraftKey(template.id), signInHref: `/sign-in?next=${next}`, signUpHref: `/sign-up?next=${next}`, downloadWithoutAccount: template.allowGuestDownload }}
     />
   );
 }

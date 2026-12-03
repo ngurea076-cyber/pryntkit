@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Central access rules for templates:
- *  - FREE templates: anyone may edit (even signed out); downloading requires login.
+ *  - FREE templates: anyone may edit; downloading requires login unless guest downloads are enabled.
  *  - PREMIUM templates: editing and downloading require a paid entitlement.
  *  - PRIVATE templates (invite only): require a "USE" share (owners and staff always allowed).
  */
@@ -68,7 +68,7 @@ class AccessService
     public function canDownload(?User $user, Template $template): bool
     {
         if ($user === null) {
-            return false;   // downloading always requires login
+            return ! $template->is_private && $template->access === 'FREE' && $template->allow_guest_download;
         }
         if ($template->is_private) {
             return $this->privilegedForPrivate($user, $template);

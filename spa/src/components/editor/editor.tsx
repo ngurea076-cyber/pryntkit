@@ -45,6 +45,7 @@ export interface GuestMode {
   storageKey: string;
   signInHref: string;
   signUpHref: string;
+  downloadWithoutAccount?: boolean;
 }
 
 export interface GuestDraft {
@@ -272,11 +273,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
 
         {guest ? (
           <p className="rounded-md bg-surface p-3 text-sm">
-            Free template. Edit as much as you like.{" "}
-            <a href={guest.signInHref} className="font-medium underline underline-offset-4">
-              Sign in
-            </a>{" "}
-            to download; your changes come with you.
+              Free template. Edit as much as you like. {guest.downloadWithoutAccount ? "Download without an account." : <> <a href={guest.signInHref} className="font-medium underline underline-offset-4">Sign in</a> to download; your changes come with you.</>}
           </p>
         ) : readOnly ? (
           <div className="grid gap-2 rounded-md bg-surface p-3 text-sm">
@@ -410,7 +407,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
         )}
       </section>
 
-      {guest && (
+      {guest && !guest.downloadWithoutAccount && (
         <Dialog open={signInOpen} onOpenChange={setSignInOpen}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>

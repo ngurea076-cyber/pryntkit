@@ -122,6 +122,9 @@ class AdminTemplateController extends Controller
             'template' => [
                 'id' => $template->id, 'slug' => $template->slug, 'title' => $template->title, 'status' => $template->status,
                 'access' => $template->access, 'priceCents' => $template->price_cents, 'sizeLabel' => $template->size_label,
+                'isPrivate' => $template->is_private,
+                'allowGuestDownload' => $template->allow_guest_download,
+                'accessDays' => $template->access_days,
                 'draftUpdatedAt' => $template->draft_updated_at?->toIso8601String(),
             ],
             'document' => $document,
@@ -300,13 +303,18 @@ class AdminTemplateController extends Controller
             'is_featured' => ['sometimes', 'boolean'],
             'featured_rank' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000'],
             'is_private' => ['sometimes', 'boolean'],
+            'allow_guest_download' => ['sometimes', 'boolean'],
+            'access_days' => ['sometimes', 'integer', 'min:1', 'max:3650'],
         ], ['slug.regex' => 'Use lowercase letters, numbers and single hyphens.']);
 
         // Free templates are always zero-priced; premium ones need a price.
         if (($data['access'] ?? $template->access) === 'FREE') {
             $data['price_cents'] = 0;
+            $data['allow_guest_download'] = (bool) ($data['allow_guest_download'] ?? $template->allow_guest_download);
         } elseif (($data['price_cents'] ?? $template->price_cents) <= 0) {
             throw ValidationException::withMessages(['price_cents' => ['Premium templates need a price above 0']]);
+        } else {
+            $data['allow_guest_download'] = false;
         }
         if (($data['status'] ?? null) === 'PUBLISHED' && ! $template->current_version_id) {
             throw ValidationException::withMessages(['status' => ["This template has no editable design yet, so it can't be published"]]);
@@ -317,6 +325,7 @@ class AdminTemplateController extends Controller
         // Private templates are invite-only, so they can't be featured in the marketplace.
         if ($data['is_private'] ?? $template->is_private) {
             $data['is_featured'] = false;
+            $data['allow_guest_download'] = false;
         }
         if (($data['status'] ?? null) === 'PUBLISHED' && ! $template->published_at) {
             $data['published_at'] = now();
@@ -355,6 +364,8 @@ class AdminTemplateController extends Controller
             'uploadedThumbnailUrl' => Template::thumbnailUrl($t),
             'isFeatured' => $t->is_featured,
             'isPrivate' => $t->is_private,
+            'allowGuestDownload' => $t->allow_guest_download,
+            'accessDays' => $t->access_days,
             'viewCount' => $t->view_count,
             'hasDraft' => $t->draft_document !== null,
             // True when the saved draft differs from what is live (same hash publish() stores).

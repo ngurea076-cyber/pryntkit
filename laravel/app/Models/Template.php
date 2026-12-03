@@ -17,7 +17,7 @@ class Template extends Model
         'price_cents', 'currency', 'width', 'height', 'unit', 'size_label',
         'orientation', 'page_count', 'tags', 'preview_url', 'thumbnail_key',
         'draft_document', 'draft_fields', 'draft_updated_at', 'current_version_id',
-        'is_featured', 'featured_rank', 'view_count', 'is_private', 'owner_id', 'published_at',
+        'is_featured', 'featured_rank', 'view_count', 'is_private', 'allow_guest_download', 'access_days', 'owner_id', 'published_at',
     ];
 
     protected function casts(): array
@@ -34,6 +34,8 @@ class Template extends Model
             'featured_rank' => 'integer',
             'is_featured' => 'boolean',
             'is_private' => 'boolean',
+            'allow_guest_download' => 'boolean',
+            'access_days' => 'integer',
             'draft_updated_at' => 'datetime',
             'published_at' => 'datetime',
         ];
@@ -106,6 +108,8 @@ class Template extends Model
             'thumbnailKey' => $this->thumbnail_key,
             'access' => $this->access,
             'priceCents' => (int) $this->price_cents,
+            'accessDays' => (int) $this->access_days,
+            'allowGuestDownload' => (bool) $this->allow_guest_download,
             'currency' => $this->currency,
             'sizeLabel' => $this->size_label,
             'orientation' => $this->orientation,
