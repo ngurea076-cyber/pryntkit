@@ -13,7 +13,7 @@ class Template extends Model
     use HasFactory, HasUuids;
 
     protected $fillable = [
-        'slug', 'title', 'description', 'category_id', 'status', 'access',
+        'slug', 'title', 'description', 'seo_title', 'seo_description', 'seo_keywords', 'category_id', 'status', 'access',
         'price_cents', 'currency', 'width', 'height', 'unit', 'size_label',
         'orientation', 'page_count', 'tags', 'preview_url', 'thumbnail_key',
         'draft_document', 'draft_fields', 'draft_updated_at', 'current_version_id',

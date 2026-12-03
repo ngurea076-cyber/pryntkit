@@ -78,6 +78,7 @@ Route::get('categories', [CatalogController::class, 'categories']);
 Route::get('templates', [CatalogController::class, 'templates']);
 Route::get('templates/featured', [CatalogController::class, 'featured']);
 Route::get('templates/suggestions', [CatalogController::class, 'suggestions']);
+Route::get('templates/id/{id}/edit-target', [CatalogController::class, 'editTarget']);
 Route::get('templates/{slug}', [CatalogController::class, 'template']);
 Route::get('templates/{slug}/preview.jpg', [CatalogController::class, 'preview']);
 Route::get('templates/{slug}/editor', [CatalogController::class, 'editor']);
@@ -233,6 +234,7 @@ Route::prefix('admin')->middleware(['web', 'auth:web'])->group(function () {
     Route::post('templates/{template}/publish', [AdminTemplateController::class, 'publish'])->middleware('permission:template:publish');
     Route::patch('templates/{template}', [AdminTemplateController::class, 'patch'])->middleware('permission:template:update');
     Route::post('templates/{template}/archive', [AdminTemplateController::class, 'archive'])->middleware('permission:template:archive');
+    Route::delete('templates/{template}', [AdminTemplateController::class, 'destroy'])->middleware('permission:template:archive');
     Route::post('templates/{template}/thumbnail', [AdminTemplateController::class, 'uploadThumbnail'])->middleware(['permission:template:update', 'throttle:30,1']);
     Route::delete('templates/{template}/thumbnail', [AdminTemplateController::class, 'deleteThumbnail'])->middleware('permission:template:update');
 

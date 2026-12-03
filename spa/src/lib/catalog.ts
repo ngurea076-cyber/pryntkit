@@ -24,6 +24,9 @@ export type { TemplateField };
 
 export interface TemplateDetail extends TemplateCard {
   description: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  seoKeywords: string | null;
   customizable: boolean;
   tags: string[];
   publishedAt: string | null;
@@ -112,6 +115,9 @@ export async function getTemplate(slug: string): Promise<TemplateDetail> {
   return {
     ...mapCard(r),
     description: r.description ?? "",
+    seoTitle: r.seoTitle ?? null,
+    seoDescription: r.seoDescription ?? null,
+    seoKeywords: r.seoKeywords ?? null,
     customizable: true,
     tags: r.tags ?? [],
     publishedAt: r.publishedAt ?? null,

@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Template;
 use App\Models\TemplateSlugRedirect;
 use App\Models\TemplateVersion;
+use App\Models\Design;
+use App\Models\OrderItem;
 use App\Support\DesignSchema;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,6 +56,9 @@ class AdminTemplateController extends Controller
             'custom_unit' => ['required_if:size,CUSTOM', Rule::in(['mm', 'px'])],
             'custom_label' => ['sometimes', 'nullable', 'string', 'max:60'],
             'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'seo_title' => ['sometimes', 'nullable', 'string', 'max:70'],
+            'seo_description' => ['sometimes', 'nullable', 'string', 'max:170'],
+            'seo_keywords' => ['sometimes', 'nullable', 'string', 'max:500'],
             'pages' => ['sometimes', 'integer', 'min:1', 'max:32'],
         ], ['slug.regex' => 'Use lowercase letters, numbers and single hyphens.']);
 
@@ -85,6 +90,9 @@ class AdminTemplateController extends Controller
             'slug' => $slug,
             'title' => $data['title'],
             'description' => $data['description'] ?? 'A professionally designed, print-ready template.',
+            'seo_title' => $data['seo_title'] ?? null,
+            'seo_description' => $data['seo_description'] ?? null,
+            'seo_keywords' => $data['seo_keywords'] ?? null,
             'category_id' => $data['category_id'],
             'status' => 'DRAFT',
             'access' => 'FREE',
@@ -293,6 +301,9 @@ class AdminTemplateController extends Controller
             // Changing the URL keeps the old one as a permanent redirect.
             'slug' => ['sometimes', 'string', 'min:3', 'max:80', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('templates', 'slug')->ignore($template->id)],
             'description' => ['sometimes', 'string', 'max:2000'],
+            'seo_title' => ['sometimes', 'nullable', 'string', 'max:70'],
+            'seo_description' => ['sometimes', 'nullable', 'string', 'max:170'],
+            'seo_keywords' => ['sometimes', 'nullable', 'string', 'max:500'],
             'category_id' => ['sometimes', 'uuid', 'exists:categories,id'],
             'access' => ['sometimes', Rule::in(['FREE', 'PREMIUM'])],
             'price_cents' => ['sometimes', 'integer', 'min:0', 'max:100000000'],
@@ -352,12 +363,25 @@ class AdminTemplateController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    public function destroy(Template $template): JsonResponse
+    {
+        abort_if(Design::query()->where('template_id', $template->id)->exists() || OrderItem::query()->where('template_id', $template->id)->exists() || $template->entitlements()->exists() || $template->shares()->exists(), 409,
+            'This template has customer designs, purchases, or shares. Deactivate it instead to preserve those records.');
+
+        $template->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
     private function row(Template $t): array
     {
         return [
             ...$t->cardArray(),
             'status' => $t->status,
             'description' => $t->description,
+            'seoTitle' => $t->seo_title,
+            'seoDescription' => $t->seo_description,
+            'seoKeywords' => $t->seo_keywords,
             'tags' => $t->tags ?? [],
             'categoryId' => $t->category_id,
             'featuredRank' => $t->featured_rank,

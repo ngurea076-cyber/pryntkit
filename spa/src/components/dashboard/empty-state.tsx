@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: { href: string; label: string } }) {
   return (
-    <div className="grid justify-items-center gap-3 rounded-md bg-surface px-6 py-14 text-center">
+    <div className="grid justify-items-center gap-3 rounded-2xl border border-dashed border-[#dfe3ee] bg-white px-6 py-12 text-center">
       <p className="font-medium">{title}</p>
       <p className="max-w-sm text-sm text-muted-foreground">{body}</p>
       {action && (
@@ -17,10 +17,10 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
 
 export function PageHeading({ title, description, children }: { title: string; description?: string; children?: React.ReactNode }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
       <div>
-        <h1 className="text-[28px] font-medium">{title}</h1>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{title}</h1>
+        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
       {children}
     </div>

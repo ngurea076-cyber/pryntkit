@@ -7,6 +7,7 @@ import { errorText, Field, Modal } from "./shared";
 export interface EditableTemplate {
   id: string; slug: string; title: string; description?: string; status: string; access: string; priceCents: number;
   isFeatured: boolean; featuredRank?: number | null; isPrivate: boolean; tags?: string[]; categoryId?: string;
+  seoTitle?: string | null; seoDescription?: string | null; seoKeywords?: string | null;
   previewUrl: string | null; uploadedThumbnailUrl?: string | null;
 }
 interface Share { id: string; email: string; permission: "VIEW" | "USE"; expiresAt: string | null; revokedAt: string | null }
@@ -19,6 +20,9 @@ export function EditTemplateDialog({ tpl, cats, onClose, onDone }: { tpl: Editab
     title: tpl.title,
     slug: tpl.slug,
     description: tpl.description ?? "",
+    seoTitle: tpl.seoTitle ?? "",
+    seoDescription: tpl.seoDescription ?? "",
+    seoKeywords: tpl.seoKeywords ?? "",
     access: tpl.access,
     priceKes: Math.round(tpl.priceCents / 100),
     status: tpl.status,
@@ -40,6 +44,9 @@ export function EditTemplateDialog({ tpl, cats, onClose, onDone }: { tpl: Editab
         title: f.title.trim(),
         slug: f.slug.trim(),
         description: f.description.trim(),
+        seo_title: f.seoTitle.trim() || null,
+        seo_description: f.seoDescription.trim() || null,
+        seo_keywords: f.seoKeywords.trim() || null,
         access: f.access,
         price_cents: f.access === "FREE" ? 0 : Math.round(Number(f.priceKes) * 100),
         status: f.status,
@@ -70,6 +77,14 @@ export function EditTemplateDialog({ tpl, cats, onClose, onDone }: { tpl: Editab
           <Field label="Description">
             <textarea rows={4} maxLength={2000} value={f.description} onChange={(e) => set("description", e.target.value)} className="w-full rounded-xl border border-border px-3 py-2 text-sm" />
           </Field>
+          <details className="rounded-xl border border-border px-3 py-2">
+            <summary className="cursor-pointer text-sm font-medium">Search engine details</summary>
+            <div className="mt-3 grid gap-3">
+              <Field label="SEO title"><Input maxLength={70} value={f.seoTitle} onChange={(e) => set("seoTitle", e.target.value)} /></Field>
+              <Field label="SEO description"><textarea maxLength={170} rows={2} value={f.seoDescription} onChange={(e) => set("seoDescription", e.target.value)} className="w-full rounded-xl border border-border px-3 py-2 text-sm" /></Field>
+              <Field label="SEO keywords (comma separated)"><Input maxLength={500} value={f.seoKeywords} onChange={(e) => set("seoKeywords", e.target.value)} /></Field>
+            </div>
+          </details>
           <div className="grid grid-cols-3 gap-3">
             <Field label="Access">
               <select value={f.access} onChange={(e) => set("access", e.target.value)} className={select}><option value="FREE">Free</option><option value="PREMIUM">Premium</option></select>

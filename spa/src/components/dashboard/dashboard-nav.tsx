@@ -5,7 +5,6 @@ import {
   FolderHeart,
   FolderOpen,
   Heart,
-  Home,
   LayoutTemplate,
   MoreHorizontal,
   Plus,
@@ -23,10 +22,6 @@ type DashboardItem = { href: string; label: string; icon: LucideIcon };
 type DashboardGroup = { label: string; creatorOnly?: boolean; items: DashboardItem[] };
 
 export const dashboardNavGroups: DashboardGroup[] = [
-  {
-    label: "Workspace",
-    items: [{ href: "/dashboard", label: "Home", icon: Home }],
-  },
   {
     label: "Your work",
     items: [
@@ -62,18 +57,26 @@ export const dashboardNavGroups: DashboardGroup[] = [
 
 export function DashboardNav({ showEvents = true }: { showEvents?: boolean }) {
   const { pathname } = useLocation();
-  const visibleGroups = dashboardNavGroups.filter((group) => !group.creatorOnly || showEvents);
-  const links = visibleGroups.flatMap((group) => group.items);
+  // Keep the desktop rail focused; the full set of destinations lives on More.
+  const visibleGroups = dashboardNavGroups
+    .filter((group) => !group.creatorOnly || showEvents)
+    .map((group) => group.label === "Your work"
+      ? { ...group, items: group.items.filter((item) => item.href === "/dashboard/designs") }
+      : group.label === "Purchases"
+        ? { ...group, items: group.items.filter((item) => item.href === "/dashboard/purchases") }
+        : group.label === "Creator tools"
+          ? { ...group, items: group.items.filter((item) => item.href !== "/developers") }
+          : group);
 
   const isActive = (href: string) => href === "/dashboard"
     ? pathname === href
     : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <nav aria-label="Dashboard" className="hidden lg:grid lg:gap-6">
+    <nav aria-label="Dashboard" className="hidden lg:grid lg:gap-5">
         {visibleGroups.map((group) => (
           <section key={group.label} className="grid gap-1">
-            <h2 className="px-3 pb-1 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground/80 uppercase">
+            <h2 className="px-3 pb-1 text-[10px] font-semibold tracking-[0.1em] text-muted-foreground/70 uppercase">
               {group.label}
             </h2>
             {group.items.map(({ href, label, icon: Icon }) => {
@@ -84,7 +87,7 @@ export function DashboardNav({ showEvents = true }: { showEvents?: boolean }) {
                   to={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-10 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-colors",
+                    "flex h-9 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-colors duration-200",
                     active ? "bg-secondary text-primary" : "text-muted-foreground hover:bg-white hover:text-foreground",
                   )}
                 >

@@ -56,9 +56,28 @@ export function DesignEditorPage() {
   const { user, loading } = useAuth();
   const location = useLocation();
   const { data, error } = useApiData<EditorDesign>(user && id ? `/designs/${id}` : null);
+  const [resolvingTemplate, setResolvingTemplate] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!id || loading) return;
+    const isGuestLookup = !user;
+    const isMissingDesign = !!user && error instanceof ApiError && error.status === 404;
+    if (!isGuestLookup && !isMissingDesign) return;
+    let live = true;
+    setResolvingTemplate(true);
+    api.get<{ slug: string }>(`/templates/id/${encodeURIComponent(id)}/edit-target`)
+      .then(({ slug }) => {
+        if (live) window.location.replace(`/templates/${encodeURIComponent(slug)}/edit`);
+      })
+      .catch(() => {
+        if (live) setResolvingTemplate(false);
+      });
+    return () => { live = false; };
+  }, [loading, user, id, error]);
 
   if (loading) return <Loading />;
-  if (!user) return <Navigate to={`/sign-in?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!user) return resolvingTemplate !== false ? <Loading label="Opening template…" /> : <Navigate to={`/sign-in?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (error && resolvingTemplate) return <Loading label="Opening template…" />;
   if (error) return <Problem message={error instanceof ApiError && error.status === 404 ? "This design doesn't exist or isn't yours." : error.message} />;
   if (!data) return <Loading label="Loading editor…" />;
   // Remount when the server revision changes (after reloading a newer version).

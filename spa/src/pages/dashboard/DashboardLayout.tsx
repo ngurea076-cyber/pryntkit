@@ -18,12 +18,12 @@ export function DashboardLayout() {
   const initials = user.name.trim().slice(0, 1).toUpperCase() || "P";
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] bg-[#f7f8fc]">
-      <div className="mx-auto grid max-w-[1440px] gap-5 px-4 pb-28 pt-5 sm:px-6 sm:pb-32 sm:pt-7 lg:grid-cols-[224px_minmax(0,1fr)] lg:gap-9 lg:px-8 lg:py-9">
+    <div className="min-h-[calc(100vh-5rem)] bg-[#f8f9fc]">
+      <div className="mx-auto grid max-w-[1360px] gap-5 px-4 pb-28 pt-5 sm:px-6 sm:pb-32 sm:pt-7 lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:py-8">
         <aside className="hidden lg:block">
-          <div className="sticky top-28 grid content-start gap-7">
+          <div className="sticky top-28 grid content-start gap-6">
             <div className="flex min-w-0 items-center gap-3 px-2">
-              <div className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-white">
+              <div className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-white">
                 {initials}
               </div>
               <div className="min-w-0">

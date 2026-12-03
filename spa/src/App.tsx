@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./lib/auth";
 import { Layout } from "./components/Layout";
 import { Home } from "./pages/Home";
@@ -9,7 +9,6 @@ import { SignUp } from "./pages/SignUp";
 import { ForgotPassword } from "./pages/ForgotPassword";
 import { ResetPassword } from "./pages/ResetPassword";
 import { DashboardLayout } from "./pages/dashboard/DashboardLayout";
-import { DashboardOverview } from "./pages/dashboard/Overview";
 import { Favorites, RecentlyViewed, Collections, SharedWithMe } from "./pages/dashboard/SimplePages";
 import { Designs } from "./pages/dashboard/Designs";
 import { Purchases } from "./pages/dashboard/Purchases";
@@ -88,7 +87,7 @@ export default function App() {
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route path="/dashboard" element={<DashboardLayout />}>
-              <Route index element={<DashboardOverview />} />
+              <Route index element={<Navigate to="designs" replace />} />
               <Route path="designs" element={<Designs />} />
               <Route path="shared" element={<SharedWithMe />} />
               <Route path="favorites" element={<Favorites />} />

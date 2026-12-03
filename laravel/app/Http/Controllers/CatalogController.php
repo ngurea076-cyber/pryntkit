@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Design;
 use App\Models\Template;
 use App\Models\TemplateBundle;
 use App\Models\TemplateSlugRedirect;
@@ -148,6 +149,9 @@ class CatalogController extends Controller
         return response()->json([
             ...$this->card($template),
             'description' => $template->description,
+            'seoTitle' => $template->seo_title,
+            'seoDescription' => $template->seo_description,
+            'seoKeywords' => $template->seo_keywords,
             'pageCount' => $template->page_count,
             'orientation' => $template->orientation,
             'width' => (float) $template->width,
@@ -235,6 +239,19 @@ class CatalogController extends Controller
             'document' => $template->currentVersion->document,
             'fields' => $template->currentVersion->fields,
         ]);
+    }
+
+    /** Resolve a public template ID to its readable URL for old/shared edit links. */
+    public function editTarget(string $id): JsonResponse
+    {
+        $template = Template::query()->published()->where('is_private', false)->whereKey($id)->first(['id', 'slug']);
+        if (! $template) {
+            $design = Design::query()->with('template:id,slug,status,is_private')->find($id);
+            $template = $design?->template;
+            abort_if(! $template || $template->status !== 'PUBLISHED' || $template->is_private, 404, 'This design link is unavailable.');
+        }
+
+        return response()->json(['slug' => $template->slug]);
     }
 
     /** Uploaded square listing thumbnail (public, like the catalogue itself). */

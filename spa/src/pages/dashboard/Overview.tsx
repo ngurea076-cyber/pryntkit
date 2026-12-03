@@ -23,12 +23,12 @@ export function DashboardOverview() {
   }, []);
 
   return (
-    <div className="grid gap-9 sm:gap-11">
+    <div className="grid gap-7 sm:gap-9">
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-[0.14em] text-primary uppercase">Your workspace</p>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-[34px]">Hi, {firstName}</h1>
-          <p className="mt-1 text-sm text-muted-foreground sm:text-[15px]">What would you like to create today?</p>
+          <p className="mb-1 text-xs font-medium text-muted-foreground">Your workspace</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-[30px]">Hi, {firstName}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">What would you like to create today?</p>
         </div>
         <Button asChild className="rounded-full px-5">
           <Link to="/templates"><FilePlus2 className="size-4" aria-hidden />Create a design</Link>
@@ -42,16 +42,16 @@ export function DashboardOverview() {
       )}
 
       <section aria-label="Get started" className="grid gap-3 sm:grid-cols-2">
-        <Link to="/templates" className="group flex min-h-28 items-center gap-4 rounded-2xl border border-[#e8eaf2] bg-white p-5 shadow-[0_1px_2px_rgba(20,30,60,.03)] transition-shadow hover:shadow-card sm:p-6">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-secondary text-primary"><Sparkles className="size-5" aria-hidden /></span>
+        <Link to="/templates" className="group flex min-h-24 items-center gap-3.5 rounded-2xl border border-[#e8eaf2] bg-white p-4 transition-colors hover:border-primary/20 sm:p-5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary"><Sparkles className="size-[18px]" aria-hidden /></span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Start with a template</span>
             <span className="mt-1 block text-sm text-muted-foreground">Find a design for your next idea.</span>
           </span>
           <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" aria-hidden />
         </Link>
-        <Link to="/templates?access=free" className="group flex min-h-28 items-center gap-4 rounded-2xl border border-[#e8eaf2] bg-white p-5 shadow-[0_1px_2px_rgba(20,30,60,.03)] transition-shadow hover:shadow-card sm:p-6">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#f2efff] text-[#6846c7]"><LayoutGrid className="size-5" aria-hidden /></span>
+        <Link to="/templates?access=free" className="group flex min-h-24 items-center gap-3.5 rounded-2xl border border-[#e8eaf2] bg-white p-4 transition-colors hover:border-primary/20 sm:p-5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f2efff] text-[#6846c7]"><LayoutGrid className="size-[18px]" aria-hidden /></span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Explore free designs</span>
             <span className="mt-1 block text-sm text-muted-foreground">Browse and customize at no cost.</span>
@@ -63,7 +63,7 @@ export function DashboardOverview() {
       <section className="grid gap-4">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold">Recent designs</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Recent designs</h2>
             <p className="mt-1 text-sm text-muted-foreground">Pick up where you left off.</p>
           </div>
           <Link to="/dashboard/designs" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
@@ -110,7 +110,7 @@ export function DashboardOverview() {
         <section className="grid gap-4">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <h2 className="text-xl font-semibold">Recently viewed</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Recently viewed</h2>
               <p className="mt-1 text-sm text-muted-foreground">Templates you looked at recently.</p>
             </div>
             <Link to="/dashboard/recently-viewed" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">

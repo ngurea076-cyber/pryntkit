@@ -26,7 +26,10 @@ export function EventPage({ embed = false }: { embed?: boolean }) {
     api.get<EventData>(`/events/${slug}`).then((e) => {
       setEvent(e);
       setValues(defaultValues(e.fields));
-    }).catch(() => setEvent(false));
+    }).catch((reason) => {
+      setError(reason instanceof ApiError ? reason.message : "We couldn't load this event poster. Please check the link and try again.");
+      setEvent(false);
+    });
   }, [slug]);
 
   const doc = event ? event.document : null;
@@ -35,7 +38,7 @@ export function EventPage({ embed = false }: { embed?: boolean }) {
   const errors = useMemo(() => (event ? validateValues(event.fields, values).errors : {}), [event, values]);
 
   if (event === null) return <Spinner />;
-  if (event === false) return <Section className="py-20 text-center text-muted-foreground">This event link isn't available.</Section>;
+  if (event === false) return <Section className="py-20 text-center text-muted-foreground">{error ?? "This event link isn't available."}</Section>;
 
   async function submit() {
     if (Object.keys(errors).length) return setError(Object.values(errors)[0]!);

@@ -24,6 +24,23 @@ export function TemplateDetail() {
   }, [slug]);
 
   useEffect(() => {
+    if (!t) return;
+    const oldTitle = document.title;
+    const descriptionTag = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    const keywordsTag = document.querySelector<HTMLMetaElement>('meta[name="keywords"]');
+    const oldDescription = descriptionTag?.content;
+    const oldKeywords = keywordsTag?.content;
+    document.title = t.seoTitle || `${t.title} | PryntKit`;
+    if (descriptionTag) descriptionTag.content = t.seoDescription || t.description;
+    if (keywordsTag && t.seoKeywords) keywordsTag.content = t.seoKeywords;
+    return () => {
+      document.title = oldTitle;
+      if (descriptionTag && oldDescription !== undefined) descriptionTag.content = oldDescription;
+      if (keywordsTag && oldKeywords !== undefined) keywordsTag.content = oldKeywords;
+    };
+  }, [t]);
+
+  useEffect(() => {
     if (user) apiFetch<{ data: string[] }>("/me/favorites/ids").then((f) => setFavoriteIds(new Set(f.data))).catch(() => {});
   }, [user]);
 

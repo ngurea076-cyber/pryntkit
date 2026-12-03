@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Settings2, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PageHeading } from "@/components/dashboard/empty-state";
 import { dashboardNavGroups } from "@/components/dashboard/dashboard-nav";
@@ -11,7 +11,20 @@ export function DashboardMore() {
 
   return (
     <div className="grid gap-8">
-      <PageHeading title="More" description="All the pages in your PryntKit workspace." />
+      <PageHeading title="More" description="Your account and everything in your PryntKit workspace." />
+      <section className="flex flex-col gap-4 rounded-3xl border border-[#e8eaf2] bg-white p-5 sm:flex-row sm:items-center sm:p-6">
+        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-primary">
+          {user?.image ? <img src={user.image} alt="" className="size-full object-cover" /> : user?.name ? <span className="text-xl font-semibold">{user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span> : <UserRound className="size-7" aria-hidden />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-lg font-semibold">{user?.name ?? "Your profile"}</h2>
+          <p className="truncate text-sm text-muted-foreground">{user?.email ?? "Manage your PryntKit account"}</p>
+          <p className="mt-1 text-xs capitalize text-muted-foreground">{user?.accountType ?? "Personal"} account</p>
+        </div>
+        <Link to="/dashboard/settings" className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-border px-4 text-sm font-medium transition-colors hover:bg-secondary">
+          <Settings2 className="size-4" aria-hidden /> Edit profile and settings
+        </Link>
+      </section>
       <div className="grid gap-7">
         {groups.map((group) => (
           <section key={group.label} className="grid gap-3">

@@ -28,6 +28,10 @@ export function AdminTemplates() {
   async function act(id: string, action: "publish" | "archive") {
     try { await api.post(`/admin/templates/${id}/${action}`); reload(); } catch (e) { alert(errorText(e)); }
   }
+  async function remove(t: AdminTpl) {
+    if (!window.confirm(`Delete “${t.title}”? This cannot be undone.`)) return;
+    try { await api.del(`/admin/templates/${t.id}`); reload(); } catch (e) { alert(errorText(e)); }
+  }
   async function feature(t: AdminTpl) { await api.patch(`/admin/templates/${t.id}`, { is_featured: !t.isFeatured }); reload(); }
 
   if (loading) return <Spinner />;
@@ -48,7 +52,7 @@ export function AdminTemplates() {
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {data.data.map((t) => (
             <li key={t.id}>
-              <TemplateTile tpl={t} onFeature={() => feature(t)} onBuilder={() => navigate(`/builder/${t.id}`)} onEdit={() => setMeta(t)} onPublish={() => act(t.id, "publish")} onArchive={() => act(t.id, "archive")} />
+              <TemplateTile tpl={t} onFeature={() => feature(t)} onBuilder={() => navigate(`/builder/${t.id}`)} onEdit={() => setMeta(t)} onPublish={() => act(t.id, "publish")} onArchive={() => act(t.id, "archive")} onDelete={() => remove(t)} />
             </li>
           ))}
         </ul>
@@ -65,7 +69,7 @@ interface SizePreset { key: string; width: number; height: number; unit: "mm" | 
 /** New template: title, URL, size preset, category and pages; then straight into the builder. */
 function CreateModal({ cats, onClose, onDone }: { cats: Cat[]; onClose: () => void; onDone: (id: string) => void }) {
   const [sizes, setSizes] = useState<SizePreset[]>([]);
-  const [form, setForm] = useState({ title: "", slug: "", category_id: cats[0]?.id ?? "", size: "A4", customWidth: "210", customHeight: "297", customUnit: "mm" as "mm" | "px", customLabel: "", pages: 1 });
+  const [form, setForm] = useState({ title: "", slug: "", seoTitle: "", seoDescription: "", seoKeywords: "", category_id: cats[0]?.id ?? "", size: "A4", customWidth: "210", customHeight: "297", customUnit: "mm" as "mm" | "px", customLabel: "", pages: 1 });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { api.get<{ data: SizePreset[] }>("/admin/builder/sizes").then((r) => setSizes(r.data)).catch(() => {}); }, []);
@@ -76,8 +80,8 @@ function CreateModal({ cats, onClose, onDone }: { cats: Cat[]; onClose: () => vo
     setError(null);
     try {
       const payload = form.size === "CUSTOM"
-        ? { ...form, custom_width: Number(form.customWidth), custom_height: Number(form.customHeight), custom_unit: form.customUnit, custom_label: form.customLabel || undefined, slug: form.slug || undefined }
-        : { title: form.title, slug: form.slug || undefined, category_id: form.category_id, size: form.size, pages: form.pages };
+        ? { ...form, seo_title: form.seoTitle || undefined, seo_description: form.seoDescription || undefined, seo_keywords: form.seoKeywords || undefined, custom_width: Number(form.customWidth), custom_height: Number(form.customHeight), custom_unit: form.customUnit, custom_label: form.customLabel || undefined, slug: form.slug || undefined }
+        : { title: form.title, slug: form.slug || undefined, seo_title: form.seoTitle || undefined, seo_description: form.seoDescription || undefined, seo_keywords: form.seoKeywords || undefined, category_id: form.category_id, size: form.size, pages: form.pages };
       const res = await api.post<{ id: string }>("/admin/templates", payload);
       onDone(res.id);
     } catch (e) {
@@ -90,6 +94,14 @@ function CreateModal({ cats, onClose, onDone }: { cats: Cat[]; onClose: () => vo
     <Modal title="New template" onClose={onClose}>
       <div className="grid gap-3">
         <Field label="Title"><Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Gala Night Poster" /></Field>
+        <details className="rounded-xl border border-border px-3 py-2">
+          <summary className="cursor-pointer text-sm font-medium">Search engine details</summary>
+          <div className="mt-3 grid gap-3">
+            <Field label="SEO title (optional)"><Input maxLength={70} value={form.seoTitle} onChange={(e) => setForm({ ...form, seoTitle: e.target.value })} placeholder={form.title || "Template page title"} /></Field>
+            <Field label="SEO description (optional)"><textarea maxLength={170} rows={2} value={form.seoDescription} onChange={(e) => setForm({ ...form, seoDescription: e.target.value })} className="w-full rounded-xl border border-border px-3 py-2 text-sm" placeholder="Short description for search results" /></Field>
+            <Field label="SEO keywords (comma separated)"><Input maxLength={500} value={form.seoKeywords} onChange={(e) => setForm({ ...form, seoKeywords: e.target.value })} placeholder="poster, invitation, template" /></Field>
+          </div>
+        </details>
         <Field label="URL">
           <div className="flex items-center gap-1 text-sm text-muted-foreground">
             /templates/<Input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} placeholder={autoSlug || "gala-night-poster"} />
@@ -147,9 +159,9 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 /** One template in the admin grid: live design preview, status, price and actions. */
-function TemplateTile({ tpl: t, onFeature, onBuilder, onEdit, onPublish, onArchive }: {
+function TemplateTile({ tpl: t, onFeature, onBuilder, onEdit, onPublish, onArchive, onDelete }: {
   tpl: AdminTpl;
-  onFeature: () => void; onBuilder: () => void; onEdit: () => void; onPublish: () => void; onArchive: () => void;
+  onFeature: () => void; onBuilder: () => void; onEdit: () => void; onPublish: () => void; onArchive: () => void; onDelete: () => void;
 }) {
   // Published preview image when there is one; otherwise draw the draft with the design renderer.
   const hasImage = !!t.previewUrl && !t.previewUrl.endsWith("placeholder.svg");
@@ -219,7 +231,9 @@ function TemplateTile({ tpl: t, onFeature, onBuilder, onEdit, onPublish, onArchi
         <div className="mt-auto flex flex-wrap gap-1.5">
           <button type="button" onClick={onBuilder} className={`${action} bg-primary text-white hover:bg-primary-hover`}><Wand2 className="size-3.5" /> Builder</button>
           {canPublish && <button type="button" onClick={onPublish} className={`${action} bg-success-soft text-success hover:bg-success hover:text-white`}><Rocket className="size-3.5" /> {t.status === "PUBLISHED" ? "Publish changes" : "Publish"}</button>}
-          {t.status !== "ARCHIVED" && <button type="button" onClick={onArchive} className={`${action} ml-auto text-muted-foreground hover:bg-secondary hover:text-destructive`} title="Archive"><Archive className="size-3.5" /></button>}
+          {t.status !== "ARCHIVED" && <button type="button" onClick={onArchive} className={`${action} ml-auto text-muted-foreground hover:bg-secondary hover:text-destructive`} title="Deactivate template"><Archive className="size-3.5" /> Deactivate</button>}
+          <button type="button" onClick={onEdit} className={`${action} text-muted-foreground hover:bg-secondary hover:text-foreground`}>Edit</button>
+          <button type="button" onClick={onDelete} className={`${action} text-muted-foreground hover:bg-destructive/10 hover:text-destructive`}>Delete</button>
         </div>
       </div>
     </article>

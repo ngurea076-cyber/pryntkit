@@ -105,14 +105,15 @@ export function DashboardEvents() {
                 <Button size="sm" variant="secondary" onClick={() => setSharing(c)}>
                   <Share2 className="size-3.5" /> Share
                 </Button>
+                {c.status !== "ACTIVE" && (
+                  <Button size="sm" onClick={() => setStatus(c, "ACTIVE")}>
+                    Activate link
+                  </Button>
+                )}
                 <Button size="sm" variant="secondary" onClick={() => openParticipants(c)}>
                   <Users className="size-3.5" /> Participants
                 </Button>
-                {c.status !== "ACTIVE" ? (
-                  <Button size="sm" variant="secondary" onClick={() => setStatus(c, "ACTIVE")}>
-                    Activate
-                  </Button>
-                ) : (
+                {c.status === "ACTIVE" && (
                   <Button size="sm" variant="secondary" onClick={() => setStatus(c, "PAUSED")}>
                     Pause
                   </Button>
