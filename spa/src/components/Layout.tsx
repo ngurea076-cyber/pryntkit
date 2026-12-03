@@ -10,11 +10,14 @@ import { HeaderBar, type HeaderTool } from "./layout/header-bar";
 import { ScrollToHash } from "./layout/scroll-to-hash";
 import { SiteFooter } from "./layout/site-footer";
 import { AnnouncementBar } from "./marketing/banners";
+import { MobileDashboardNav } from "@/components/dashboard/dashboard-nav";
 
 export function Layout() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const inWorkspace = pathname.startsWith("/dashboard");
+  const showWorkspaceNav = !!user && (inWorkspace || pathname === "/templates" || pathname.startsWith("/templates/"));
+  const showEvents = !!user && (user.accountType === "creator" || user.isStaff);
   const [categories, setCategories] = useState<CategorySummary[]>([]);
   const [tools, setTools] = useState<HeaderTool[]>([]);
   const [bundles, setBundles] = useState<Bundle[]>([]);
@@ -39,10 +42,11 @@ export function Layout() {
         announcement={!inWorkspace && announcement ? <AnnouncementBar banner={announcement} /> : undefined}
       />
       <ScrollToHash />
-      <main>
+      <main className={showWorkspaceNav ? "pb-24 lg:pb-0" : undefined}>
         <Outlet />
       </main>
-      {!inWorkspace && <SiteFooter />}
+      {showWorkspaceNav && <MobileDashboardNav />}
+      {!showWorkspaceNav && !inWorkspace && <SiteFooter />}
     </>
   );
 }

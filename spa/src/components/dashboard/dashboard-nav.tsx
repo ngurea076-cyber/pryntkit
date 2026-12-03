@@ -16,14 +16,13 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@pryntkit/ui/lib/utils";
 
 type DashboardItem = { href: string; label: string; icon: LucideIcon };
 type DashboardGroup = { label: string; creatorOnly?: boolean; items: DashboardItem[] };
 
-const groups: DashboardGroup[] = [
+export const dashboardNavGroups: DashboardGroup[] = [
   {
     label: "Workspace",
     items: [{ href: "/dashboard", label: "Home", icon: Home }],
@@ -63,7 +62,7 @@ const groups: DashboardGroup[] = [
 
 export function DashboardNav({ showEvents = true }: { showEvents?: boolean }) {
   const { pathname } = useLocation();
-  const visibleGroups = groups.filter((group) => !group.creatorOnly || showEvents);
+  const visibleGroups = dashboardNavGroups.filter((group) => !group.creatorOnly || showEvents);
   const links = visibleGroups.flatMap((group) => group.items);
 
   const isActive = (href: string) => href === "/dashboard"
@@ -100,82 +99,57 @@ export function DashboardNav({ showEvents = true }: { showEvents?: boolean }) {
   );
 }
 
-export function MobileDashboardNav({ showEvents = true }: { showEvents?: boolean }) {
+export function MobileDashboardNav() {
   const { pathname } = useLocation();
-  const [moreOpen, setMoreOpen] = useState(false);
-  const visibleGroups = groups.filter((group) => !group.creatorOnly || showEvents);
-  const moreLinks = visibleGroups.flatMap((group) => group.items).filter((item) => item.href !== "/dashboard/designs");
-  const designsActive = pathname === "/dashboard/designs" || pathname.startsWith("/dashboard/designs/");
-  const moreActive = !designsActive && pathname.startsWith("/dashboard");
+  const activeTab = pathname === "/templates" || pathname.startsWith("/templates/")
+    ? "create"
+    : pathname === "/dashboard/designs" || pathname.startsWith("/dashboard/designs/")
+      ? "designs"
+      : "more";
+  const designsActive = activeTab === "designs";
+  const createActive = activeTab === "create";
+  const moreActive = activeTab === "more";
 
   return (
-    <>
-      {moreOpen && <button type="button" aria-label="Close navigation menu" onClick={() => setMoreOpen(false)} className="fixed inset-0 z-40 bg-black/10 lg:hidden" />}
       <div className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] lg:hidden">
-        <nav aria-label="Mobile dashboard" className="relative mx-auto grid max-w-md grid-cols-3 items-center gap-1 rounded-[1.35rem] border border-border/80 bg-white/95 p-2 shadow-[0_8px_32px_rgba(15,23,42,.14)] backdrop-blur-xl">
+        <nav aria-label="Mobile dashboard" className="relative mx-auto grid max-w-[19rem] grid-cols-3 items-center gap-0.5 rounded-full border border-border/80 bg-white/95 p-1.5 shadow-[0_8px_32px_rgba(15,23,42,.14)] backdrop-blur-xl">
           <Link
             to="/dashboard/designs"
             aria-current={designsActive ? "page" : undefined}
             aria-label="My designs"
             className={cn(
-              "flex h-12 items-center justify-center gap-2 rounded-full px-2 text-xs font-semibold transition-colors",
+              "flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1.5 text-[10px] font-semibold transition-all duration-200 ease-in-out",
               designsActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >
-            <FolderOpen className="size-[19px]" strokeWidth={1.9} aria-hidden />
-            <span>My designs</span>
+            <FolderOpen className="size-4" strokeWidth={1.9} aria-hidden />
+            <span aria-hidden="true" className={cn("inline-block overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-200 ease-in-out", designsActive ? "max-w-20 opacity-100" : "max-w-0 opacity-0")}>My designs</span>
           </Link>
           <Link
             to="/templates"
             aria-label="Create a design"
-            className="flex h-12 items-center justify-center gap-2 rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
-          >
-            <Plus className="size-5" strokeWidth={2.1} aria-hidden />
-            <span>Create</span>
-          </Link>
-          <button
-            type="button"
-            aria-label="More dashboard pages"
-            aria-expanded={moreOpen}
-            aria-controls="dashboard-more-menu"
-            onClick={() => setMoreOpen((open) => !open)}
+            aria-current={createActive ? "page" : undefined}
             className={cn(
-              "flex h-12 items-center justify-center gap-2 rounded-full px-2 text-xs font-semibold transition-colors",
-              moreActive || moreOpen ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+              "flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1.5 text-[10px] font-semibold transition-all duration-200 ease-in-out",
+              createActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >
-            <MoreHorizontal className="size-[21px]" strokeWidth={2} aria-hidden />
-            <span>More</span>
-          </button>
-          {moreOpen && (
-            <div id="dashboard-more-menu" className="absolute right-0 bottom-[calc(100%+0.75rem)] max-h-[min(65vh,28rem)] w-[min(24rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-border bg-white p-2 shadow-[0_12px_40px_rgba(15,23,42,.18)]">
-              <p className="px-3 pb-2 pt-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">More in your workspace</p>
-              <div className="grid gap-1">
-                {moreLinks.map(({ href, label, icon: Icon }) => {
-                  const active = href === "/dashboard"
-                    ? pathname === href
-                    : pathname === href || pathname.startsWith(`${href}/`);
-                  return (
-                    <Link
-                      key={href}
-                      to={href}
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => setMoreOpen(false)}
-                      className={cn(
-                        "flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium",
-                        active ? "bg-secondary text-primary" : "text-foreground hover:bg-secondary/70",
-                      )}
-                    >
-                      <Icon className="size-[18px]" strokeWidth={1.8} aria-hidden />
-                      {label}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+            <Plus className="size-4" strokeWidth={2.1} aria-hidden />
+            <span aria-hidden="true" className={cn("inline-block overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-200 ease-in-out", createActive ? "max-w-20 opacity-100" : "max-w-0 opacity-0")}>Create</span>
+          </Link>
+          <Link
+            to="/dashboard/more"
+            aria-label="More dashboard pages"
+            aria-current={moreActive ? "page" : undefined}
+            className={cn(
+              "flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1.5 text-[10px] font-semibold transition-all duration-200 ease-in-out",
+              moreActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+            )}
+          >
+            <MoreHorizontal className="size-[18px]" strokeWidth={2} aria-hidden />
+            <span aria-hidden="true" className={cn("inline-block overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-200 ease-in-out", moreActive ? "max-w-20 opacity-100" : "max-w-0 opacity-0")}>More</span>
+          </Link>
         </nav>
       </div>
-    </>
   );
 }

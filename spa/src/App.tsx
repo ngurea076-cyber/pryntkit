@@ -16,6 +16,7 @@ import { Purchases } from "./pages/dashboard/Purchases";
 import { CollectionDetail } from "./pages/dashboard/CollectionDetail";
 import { Payments } from "./pages/dashboard/Payments";
 import { Settings } from "./pages/dashboard/Settings";
+import { DashboardMore } from "./pages/dashboard/More";
 import { Integrations } from "./pages/dashboard/CreatorPages";
 import { PosterTemplates } from "./pages/dashboard/PosterTemplates";
 import { Blog, BlogPost } from "./pages/Blog";
@@ -100,6 +101,7 @@ export default function App() {
               <Route path="poster-templates" element={<PosterTemplates />} />
               <Route path="integrations" element={<Integrations />} />
               <Route path="settings" element={<Settings />} />
+              <Route path="more" element={<DashboardMore />} />
             </Route>
             <Route path="/events/:slug" element={<EventPage />} />
             <Route path="/checkout/callback" element={<CheckoutCallback />} />

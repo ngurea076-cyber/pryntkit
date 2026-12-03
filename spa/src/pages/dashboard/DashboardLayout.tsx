@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { DashboardNav, MobileDashboardNav } from "@/components/dashboard/dashboard-nav";
+import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { useAuth } from "@/lib/auth";
 
 export function DashboardLayout() {
@@ -38,7 +38,6 @@ export function DashboardLayout() {
           <Outlet />
         </div>
       </div>
-      <MobileDashboardNav showEvents={showEvents} />
     </div>
   );
 }
