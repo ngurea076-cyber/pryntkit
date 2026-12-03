@@ -1,5 +1,8 @@
-// API base: same-origin in production (Laravel serves the SPA), the dev server in development.
-export const API_BASE = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:8000" : "");
+// API base: always same-origin in production (Laravel serves the SPA). A local
+// .env.local VITE_API_URL must never leak into the deployable production bundle.
+export const API_BASE = import.meta.env.DEV
+  ? (import.meta.env.VITE_API_URL ?? "http://localhost:8000")
+  : "";
 
 export class ApiError extends Error {
   status: number;
