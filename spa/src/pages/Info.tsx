@@ -478,6 +478,19 @@ export function Contact() {
   const [params] = useSearchParams();
   const topic = params.get("topic") ?? undefined;
   const initialTopic = CONTACT_TOPICS.find((t) => t === topic) ?? "general";
+  const paymentReference = params.get("reference")?.slice(0, 120);
+  const paymentAmount = params.get("amount")?.slice(0, 20);
+  const paymentCurrency = params.get("currency")?.slice(0, 3);
+  const paymentStatus = params.get("status")?.slice(0, 30);
+  const initialMessage = paymentReference
+    ? [
+        "Please reconcile my Paystack payment. I completed the payment but my PryntKit access has not appeared yet.",
+        `Paystack reference: ${paymentReference}`,
+        paymentAmount && paymentCurrency ? `Amount: ${paymentCurrency} ${(Number(paymentAmount) / 100).toFixed(2)}` : null,
+        `Payment status shown: ${paymentStatus || "pending"}`,
+        "I can provide my Paystack receipt or payment prompt confirmation if needed.",
+      ].filter(Boolean).join("\n")
+    : undefined;
 
   return (
     <InfoPage eyebrow="Contact" title="Get in touch" intro="Questions about templates or an order? We usually reply within one working day.">
@@ -519,6 +532,7 @@ export function Contact() {
       )}
       <ContactForm
         initialTopic={initialTopic}
+        initialMessage={initialMessage}
         defaults={user ? { name: user.name, email: user.email } : undefined}
       />
     </InfoPage>

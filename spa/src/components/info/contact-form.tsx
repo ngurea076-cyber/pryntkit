@@ -33,9 +33,11 @@ type Values = z.infer<typeof schema>;
 
 export function ContactForm({
   initialTopic,
+  initialMessage,
   defaults,
 }: {
   initialTopic: string;
+  initialMessage?: string;
   defaults?: { name: string; email: string };
 }) {
   const [sent, setSent] = useState(false);
@@ -46,7 +48,7 @@ export function ContactForm({
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: defaults?.name ?? "", email: defaults?.email ?? "", phone: "", topic: initialTopic, message: "", website: "" },
+    defaultValues: { name: defaults?.name ?? "", email: defaults?.email ?? "", phone: "", topic: initialTopic, message: initialMessage ?? "", website: "" },
   });
 
   async function onSubmit(values: Values) {

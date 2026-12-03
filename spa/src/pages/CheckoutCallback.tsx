@@ -4,6 +4,7 @@ import { CheckCircle2, CircleAlert, LoaderCircle } from "lucide-react";
 import { Button } from "@pryntkit/ui/components/button";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { paymentReconciliationPath } from "@/lib/payments";
 
 type PaymentResult = { status: string; orderStatus: string };
 
@@ -64,6 +65,8 @@ export function CheckoutCallback() {
             <Button onClick={retry}>Try again</Button>
             <Button asChild variant="outline"><Link to="/dashboard/payments">Payment history</Link></Button>
           </div>
+          <p className="max-w-md text-sm text-muted-foreground">If Paystack confirmed or charged your payment, send us the reference and we can reconcile it.</p>
+          <Button asChild variant="outline"><Link to={paymentReconciliationPath({ reference, status: "verification error" })}>Send payment for reconciliation</Link></Button>
         </>
       ) : !result ? (
         <><LoaderCircle className="size-8 animate-spin text-primary" aria-hidden /><p className="text-sm text-muted-foreground">Verifying your payment securely…</p></>
@@ -90,6 +93,7 @@ export function CheckoutCallback() {
             <Button onClick={retry}>{attempt >= 12 ? "Check again" : "Check now"}</Button>
             <Button asChild variant="outline"><Link to="/dashboard/payments">Payment history</Link></Button>
           </div>
+          <Button asChild variant="outline"><Link to={paymentReconciliationPath({ reference, status: result.status })}>Send payment for reconciliation</Link></Button>
         </>
       )}
     </main>

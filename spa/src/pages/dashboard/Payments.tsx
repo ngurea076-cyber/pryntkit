@@ -5,6 +5,8 @@ import { EmptyState, PageHeading } from "@/components/dashboard/empty-state";
 import { Button } from "@pryntkit/ui/components/button";
 import { apiFetch } from "@/lib/api";
 import { getOrders, type OrderRow } from "@/lib/dashboard";
+import { paymentReconciliationPath } from "@/lib/payments";
+import { Link } from "react-router-dom";
 
 const dateFormat = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" });
 const money = (cents: number, currency: string) =>
@@ -78,7 +80,10 @@ export function Payments() {
                       <Badge variant={status.variant}>{status.label}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      {o.status === "PENDING" && o.paymentReference && <Button size="sm" variant="outline" disabled={checking === o.id} onClick={() => void checkPayment(o)}>{checking === o.id ? "Checking…" : "Check payment"}</Button>}
+                      {o.paymentReference && o.status !== "PAID" && <div className="flex flex-wrap justify-end gap-2">
+                        <Button size="sm" variant="outline" disabled={checking === o.id} onClick={() => void checkPayment(o)}>{checking === o.id ? "Checking…" : "Check payment"}</Button>
+                        <Button size="sm" variant="ghost" asChild><Link to={paymentReconciliationPath({ reference: o.paymentReference, amountCents: o.totalCents, currency: o.currency, status: o.paymentStatus ?? o.status })}>Report payment</Link></Button>
+                      </div>}
                     </TableCell>
                   </TableRow>
                 );
