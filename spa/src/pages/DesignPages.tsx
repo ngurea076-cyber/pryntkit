@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from "react";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { OrganizerBuilder } from "@/components/builder/organizer-builder";
 import { type BuilderData, TemplateBuilder } from "@/components/builder/template-builder";
@@ -18,6 +18,39 @@ function Loading({ label = "Loading…" }: { label?: string }) {
 
 function Problem({ message }: { message: string }) {
   return <p className="mx-auto max-w-md px-4 py-24 text-center text-muted-foreground">{message}</p>;
+}
+
+class EditorErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("Design editor failed to render", error, info.componentStack);
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <div className="mx-auto grid min-h-[55vh] max-w-lg content-center justify-items-center gap-3 px-4 text-center">
+          <h1 className="text-xl font-semibold">This design couldn’t be opened</h1>
+          <p className="text-sm text-muted-foreground">The design data may be incomplete. Return to the template and try opening it again.</p>
+          <Link to="/dashboard/designs" className="text-sm font-medium text-primary hover:underline">Back to My designs</Link>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function isCompleteEditorDesign(design: EditorDesign): boolean {
+  return !!design && typeof design.id === "string" && typeof design.title === "string"
+    && !!design.template && typeof design.template.title === "string"
+    && !!design.document && !!design.document.physical && Array.isArray(design.document.pages)
+    && Array.isArray(design.fields) && !!design.values && typeof design.values === "object"
+    && !!design.access && typeof design.access.canEdit === "boolean";
 }
 
 /** Loads JSON from the API, sending signed-out visitors to sign in (and back here afterwards). */
@@ -80,8 +113,9 @@ export function DesignEditorPage() {
   if (error && resolvingTemplate) return <Loading label="Opening template…" />;
   if (error) return <Problem message={error instanceof ApiError && error.status === 404 ? "This design doesn't exist or isn't yours." : error.message} />;
   if (!data) return <Loading label="Loading editor…" />;
+  if (!isCompleteEditorDesign(data)) return <Problem message="This design is missing required template data. Return to the template and create a new design." />;
   // Remount when the server revision changes (after reloading a newer version).
-  return <Editor key={`${data.id}:${data.revision}`} design={data} />;
+  return <EditorErrorBoundary key={`${data.id}:${data.revision}`}><Editor design={data} /></EditorErrorBoundary>;
 }
 
 /**

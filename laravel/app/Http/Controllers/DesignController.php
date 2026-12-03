@@ -46,7 +46,7 @@ class DesignController extends Controller
         ]);
 
         $template = Template::query()->with('currentVersion')->find($data['template_id']);
-        abort_if(! $template || ! $template->current_version_id, 404, 'Template not available');
+        abort_if(! $template || ! $template->current_version_id || ! $template->currentVersion?->document, 404, 'Template version is unavailable. Please contact support.');
 
         // Visibility (published, owned, staff or shared) + access (free/premium/private).
         if (! $this->access->canOpenForEditing($request->user(), $template)) {
@@ -168,6 +168,7 @@ class DesignController extends Controller
     {
         $version = $design->templateVersion()->first();
         $t = $design->template;
+        abort_if(! $version?->document || ! $t, 422, 'This design is missing its published template version.');
 
         return [
             ...$this->summary($design),
