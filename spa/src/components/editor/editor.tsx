@@ -197,7 +197,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
 
   async function download(query: string) {
     if (!(await flush())) return;
-    if (guest) {
+    if (guest && !guest.downloadWithoutAccount) {
       setSignInOpen(true);
       return;
     }
