@@ -18,7 +18,9 @@ export function SignIn() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
   const next = safeRedirectPath(params.get("next") ?? undefined);
-  const [google, setGoogle] = useState(false);
+  // Keep the option visible if the config probe is blocked by hosting CORS;
+  // the OAuth endpoint itself is the source of truth when the user clicks it.
+  const [google, setGoogle] = useState(true);
   const oauthError = OAUTH_ERRORS[params.get("error") ?? ""] ?? null;
 
   useEffect(() => {

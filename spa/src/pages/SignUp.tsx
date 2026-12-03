@@ -12,7 +12,8 @@ export function SignUp() {
   const { user, loading } = useAuth();
   const raw = params.get("next") ?? undefined;
   const next = raw ? safeRedirectPath(raw) : undefined;
-  const [google, setGoogle] = useState(false);
+  // Keep Google sign-up visible if the config probe is blocked by hosting CORS.
+  const [google, setGoogle] = useState(true);
 
   useEffect(() => {
     api.get<{ google: boolean }>("/auth/config").then((c) => setGoogle(c.google)).catch(() => {});

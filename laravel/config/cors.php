@@ -19,7 +19,9 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => [env('FRONTEND_URL', 'http://localhost:5173')],
+    // In production the SPA is served by Laravel at APP_URL. Do not default
+    // production CORS to the local Vite development server.
+    'allowed_origins' => [env('FRONTEND_URL', env('APP_URL', 'http://localhost:5173'))],
 
     'allowed_origins_patterns' => [],
 
