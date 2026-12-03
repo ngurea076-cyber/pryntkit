@@ -32,12 +32,15 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 | API routes (prefix /api)
 |--------------------------------------------------------------------------
-| SPA cookie auth via Sanctum. Public endpoints are open; everything under
-| auth:sanctum requires a signed-in session.
+| First-party SPA authentication uses Laravel's web session middleware on the
+| auth, organizer, account, and admin route groups. Public endpoints stay open.
 */
 
 // ── Auth ──────────────────────────────────────────────────────────
-Route::prefix('auth')->group(function () {
+// The first-party SPA shares this host. Run its auth endpoints through the
+// normal web cookie/session/CSRF stack instead of conditionally adding it via
+// Sanctum's stateful API middleware.
+Route::prefix('auth')->middleware('web')->group(function () {
     Route::post('register', [AuthController::class, 'register'])->middleware('throttle:10,1');
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::post('logout', [AuthController::class, 'logout']);
@@ -104,7 +107,7 @@ Route::post('payments/paystack/webhook', [PaymentController::class, 'webhook']);
 Route::post('campaigns/validate', [PaymentController::class, 'validateQuote']);
 
 // ── Organizer (creator accounts + staff) ──────────────────────────
-Route::prefix('organizer')->middleware(['auth:sanctum', 'creator'])->group(function () {
+Route::prefix('organizer')->middleware(['web', 'auth:web', 'creator'])->group(function () {
     Route::get('usable-templates', [OrganizerController::class, 'usableTemplates']);
     Route::get('campaigns', [OrganizerController::class, 'index']);
     Route::post('campaigns', [OrganizerController::class, 'store']);
@@ -126,7 +129,7 @@ Route::prefix('organizer')->middleware(['auth:sanctum', 'creator'])->group(funct
 });
 
 // ── Signed-in account ─────────────────────────────────────────────
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['web', 'auth:web'])->group(function () {
     // Favorites & recently viewed.
     Route::get('me/favorites/ids', [EngagementController::class, 'favoriteIds']);
     Route::get('me/favorites', [EngagementController::class, 'favorites']);
@@ -201,9 +204,7 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 // ── Admin (staff only; each route checks a specific permission) ────
-// Admin is served by the first-party SPA on this same host. Use Laravel's web
-// guard explicitly after starting the session; this avoids relying on Sanctum's
-// Origin/Referer stateful classification on shared hosting.
+// Admin uses the same first-party web session as the dashboard and API auth.
 Route::prefix('admin')->middleware(['web', 'auth:web'])->group(function () {
     // Site settings (the controller checks each key's own read/write permission).
     Route::get('settings/{key}', [ContentController::class, 'adminSetting']);

@@ -23,10 +23,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 : '/sign-in',
         );
 
-        // SPA cookie authentication: frontend requests from SANCTUM_STATEFUL_DOMAINS
-        // are treated as stateful (session cookie) rather than token-based.
-        $middleware->statefulApi();
-
         $middleware->alias([
             'permission' => \App\Http\Middleware\EnsurePermission::class,
             'creator' => \App\Http\Middleware\EnsureCreator::class,
