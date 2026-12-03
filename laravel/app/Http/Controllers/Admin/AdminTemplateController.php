@@ -48,7 +48,11 @@ class AdminTemplateController extends Controller
             'title' => ['required', 'string', 'min:3', 'max:120'],
             'slug' => ['sometimes', 'nullable', 'string', 'min:3', 'max:80', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
             'category_id' => ['required', 'uuid', 'exists:categories,id'],
-            'size' => ['required', Rule::in(array_keys(DesignSchema::SIZE_PRESETS))],
+            'size' => ['required', Rule::in([...array_keys(DesignSchema::SIZE_PRESETS), 'CUSTOM'])],
+            'custom_width' => ['required_if:size,CUSTOM', 'numeric', 'min:1', 'max:10000'],
+            'custom_height' => ['required_if:size,CUSTOM', 'numeric', 'min:1', 'max:10000'],
+            'custom_unit' => ['required_if:size,CUSTOM', Rule::in(['mm', 'px'])],
+            'custom_label' => ['sometimes', 'nullable', 'string', 'max:60'],
             'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'pages' => ['sometimes', 'integer', 'min:1', 'max:32'],
         ], ['slug.regex' => 'Use lowercase letters, numbers and single hyphens.']);
@@ -58,7 +62,24 @@ class AdminTemplateController extends Controller
             throw ValidationException::withMessages(['slug' => ['A template with that URL already exists. Choose a different one.']]);
         }
 
-        $size = DesignSchema::SIZE_PRESETS[$data['size']];
+        if ($data['size'] === 'CUSTOM') {
+            $size = [
+                'width' => (float) $data['custom_width'],
+                'height' => (float) $data['custom_height'],
+                'unit' => $data['custom_unit'],
+                'label' => trim((string) ($data['custom_label'] ?? '')) ?: sprintf(
+                    'Custom %s × %s %s',
+                    $data['custom_width'],
+                    $data['custom_height'],
+                    $data['custom_unit'],
+                ),
+            ];
+            if ($size['unit'] === 'mm' && ($size['width'] > 2000 || $size['height'] > 2000)) {
+                throw ValidationException::withMessages(['custom_width' => ['Custom millimetre dimensions cannot exceed 2000 mm.']]);
+            }
+        } else {
+            $size = DesignSchema::SIZE_PRESETS[$data['size']];
+        }
         $pages = $data['pages'] ?? 1;
         $template = Template::create([
             'slug' => $slug,

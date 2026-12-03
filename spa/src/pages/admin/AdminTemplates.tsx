@@ -65,7 +65,7 @@ interface SizePreset { key: string; width: number; height: number; unit: "mm" | 
 /** New template: title, URL, size preset, category and pages; then straight into the builder. */
 function CreateModal({ cats, onClose, onDone }: { cats: Cat[]; onClose: () => void; onDone: (id: string) => void }) {
   const [sizes, setSizes] = useState<SizePreset[]>([]);
-  const [form, setForm] = useState({ title: "", slug: "", category_id: cats[0]?.id ?? "", size: "A4", pages: 1 });
+  const [form, setForm] = useState({ title: "", slug: "", category_id: cats[0]?.id ?? "", size: "A4", customWidth: "210", customHeight: "297", customUnit: "mm" as "mm" | "px", customLabel: "", pages: 1 });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { api.get<{ data: SizePreset[] }>("/admin/builder/sizes").then((r) => setSizes(r.data)).catch(() => {}); }, []);
@@ -75,7 +75,10 @@ function CreateModal({ cats, onClose, onDone }: { cats: Cat[]; onClose: () => vo
     setBusy(true);
     setError(null);
     try {
-      const res = await api.post<{ id: string }>("/admin/templates", { ...form, slug: form.slug || undefined });
+      const payload = form.size === "CUSTOM"
+        ? { ...form, custom_width: Number(form.customWidth), custom_height: Number(form.customHeight), custom_unit: form.customUnit, custom_label: form.customLabel || undefined, slug: form.slug || undefined }
+        : { title: form.title, slug: form.slug || undefined, category_id: form.category_id, size: form.size, pages: form.pages };
+      const res = await api.post<{ id: string }>("/admin/templates", payload);
       onDone(res.id);
     } catch (e) {
       setError(errorText(e));
@@ -98,6 +101,7 @@ function CreateModal({ cats, onClose, onDone }: { cats: Cat[]; onClose: () => vo
               {sizes.map((s) => (
                 <option key={s.key} value={s.key}>{s.key === "A4_LANDSCAPE" ? "A4 landscape" : s.label} — {s.width} × {s.height} {s.unit}</option>
               ))}
+              <option value="CUSTOM">Custom size</option>
             </select>
           </Field>
           <Field label="Category">
@@ -106,6 +110,25 @@ function CreateModal({ cats, onClose, onDone }: { cats: Cat[]; onClose: () => vo
             </select>
           </Field>
         </div>
+        {form.size === "CUSTOM" && (
+          <div className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-2">
+            <Field label="Width">
+              <Input type="number" min={1} max={form.customUnit === "mm" ? 2000 : 10000} step="any" value={form.customWidth} onChange={(e) => setForm({ ...form, customWidth: e.target.value })} />
+            </Field>
+            <Field label="Height">
+              <Input type="number" min={1} max={form.customUnit === "mm" ? 2000 : 10000} step="any" value={form.customHeight} onChange={(e) => setForm({ ...form, customHeight: e.target.value })} />
+            </Field>
+            <Field label="Unit">
+              <select value={form.customUnit} onChange={(e) => setForm({ ...form, customUnit: e.target.value as "mm" | "px" })} className={select}>
+                <option value="mm">Millimetres (mm)</option>
+                <option value="px">Pixels (px)</option>
+              </select>
+            </Field>
+            <Field label="Size name (optional)">
+              <Input value={form.customLabel} maxLength={60} onChange={(e) => setForm({ ...form, customLabel: e.target.value })} placeholder="e.g. Square label" />
+            </Field>
+          </div>
+        )}
         <Field label="Pages">
           <Input type="number" min={1} max={32} value={form.pages} onChange={(e) => setForm({ ...form, pages: Math.max(1, Math.min(32, Number(e.target.value) || 1)) })} />
         </Field>
