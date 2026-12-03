@@ -31,14 +31,12 @@ export function TemplatePurchasePanel({ template: t, signedIn }: { template: Tem
 
   // Free: anyone can edit; the template may allow downloads without sign-in.
   if (t.access === "free") {
-    return signedIn ? (
-      <CustomizeButton templateId={t.id} slug={t.slug} />
-    ) : (
+    return (
       <div className="grid gap-2">
         <Button asChild size="lg" className="w-full">
           <Link to={`/templates/${t.slug}/edit`}>Customize this template</Link>
         </Button>
-        <p className="text-center text-xs text-muted-foreground">No account needed to edit. {t.allowGuestDownload ? "Download without signing in." : "Sign in to download."}</p>
+        <p className="text-center text-xs text-muted-foreground">Free templates can be edited without an account. {t.allowGuestDownload ? "Download without signing in." : "Sign in to download; your edits will be saved."}</p>
       </div>
     );
   }
