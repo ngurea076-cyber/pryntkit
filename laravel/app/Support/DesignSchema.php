@@ -245,6 +245,9 @@ final class DesignSchema
                 if (isset($el['align']) && ! in_array($el['align'], ['left', 'center', 'right'], true)) {
                     $this->add("$path.align", 'Invalid alignment');
                 }
+                if (isset($el['verticalAlign']) && ! in_array($el['verticalAlign'], ['top', 'middle', 'bottom'], true)) {
+                    $this->add("$path.verticalAlign", 'Invalid vertical alignment');
+                }
                 $this->hex($el, 'color', $path);
                 if (isset($el['boxes']) && is_array($el['boxes'])) {
                     $this->hex($el['boxes'], 'fill', "$path.boxes", nullable: true, optional: true);

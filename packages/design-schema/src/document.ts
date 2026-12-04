@@ -79,6 +79,7 @@ export const textElement = z.object({
   italic: z.boolean().default(false),
   color: hexColor,
   align: z.enum(["left", "center", "right"]).default("left"),
+  verticalAlign: z.enum(["top", "middle", "bottom"]).optional(),
   lineHeight: z.number().min(0.6).max(4).default(1.2),
   letterSpacing: finite.default(0),
   uppercase: z.boolean().default(false),

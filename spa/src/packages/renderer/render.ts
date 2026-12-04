@@ -100,12 +100,14 @@ function renderBoxedText(el: TextElement, fontResolver?: FontResolver): string {
     .join(" ");
   const rx = box.radius ? ` rx="${num(Math.min(box.radius, cellW / 2))}"` : "";
   const half = box.stroke ? box.strokeWidth / 2 : 0;
+  const blockHeight = lines.length * cellH + Math.max(0, lines.length - 1) * gap;
+  const verticalOffset = el.verticalAlign === "middle" ? (el.height - blockHeight) / 2 : el.verticalAlign === "bottom" ? el.height - blockHeight : 0;
   const boxes: string[] = [];
   const glyphs: string[] = [];
   lines.forEach((chars, li) => {
     const w = lineWidth(chars.length, cellW, gap);
     const startX = el.align === "center" ? el.x + (el.width - w) / 2 : el.align === "right" ? el.x + el.width - w : el.x;
-    const top = el.y + li * (cellH + gap);
+    const top = el.y + verticalOffset + li * (cellH + gap);
     chars.forEach((ch, ci) => {
       if (!ch.trim()) return;
       const left = startX + ci * (cellW + gap);
@@ -234,8 +236,10 @@ function renderText(el: TextElement, fontResolver?: FontResolver): string {
   const lines = (el.uppercase ? el.text.toUpperCase() : el.text).split("\n");
   const anchor = el.align === "center" ? "middle" : el.align === "right" ? "end" : "start";
   const x = el.align === "center" ? el.x + el.width / 2 : el.align === "right" ? el.x + el.width : el.x;
-  const firstBaseline = el.y + el.fontSize * ASCENT_RATIO;
   const lineGap = el.fontSize * el.lineHeight;
+  const blockHeight = el.fontSize + Math.max(0, lines.length - 1) * lineGap;
+  const verticalOffset = el.verticalAlign === "middle" ? (el.height - blockHeight) / 2 : el.verticalAlign === "bottom" ? el.height - blockHeight : 0;
+  const firstBaseline = el.y + verticalOffset + el.fontSize * ASCENT_RATIO;
   const attrs = [
     `x="${num(x)}"`,
     `y="${num(firstBaseline)}"`,

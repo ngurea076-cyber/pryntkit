@@ -4,7 +4,7 @@ import { Input, Textarea } from "@pryntkit/ui/components/input";
 import { AiWrite } from "@/components/ai/ai-write";
 import { Checkbox, Label } from "@pryntkit/ui/components/primitives";
 import { Button } from "@pryntkit/ui/components/button";
-import { Frame, ImagePlus } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, Bold, Frame, ImagePlus, Italic } from "lucide-react";
 import { useId, useState } from "react";
 import { AlignPanel } from "./align-panel";
 import { AssetPicker } from "./asset-picker";
@@ -226,22 +226,40 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
               </select>
             </div>
             <Num label="Size" value={el.fontSize} min={4} max={600} onChange={(v) => up({ fontSize: v })} />
-            <div className="grid gap-1">
-              <Label htmlFor="p-align" className="text-xs text-muted-foreground">Align</Label>
-              <select id="p-align" className={sel} value={el.align} onChange={(e) => up({ align: e.target.value as typeof el.align })}>
-                <option value="left">Left</option>
-                <option value="center">Centre</option>
-                <option value="right">Right</option>
-              </select>
+            <div className="col-span-2 grid gap-1">
+              <Label className="text-xs text-muted-foreground">Text alignment</Label>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex rounded-md bg-secondary p-0.5" role="group" aria-label="Horizontal text alignment">
+                  {([
+                    ["left", "Align left", AlignLeft],
+                    ["center", "Align centre", AlignCenter],
+                    ["right", "Align right", AlignRight],
+                  ] as const).map(([value, label, Icon]) => (
+                    <button key={value} type="button" title={label} aria-label={label} aria-pressed={el.align === value} onClick={() => up({ align: value })} className={`inline-flex size-9 items-center justify-center rounded transition-colors ${el.align === value ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                      <Icon className="size-4" />
+                    </button>
+                  ))}
+                </div>
+                <select aria-label="Vertical text alignment" className="h-9 min-w-28 rounded-md bg-secondary px-2 text-sm" value={el.verticalAlign ?? "top"} onChange={(e) => up({ verticalAlign: e.target.value as NonNullable<typeof el.verticalAlign> })}>
+                  <option value="top">Top</option>
+                  <option value="middle">Middle</option>
+                  <option value="bottom">Bottom</option>
+                </select>
+                <div className="flex rounded-md bg-secondary p-0.5" role="group" aria-label="Text style">
+                  <button type="button" title="Bold" aria-label="Bold" aria-pressed={el.fontWeight >= 700} onClick={() => up({ fontWeight: el.fontWeight >= 700 ? 400 : 700 })} className={`inline-flex size-9 items-center justify-center rounded transition-colors ${el.fontWeight >= 700 ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                    <Bold className="size-4" />
+                  </button>
+                  <button type="button" title="Italic" aria-label="Italic" aria-pressed={el.italic} onClick={() => up({ italic: !el.italic })} className={`inline-flex size-9 items-center justify-center rounded transition-colors ${el.italic ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                    <Italic className="size-4" />
+                  </button>
+                </div>
+              </div>
             </div>
             <Num label="Line height" value={el.lineHeight} step={0.05} min={0.6} max={4} onChange={(v) => up({ lineHeight: v })} />
             <Num label="Letter spacing" value={el.letterSpacing} step={0.5} min={-20} max={50} onChange={(v) => up({ letterSpacing: v })} />
           </div>
           <Color label="Colour" value={el.color} onChange={(v) => v && up({ color: v })} />
-          <div className="flex gap-4">
-            <Label className="font-normal"><Checkbox checked={el.italic} onCheckedChange={(v) => up({ italic: v === true })} /> Italic</Label>
-            <Label className="font-normal"><Checkbox checked={el.uppercase} onCheckedChange={(v) => up({ uppercase: v === true })} /> Uppercase</Label>
-          </div>
+          <Label className="font-normal"><Checkbox checked={el.uppercase} onCheckedChange={(v) => up({ uppercase: v === true })} /> Uppercase</Label>
           <div className="grid gap-2 rounded-md border p-3">
             <Label className="font-normal">
               <Checkbox
