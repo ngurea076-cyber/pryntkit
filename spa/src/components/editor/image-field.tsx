@@ -1,4 +1,4 @@
-import { type DesignDocument, type ImageValue, parseImageValue } from "@pryntkit/design-schema";
+import { type DesignDocument, type ImageValue, isInlineImageValue, parseImageValue } from "@pryntkit/design-schema";
 import { Button } from "@pryntkit/ui/components/button";
 import { Label } from "@pryntkit/ui/components/primitives";
 import { cn } from "@pryntkit/ui/lib/utils";
@@ -24,6 +24,8 @@ export interface UploadTarget {
   contentUrl: (id: string, size: "full" | "thumb") => string;
   /** null: no "recent uploads" library. */
   libraryUrl: `/${string}` | null;
+  /** Keep guest images in editor memory rather than uploading or caching them. */
+  ephemeral?: boolean;
 }
 
 const ACCOUNT_UPLOADS: UploadTarget = {
@@ -36,35 +38,28 @@ export const GUEST_UPLOADS: UploadTarget = {
   uploadUrl: "/guest/uploads",
   contentUrl: (id, size) => apiUrl(`/guest/uploads/${id}/${size === "thumb" ? "thumb" : "content"}`),
   libraryUrl: null,
+  ephemeral: true,
 };
 
 async function uploadFile(file: File, url: string): Promise<UploadInfo> {
-  const prepared = await prepareImageUpload(file, { maxDimension: 2400, targetBytes: 1.5 * 1024 * 1024, maxUploadBytes: 8 * 1024 * 1024 });
-  const sign = await apiFetch<{ enabled: boolean; id?: string; cloudName?: string; apiKey?: string; timestamp?: number; publicId?: string; signature?: string }>(`${url}/sign`);
-  if (sign.enabled && sign.id && sign.cloudName && sign.apiKey && sign.timestamp && sign.publicId && sign.signature) {
-    const body = new FormData();
-    body.append("file", prepared);
-    body.append("public_id", sign.publicId);
-    body.append("timestamp", String(sign.timestamp));
-    body.append("api_key", sign.apiKey);
-    body.append("signature", sign.signature);
-    const response = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/image/upload`, { method: "POST", body });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error?.message ?? `Cloudinary upload failed (${response.status}).`);
-    return apiFetch<UploadInfo>(`${url}/register`, {
-      method: "POST",
-      body: JSON.stringify({ id: sign.id, public_id: result.public_id, version: result.version, signature: result.signature, width: result.width, height: result.height, bytes: result.bytes, format: result.format }),
-    });
-  }
   const body = new FormData();
-  body.append("file", prepared);
+  body.append("file", file);
   // multipart: let the browser set the Content-Type boundary.
   // `url` is an API path such as "/uploads".
   return apiUpload<UploadInfo>(url, body);
 }
 
+async function toDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Could not read this image."));
+    reader.onerror = () => reject(new Error("Could not read this image."));
+    reader.readAsDataURL(file);
+  });
+}
+
 /** Effective print resolution of the photo inside its frame (null for screen designs). */
-function effectiveDpi(doc: DesignDocument, elementId: string, img: ImageValue, upload: UploadInfo | undefined): number | null {
+function effectiveDpi(doc: DesignDocument, elementId: string, img: ImageValue, upload: Pick<UploadInfo, "width" | "height"> | undefined): number | null {
   if (doc.physical.unit !== "mm" || !upload) return null;
   const el = doc.pages.flatMap((p) => p.elements).find((e) => e.id === elementId);
   if (!el) return null;
@@ -107,7 +102,9 @@ export function ImageField({
     queryFn: () => apiFetch<{ data: UploadInfo[] }>(target.libraryUrl!),
     enabled: target.libraryUrl !== null,
   });
-  const current = img ? (library.data?.data.find((u) => u.id === img.upload) ?? (lastUpload?.id === img.upload ? lastUpload : undefined)) : undefined;
+  const current = img
+    ? (isInlineImageValue(img) ? { width: img.width, height: img.height } : library.data?.data.find((u) => u.id === img.upload) ?? (lastUpload?.id === img.upload ? lastUpload : undefined))
+    : undefined;
 
   const set = (patch: Partial<ImageValue>) => {
     if (!img) return;
@@ -123,10 +120,18 @@ export function ImageField({
     if (file.size > MAX_SOURCE_BYTES) return setError("Images must be 30 MB or smaller before optimization.");
     setBusy(true);
     try {
-      const uploaded = await uploadFile(file, target.uploadUrl);
-      setLastUpload(uploaded);
-      if (target.libraryUrl) await qc.invalidateQueries({ queryKey: ["uploads", target.libraryUrl] });
-      choose(uploaded);
+      const prepared = await prepareImageUpload(file, { maxDimension: 2400, targetBytes: 1.5 * 1024 * 1024, maxUploadBytes: 8 * 1024 * 1024 });
+      if (target.ephemeral) {
+        const bitmap = await createImageBitmap(prepared);
+        const { width, height } = bitmap;
+        bitmap.close();
+        onChange(JSON.stringify({ dataUrl: await toDataUrl(prepared), width, height, zoom: 1, x: 0, y: 0, rotate: 0, flipX: false, aspect: width / height }));
+      } else {
+        const uploaded = await uploadFile(prepared, target.uploadUrl);
+        setLastUpload(uploaded);
+        if (target.libraryUrl) await qc.invalidateQueries({ queryKey: ["uploads", target.libraryUrl] });
+        choose(uploaded);
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -145,7 +150,7 @@ export function ImageField({
         <div className="grid gap-3 rounded-md bg-surface p-3">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- authenticated upload thumbnail */}
-            <img src={target.contentUrl(img.upload, "thumb")} alt="" className="size-14 rounded object-cover" />
+            <img src={(isInlineImageValue(img) ? img.dataUrl : target.contentUrl(img.upload, "thumb"))} alt="" className="size-14 rounded object-cover" />
             <div className="flex flex-1 flex-wrap gap-1">
               <Button type="button" size="sm" variant="ghost" onClick={() => set({ rotate: (((img.rotate + 90) % 360) as ImageValue["rotate"]) })} aria-label="Rotate 90 degrees" title="Rotate 90°">
                 <RotateCw /> Rotate
@@ -201,7 +206,7 @@ export function ImageField({
           )}
         >
           <ImagePlus className="size-5" aria-hidden />
-          {busy ? "Preparing and uploading..." : "Upload a photo (JPG, PNG, WebP, AVIF or HEIC, up to 30 MB)"}
+          {busy ? (target.ephemeral ? "Preparing photo..." : "Preparing and uploading...") : "Upload a photo (JPG, PNG, WebP, AVIF or HEIC, up to 30 MB)"}
         </button>
       )}
 

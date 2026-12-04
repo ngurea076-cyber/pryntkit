@@ -85,7 +85,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
     () =>
       renderSvg(resolved, {
         page,
-        // Customer photos load through the owner-only uploads endpoint (same-origin, cookie-authenticated).
+        // Account photos load through the owner-only uploads endpoint; guest photos are inline and memory-only.
         imageResolver: imageUrl,
       }),
     [resolved, page],
@@ -110,13 +110,23 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
     if (readOnly) return false;
     const s = store.getState();
     if (guest) {
-      const draft: GuestDraft = { values: s.values, title: s.title.trim() || design.template.title };
+      const savedValues = { ...s.values };
+      for (const field of design.fields) {
+        if (field.type !== "image" || !savedValues[field.key]) continue;
+        try {
+          const imageValue = JSON.parse(savedValues[field.key]!) as { dataUrl?: unknown };
+          if (typeof imageValue.dataUrl === "string") savedValues[field.key] = "";
+        } catch {
+          // Leave invalid values for normal validation and repair.
+        }
+      }
+      const draft: GuestDraft = { values: savedValues, title: s.title.trim() || design.template.title };
       try {
         localStorage.setItem(guest.storageKey, JSON.stringify(draft));
       } catch {
         // Storage full or blocked: the edits are still on screen and are sent on sign-in.
       }
-      s.markSaved(s.revision, draft.values, s.title);
+      s.markSaved(s.revision, s.values, s.title);
       return true;
     }
     if (s.status === "conflict") return false;
@@ -275,7 +285,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
 
         {guest ? (
           <p className="rounded-md bg-surface p-3 text-sm">
-              Free template. Edit as much as you like. {guest.downloadWithoutAccount ? "Download without an account." : <> <a href={guest.signInHref} className="font-medium underline underline-offset-4">Sign in</a> to download; your changes come with you.</>}
+              Free template. Guest photos stay only in this editing session and are not saved to drafts. Download before refreshing or leaving. {guest.downloadWithoutAccount ? "Download without an account." : <> <a href={guest.signInHref} className="font-medium underline underline-offset-4">Sign in</a> to download; your other changes come with you.</>}
           </p>
         ) : readOnly ? (
           <div className="grid gap-2 rounded-md bg-surface p-3 text-sm">

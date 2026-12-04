@@ -64,17 +64,17 @@ class CloudinaryStorage
         ];
     }
 
-    public function delete(?string $publicId): void
+    public function delete(?string $publicId): bool
     {
-        if (! $publicId || ! $this->enabled()) return;
+        if (! $publicId || ! $this->enabled()) return false;
         $timestamp = time();
         $signature = sha1("public_id={$publicId}&timestamp={$timestamp}".config('services.cloudinary.api_secret'));
-        Http::asForm()->timeout(10)->post('https://api.cloudinary.com/v1_1/'.config('services.cloudinary.cloud_name').'/image/destroy', [
+        return Http::asForm()->timeout(10)->post('https://api.cloudinary.com/v1_1/'.config('services.cloudinary.cloud_name').'/image/destroy', [
             'public_id' => $publicId,
             'timestamp' => $timestamp,
             'api_key' => config('services.cloudinary.api_key'),
             'signature' => $signature,
             'invalidate' => 'true',
-        ]);
+        ])->successful();
     }
 }

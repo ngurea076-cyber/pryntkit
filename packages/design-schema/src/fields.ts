@@ -54,9 +54,20 @@ export type TemplateField = z.infer<typeof templateField>;
 export type TemplateFieldInput = z.input<typeof templateField>;
 export type FieldValues = Record<string, string>;
 
-/** Image field value: the uploaded file plus crop settings, stored as JSON text. */
-export const imageValue = z.object({ upload: z.uuid() }).extend(imageCrop.shape);
+/** Image field value: an account upload reference or a browser-session guest image. */
+export const imageValue = z.union([
+  z.object({ upload: z.uuid() }).extend(imageCrop.shape),
+  z.object({
+    dataUrl: z.string().max(2_200_000).regex(/^data:image\/(?:webp|png|jpeg);base64,/),
+    width: z.number().int().positive().max(2400),
+    height: z.number().int().positive().max(2400),
+  }).extend(imageCrop.shape),
+]);
 export type ImageValue = z.infer<typeof imageValue>;
+
+export function isInlineImageValue(value: ImageValue): value is Extract<ImageValue, { dataUrl: string }> {
+  return typeof (value as { dataUrl?: unknown }).dataUrl === "string";
+}
 
 export function parseImageValue(value: string): ImageValue | null {
   if (!value) return null;
@@ -72,7 +83,10 @@ export function parseImageValue(value: string): ImageValue | null {
 export function referencedUploads(fields: TemplateField[], values: FieldValues): string[] {
   return fields
     .filter((f) => f.type === "image")
-    .map((f) => parseImageValue(values[f.key] ?? "")?.upload)
+    .map((f) => {
+      const value = parseImageValue(values[f.key] ?? "");
+      return value && !isInlineImageValue(value) ? value.upload : undefined;
+    })
     .filter((id): id is string => !!id);
 }
 
@@ -208,7 +222,7 @@ export function applyFields(doc: DesignDocument, fields: TemplateField[], values
       else if (target.property === "date") el.date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : "";
       else if (field.type === "image" && target.property === "src") {
         const img = parseImageValue(value);
-        el.src = img ? `upload:${img.upload}` : "";
+        el.src = img ? (isInlineImageValue(img) ? img.dataUrl : `upload:${img.upload}`) : "";
         if (img) el.crop = { zoom: img.zoom, x: img.x, y: img.y, rotate: img.rotate, flipX: img.flipX, aspect: img.aspect };
       } else el[target.property] = value;
     }

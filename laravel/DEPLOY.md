@@ -83,7 +83,7 @@ Seeded logins: `admin@pryntkit.com` / `ChangeMe!2026` (super admin),
 ## Notes
 
 - **Images:** template previews are generated in the browser (GD-only hosting; no Imagick needed).
-- **Cloudinary:** configure the three `CLOUDINARY_*` values in `.env` for direct browser uploads of customer photos and builder artwork. Leave them empty to use the existing Laravel local-storage upload path. After pulling the change, run `php artisan migrate --force` from the `laravel/` directory.
+  - **Cloudinary:** configure the three `CLOUDINARY_*` values in `.env` for template artwork uploads only. Customer photos are stored on the Laravel app server under opaque hashed filenames. Guest photos stay in browser memory for the active editing session and are excluded from saved drafts. After pulling, run `php artisan optimize:clear`. To move existing customer photos off Cloudinary, run `php artisan uploads:migrate-cloudinary-to-local` to preview, then add `--apply` to migrate them and remove the old Cloudinary copies; this also deletes any legacy guest photo records.
 - **Payments:** set `PAYSTACK_PUBLIC_KEY` and `PAYSTACK_SECRET_KEY` in `.env`; enable Cards and any other payment channels you want in the Paystack Dashboard. Set the Paystack webhook URL to `https://yourdomain.example/api/payments/paystack/webhook`. Checkout uses Paystack-hosted pages; never put the secret key in the frontend. Without keys, live checkout is disabled.
 - **Email:** registration verification, password reset codes, payment receipts, expiry reminders and opt-in offer emails use the configured SMTP transport. Customers can change marketing consent in Account settings or unsubscribe from any promotion email.
 - **AI writing:** add `AI_API_KEY` (OpenRouter) to enable the "Write for me" button.

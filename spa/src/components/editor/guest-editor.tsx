@@ -63,22 +63,20 @@ export function ClaimGuestDraft({ templateId, slug, fields }: { templateId: stri
     if (started.current) return;
     started.current = true;
     const draft = readDraft(templateId);
-    const uploadIds = [...new Set(fields.flatMap((field) => {
-      if (field.type !== "image" || !draft?.values[field.key]) return [];
+    const values = { ...draft?.values };
+    for (const field of fields) {
+      if (field.type !== "image" || !values[field.key]) continue;
       try {
-        const parsed = JSON.parse(draft.values[field.key]!) as { upload?: unknown };
-        return typeof parsed.upload === "string" ? [parsed.upload] : [];
+        const parsed = JSON.parse(values[field.key]!) as { upload?: unknown; dataUrl?: unknown };
+        if (typeof parsed.upload === "string" || typeof parsed.dataUrl === "string") values[field.key] = "";
       } catch {
-        return [];
+        // Invalid image values are ignored when the design is created.
       }
-    }))];
-    const attachUploads = uploadIds.length
-      ? apiFetch("/guest/uploads/claim", { method: "POST", body: JSON.stringify({ ids: uploadIds }) })
-      : Promise.resolve();
-    attachUploads.then(() => apiFetch<{ id: string }>("/designs", {
+    }
+    apiFetch<{ id: string }>("/designs", {
       method: "POST",
-      body: JSON.stringify(draft ? { templateId, values: draft.values, title: draft.title } : { templateId }),
-    }))
+      body: JSON.stringify(draft ? { templateId, values, title: draft.title } : { templateId }),
+    })
       .then(({ id }) => {
         try {
           localStorage.removeItem(guestDraftKey(templateId));
