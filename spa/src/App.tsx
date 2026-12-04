@@ -4,6 +4,7 @@ import { Layout } from "./components/Layout";
 import { Home } from "./pages/Home";
 import { Templates } from "./pages/Templates";
 import { TemplateDetail } from "./pages/TemplateDetail";
+import { SharedTemplate } from "./pages/SharedTemplate";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
 import { ForgotPassword } from "./pages/ForgotPassword";
@@ -65,6 +66,7 @@ export default function App() {
             <Route path="/templates" element={<Templates />} />
             <Route path="/templates/:slug" element={<TemplateDetail />} />
             <Route path="/templates/:slug/edit" element={<GuestEditPage />} />
+            <Route path="/shared/:slug" element={<SharedTemplate />} />
             <Route path="/designs/:id" element={<DesignEditorPage />} />
             <Route path="/builder/:id" element={<BuilderPage />} />
             <Route path="/design-studio/:id" element={<DesignStudioPage />} />
