@@ -1,12 +1,12 @@
 import type { DesignElement } from "@pryntkit/design-schema";
 import { cn } from "@pryntkit/ui/lib/utils";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Copy, Eye, EyeOff, Folder, Trash2, Ungroup } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Copy, Eye, EyeOff, Folder, Lock, Trash2, Unlock, Ungroup } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "zustand";
 import { ungroupSelection } from "./align-panel";
 import type { BuilderStore } from "./builder-store";
 
-export type LayerAction = "up" | "down" | "delete" | "duplicate" | "toggle";
+export type LayerAction = "up" | "down" | "delete" | "duplicate" | "toggle" | "lock";
 
 type Row = { kind: "element"; el: DesignElement; i: number } | { kind: "group"; groupId: string; members: { el: DesignElement; i: number }[] };
 
@@ -43,6 +43,7 @@ export function LayersPanel({
   const selectedIds = useStore(store, (s) => s.selectedIds);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const elements = doc.pages[page]?.elements ?? [];
+  const interactionLocked = (el: DesignElement) => el.locked === true || (!!el.groupId && elements.some((member) => member.groupId === el.groupId && member.locked));
 
   const pick = (ids: string[], additive: boolean) => {
     const st = store.getState();
@@ -86,17 +87,20 @@ export function LayersPanel({
         type="button"
         className="flex min-w-0 flex-1 items-center gap-1 truncate text-left"
         title="Click to select · Shift-click to add to the selection"
-        onClick={(e) => pick([el.id], e.shiftKey)}
+        onClick={(e) => { if (!interactionLocked(el)) pick([el.id], e.shiftKey); }}
       >
         <span className="truncate">{label(el)}</span>
       </button>
       <button type="button" className={iconBtn} aria-label={el.visible === false ? "Show" : "Hide"} onClick={() => onAction(el.id, "toggle")}>
         {el.visible === false ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5 opacity-50 group-hover:opacity-100" />}
       </button>
-      <button type="button" className={iconBtn} aria-label="Bring forward" disabled={i === elements.length - 1} onClick={() => onAction(el.id, "up")}><ArrowUp className="size-3.5" /></button>
-      <button type="button" className={iconBtn} aria-label="Send backward" disabled={i === 0} onClick={() => onAction(el.id, "down")}><ArrowDown className="size-3.5" /></button>
-      <button type="button" className={iconBtn} aria-label="Duplicate" onClick={() => onAction(el.id, "duplicate")}><Copy className="size-3.5" /></button>
-      <button type="button" className={iconBtn} aria-label="Delete" onClick={() => onAction(el.id, "delete")}><Trash2 className="size-3.5" /></button>
+      <button type="button" className={iconBtn} aria-label={el.locked ? "Unlock layer" : "Lock layer"} title={el.locked ? "Unlock layer" : "Lock layer"} onClick={() => onAction(el.id, "lock")}>
+        {el.locked ? <Lock className="size-3.5 text-blue-600" /> : <Unlock className="size-3.5 opacity-50 group-hover:opacity-100" />}
+      </button>
+      <button type="button" className={iconBtn} aria-label="Bring forward" disabled={interactionLocked(el) || i === elements.length - 1} onClick={() => onAction(el.id, "up")}><ArrowUp className="size-3.5" /></button>
+      <button type="button" className={iconBtn} aria-label="Send backward" disabled={interactionLocked(el) || i === 0} onClick={() => onAction(el.id, "down")}><ArrowDown className="size-3.5" /></button>
+      <button type="button" className={iconBtn} aria-label="Duplicate" disabled={interactionLocked(el)} onClick={() => onAction(el.id, "duplicate")}><Copy className="size-3.5" /></button>
+      <button type="button" className={iconBtn} aria-label="Delete" disabled={interactionLocked(el)} onClick={() => onAction(el.id, "delete")}><Trash2 className="size-3.5" /></button>
     </li>
   );
 
@@ -111,6 +115,7 @@ export function LayersPanel({
           const open = !collapsed.has(row.groupId);
           const allSelected = ids.every((id) => selectedIds.includes(id));
           const hidden = row.members.every((m) => m.el.visible === false);
+          const hasLockedMembers = row.members.some((m) => m.el.locked === true);
           const top = Math.max(...row.members.map((m) => m.i));
           const bottom = Math.min(...row.members.map((m) => m.i));
           return (
@@ -130,7 +135,7 @@ export function LayersPanel({
                 >
                   {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
                 </button>
-                <button type="button" className="flex min-w-0 flex-1 items-center gap-1 truncate text-left font-medium" title="Click to select the group" onClick={(e) => pick(ids, e.shiftKey)}>
+                <button type="button" className="flex min-w-0 flex-1 items-center gap-1 truncate text-left font-medium" title="Click to select the group" onClick={(e) => { if (!hasLockedMembers) pick(ids, e.shiftKey); }}>
                   <Folder className="size-3.5 shrink-0" aria-hidden />
                   <span className="truncate">Group {row.groupId.replace("group-", "")}</span>
                   <span className="opacity-60">({ids.length})</span>
@@ -138,10 +143,19 @@ export function LayersPanel({
                 <button type="button" className={iconBtn} aria-label={hidden ? "Show group" : "Hide group"} onClick={() => toggleGroup(row.groupId, !hidden)}>
                   {hidden ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5 opacity-50 group-hover:opacity-100" />}
                 </button>
-                <button type="button" className={iconBtn} aria-label="Bring group forward" disabled={top === elements.length - 1} onClick={() => moveGroup(row.groupId, "up")}><ArrowUp className="size-3.5" /></button>
-                <button type="button" className={iconBtn} aria-label="Send group backward" disabled={bottom === 0} onClick={() => moveGroup(row.groupId, "down")}><ArrowDown className="size-3.5" /></button>
-                <button type="button" className={iconBtn} aria-label={`Ungroup ${row.groupId}`} title="Ungroup" onClick={() => { store.getState().setSelection(ids); ungroupSelection(store); }}><Ungroup className="size-3.5" /></button>
-                <button type="button" className={iconBtn} aria-label={`Delete ${row.groupId}`} title="Delete group" onClick={() => { store.getState().setSelection(ids); onDeleteSelection(); }}><Trash2 className="size-3.5" /></button>
+                <button type="button" className={iconBtn} aria-label={hasLockedMembers ? "Unlock section" : "Lock section"} title={hasLockedMembers ? "Unlock section" : "Lock section"} onClick={() => {
+                  store.getState().apply((s) => {
+                    s.doc.pages[page]!.elements = s.doc.pages[page]!.elements.map((e) => e.groupId === row.groupId ? { ...e, locked: !hasLockedMembers || undefined } : e);
+                    return s;
+                  });
+                  if (!hasLockedMembers && selectedIds.some((id) => ids.includes(id))) store.getState().setSelection([]);
+                }}>
+                  {hasLockedMembers ? <Lock className="size-3.5 text-blue-600" /> : <Unlock className="size-3.5 opacity-50 group-hover:opacity-100" />}
+                </button>
+                <button type="button" className={iconBtn} aria-label="Bring group forward" disabled={hasLockedMembers || top === elements.length - 1} onClick={() => moveGroup(row.groupId, "up")}><ArrowUp className="size-3.5" /></button>
+                <button type="button" className={iconBtn} aria-label="Send group backward" disabled={hasLockedMembers || bottom === 0} onClick={() => moveGroup(row.groupId, "down")}><ArrowDown className="size-3.5" /></button>
+                <button type="button" className={iconBtn} aria-label={`Ungroup ${row.groupId}`} title="Ungroup" disabled={hasLockedMembers} onClick={() => { store.getState().setSelection(ids); ungroupSelection(store); }}><Ungroup className="size-3.5" /></button>
+                <button type="button" className={iconBtn} aria-label={`Delete ${row.groupId}`} title="Delete group" disabled={hasLockedMembers} onClick={() => { store.getState().setSelection(ids); onDeleteSelection(); }}><Trash2 className="size-3.5" /></button>
               </div>
               {open && <ul className="ml-2 grid gap-1 border-l border-accent/40 pl-1">{row.members.map((m) => elementRow(m.el, m.i))}</ul>}
             </li>

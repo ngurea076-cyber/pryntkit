@@ -15,6 +15,14 @@ export const FONT_STACKS: Record<TextElement["fontFamily"], string> = {
   sans: "Inter, 'Segoe UI', Arial, sans-serif",
   serif: "Lora, Georgia, 'Times New Roman', serif",
   display: "Inter, 'Segoe UI', Arial, sans-serif",
+  poppins: "Poppins, Inter, sans-serif",
+  montserrat: "Montserrat, Inter, sans-serif",
+  roboto: "Roboto, Arial, sans-serif",
+  openSans: "'Open Sans', Arial, sans-serif",
+  playfairDisplay: "'Playfair Display', Georgia, serif",
+  merriweather: "Merriweather, Georgia, serif",
+  oswald: "Oswald, 'Arial Narrow', sans-serif",
+  dmSans: "'DM Sans', Inter, sans-serif",
 };
 
 /** Lets an exporter pick an exact font face (e.g. PDF engines that only know bold/normal). */
@@ -500,7 +508,7 @@ export function textWarnings(doc: DesignDocument, pageIndex?: number): TextWarni
         continue;
       }
       const lines = (el.uppercase ? el.text.toUpperCase() : el.text).split("\n");
-      const factor = (el.fontWeight >= 700 ? 0.6 : 0.53) * (el.fontFamily === "serif" ? 0.95 : 1);
+      const factor = (el.fontWeight >= 700 ? 0.6 : 0.53) * (["serif", "playfairDisplay", "merriweather"].includes(el.fontFamily) ? 0.95 : 1);
       const widest = Math.max(
         ...lines.map((l) => l.length * el.fontSize * factor + Math.max(0, l.length - 1) * el.letterSpacing),
       );

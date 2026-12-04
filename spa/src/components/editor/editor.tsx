@@ -187,7 +187,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
         { label: "PDF — print ready", hint: "Vector, exact size, fonts embedded. Best for printing.", query: "format=pdf" },
         { label: `PDF — with bleed & crop marks`, hint: `Adds ${design.document.bleed} mm bleed and trim marks for print shops.`, query: "format=pdf&bleed=1&cropMarks=1" },
         { label: "PNG — high resolution", hint: "300 DPI image of this page.", query: `format=png&dpi=300&page=${page + 1}` },
-        { label: "JPG — smaller file", hint: "150 DPI, good for WhatsApp and email.", query: `format=jpg&dpi=150&page=${page + 1}` },
+        { label: "JPG — high resolution", hint: "300 DPI, high-quality image for print and sharing.", query: `format=jpg&dpi=300&page=${page + 1}` },
         { label: "SVG — vector", hint: "For designers and sign makers.", query: `format=svg&page=${page + 1}` },
       ]
     : [

@@ -64,7 +64,7 @@ export function EventPage({ embed = false }: { embed?: boolean }) {
     if (!resolved) return;
     const name = `${(event as EventData).slug}-poster`;
     if (kind === "pdf") saveBlob(await exportPdf(resolved, { title: (event as EventData).title }), `${name}.pdf`);
-    else saveBlob(await exportRaster(resolved, { format: "png", dpi: 150, scale: 1 }), `${name}.png`);
+    else saveBlob(await exportRaster(resolved, { format: "png", dpi: 300, scale: 1 }), `${name}.png`);
   }
 
   const posterPreview = (

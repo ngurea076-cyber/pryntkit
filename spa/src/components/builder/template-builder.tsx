@@ -222,7 +222,17 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
       const els = s.doc.pages[page]!.elements;
       const i = els.findIndex((e) => e.id === id);
       if (i < 0) return s;
-      if (action === "delete") {
+      if (action === "lock") {
+        const locking = els[i]!.locked !== true;
+        const groupId = els[i]!.groupId;
+        els[i] = { ...els[i]!, locked: locking || undefined };
+        if (locking) queueMicrotask(() => store.getState().setSelection(store.getState().selectedIds.filter((selected) => {
+          const selectedElement = els.find((el) => el.id === selected);
+          return selected !== id && (!groupId || selectedElement?.groupId !== groupId);
+        })));
+      } else if (els[i]!.locked && action !== "toggle") {
+        return s;
+      } else if (action === "delete") {
         els.splice(i, 1);
         for (const f of s.fields) f.targets = f.targets.filter((t) => t.elementId !== id);
         s.fields = s.fields.filter((f) => f.targets.length > 0);
@@ -242,7 +252,11 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
 
   /** Deletes every selected element and any field targets pointing at them. */
   const removeSelection = () => {
-    const ids = new Set(store.getState().selectedIds);
+    const els = store.getState().doc.pages[page]!.elements;
+    const ids = new Set(store.getState().selectedIds.filter((id) => {
+      const el = els.find((item) => item.id === id);
+      return el && !el.locked && (!el.groupId || !els.some((member) => member.groupId === el.groupId && member.locked));
+    }));
     store.getState().apply((s) => {
       s.doc.pages[page]!.elements = s.doc.pages[page]!.elements.filter((e) => !ids.has(e.id));
       for (const f of s.fields) f.targets = f.targets.filter((t) => !ids.has(t.elementId));
@@ -288,7 +302,8 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === "a") {
         e.preventDefault();
-        st.setSelection(st.doc.pages[st.page]!.elements.map((x) => x.id));
+        const all = st.doc.pages[st.page]!.elements;
+        st.setSelection(all.filter((x) => !x.locked && (!x.groupId || !all.some((member) => member.groupId === x.groupId && member.locked))).map((x) => x.id));
         return;
       }
       if (st.selectedIds.length === 0) return;
@@ -306,7 +321,11 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
         e.preventDefault();
         const step = e.shiftKey ? 10 : 1;
         const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key] ?? [0, 0];
-        const ids = new Set(st.selectedIds);
+        const current = st.doc.pages[st.page]!.elements;
+        const ids = new Set(st.selectedIds.filter((id) => {
+          const el = current.find((item) => item.id === id);
+          return el && !el.locked && (!el.groupId || !current.some((member) => member.groupId === el.groupId && member.locked));
+        }));
         st.apply((s) => {
           for (const el of s.doc.pages[st.page]!.elements) {
             if (ids.has(el.id)) {

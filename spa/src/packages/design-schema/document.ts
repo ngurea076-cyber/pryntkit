@@ -22,6 +22,8 @@ const base = {
   rotation: finite.optional(),
   opacity: z.number().min(0).max(1).optional(),
   visible: z.boolean().optional(),
+  /** Builder lock state; renderer ignores it, while the builder prevents canvas edits. */
+  locked: z.boolean().optional(),
   /** Elements sharing a groupId are selected, moved and aligned together in the builder. */
   groupId: id.optional(),
   /** Elements sharing a colorLink change their main colour together in the builder. */
@@ -65,7 +67,7 @@ export const pathElement = z.object({
   rounded: z.boolean().optional(),
 });
 
-export const FONT_FAMILIES = ["sans", "serif", "display"] as const;
+export const FONT_FAMILIES = ["sans", "serif", "display", "poppins", "montserrat", "roboto", "openSans", "playfairDisplay", "merriweather", "oswald", "dmSans"] as const;
 
 export const textElement = z.object({
   ...base,

@@ -11,7 +11,7 @@ class Upload extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'guest_expires_at', 'key', 'thumb_key', 'mime_type', 'width', 'height', 'bytes'];
+    protected $fillable = ['user_id', 'guest_expires_at', 'key', 'thumb_key', 'mime_type', 'width', 'height', 'bytes', 'cloudinary_public_id', 'cloudinary_url'];
 
     protected function casts(): array
     {

@@ -85,10 +85,14 @@ Route::get('templates/{slug}/editor', [CatalogController::class, 'editor']);
 Route::get('template-assets/{asset}/content', [TemplateAssetController::class, 'content']);
 Route::get('template-thumbnails/{id}/{file}', [CatalogController::class, 'thumbnail']);
 Route::post('guest/uploads', [UploadController::class, 'guestStore'])->middleware('throttle:20,1');
+Route::get('guest/uploads/sign', [UploadController::class, 'cloudinarySign'])->middleware('throttle:30,1');
+Route::post('guest/uploads/register', [UploadController::class, 'cloudinaryRegister'])->middleware('throttle:30,1');
 Route::get('guest/uploads/{upload}/content', [UploadController::class, 'content']);
 Route::get('guest/uploads/{upload}/thumb', fn (Request $r, \App\Models\Upload $upload) => app(UploadController::class)->content($r, $upload, 'thumb'));
 // The controller enforces owner-only access for account uploads and expiry for guest uploads.
 Route::middleware('web')->group(function () {
+    Route::get('uploads/sign', [UploadController::class, 'cloudinarySign'])->middleware('auth:web');
+    Route::post('uploads/register', [UploadController::class, 'cloudinaryRegister'])->middleware('auth:web');
     Route::get('uploads/{upload}/content', [UploadController::class, 'content']);
     Route::get('uploads/{upload}/thumb', fn (Request $r, \App\Models\Upload $upload) => app(UploadController::class)->content($r, $upload, 'thumb'));
 });
@@ -133,6 +137,8 @@ Route::prefix('organizer')->middleware(['web', 'auth:web', 'creator'])->group(fu
     Route::post('my-templates/{template}/publish', [OrganizerTemplateController::class, 'ownPublish']);
     Route::post('my-templates/{template}/archive', [OrganizerTemplateController::class, 'ownArchive']);
     Route::get('template-assets', [TemplateAssetController::class, 'organizerIndex']);
+    Route::get('template-assets/sign', [TemplateAssetController::class, 'cloudinarySign']);
+    Route::post('template-assets/register', [TemplateAssetController::class, 'organizerCloudinaryRegister'])->middleware('throttle:60,1');
     Route::post('template-assets', [TemplateAssetController::class, 'organizerStore'])->middleware('throttle:60,1');
     Route::delete('template-assets/{asset}', [TemplateAssetController::class, 'organizerDestroy']);
 });
@@ -247,6 +253,8 @@ Route::prefix('admin')->middleware(['web', 'auth:web'])->group(function () {
 
     // Template artwork library (builder → Image).
     Route::get('template-assets', [TemplateAssetController::class, 'index'])->middleware('permission:template:update');
+    Route::get('template-assets/sign', [TemplateAssetController::class, 'cloudinarySign'])->middleware('permission:template:update');
+    Route::post('template-assets/register', [TemplateAssetController::class, 'cloudinaryRegister'])->middleware(['permission:template:update', 'throttle:60,1']);
     Route::post('template-assets', [TemplateAssetController::class, 'store'])->middleware(['permission:template:update', 'throttle:60,1']);
     Route::delete('template-assets/{asset}', [TemplateAssetController::class, 'destroy'])->middleware('permission:template:update');
 

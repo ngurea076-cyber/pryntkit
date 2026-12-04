@@ -19,6 +19,22 @@ const ACCEPT = "image/jpeg,image/png,image/webp";
 const MAX_BYTES = 10 * 1024 * 1024;
 
 async function uploadAsset(file: File, base: string): Promise<TemplateAsset> {
+  const sign = await apiFetch<{ enabled: boolean; id?: string; cloudName?: string; apiKey?: string; timestamp?: number; publicId?: string; signature?: string }>(`${base}/sign`);
+  if (sign.enabled && sign.id && sign.cloudName && sign.apiKey && sign.timestamp && sign.publicId && sign.signature) {
+    const body = new FormData();
+    body.append("file", file);
+    body.append("public_id", sign.publicId);
+    body.append("timestamp", String(sign.timestamp));
+    body.append("api_key", sign.apiKey);
+    body.append("signature", sign.signature);
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/image/upload`, { method: "POST", body });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error?.message ?? "Cloudinary image upload failed.");
+    return apiFetch<TemplateAsset>(`${base}/register`, {
+      method: "POST",
+      body: JSON.stringify({ id: sign.id, public_id: result.public_id, version: result.version, signature: result.signature, width: result.width, height: result.height, bytes: result.bytes, format: result.format, name: file.name }),
+    });
+  }
   const body = new FormData();
   body.append("file", file);
   // Multipart: the browser sets the boundary; same-origin cookies authenticate the request.

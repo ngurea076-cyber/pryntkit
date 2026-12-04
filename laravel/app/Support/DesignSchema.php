@@ -15,7 +15,7 @@ final class DesignSchema
 {
     public const FIELD_TYPES = ['text', 'multiline', 'date', 'color', 'select', 'checkbox', 'qr', 'image'];
 
-    public const FONT_FAMILIES = ['sans', 'serif', 'display'];
+    public const FONT_FAMILIES = ['sans', 'serif', 'display', 'poppins', 'montserrat', 'roboto', 'openSans', 'playfairDisplay', 'merriweather', 'oswald', 'dmSans'];
 
     /** Properties a field may write, per element type. */
     public const EDITABLE_PROPERTIES = [
@@ -201,6 +201,9 @@ final class DesignSchema
         }
         if (isset($el['visible']) && ! is_bool($el['visible'])) {
             $this->add("$path.visible", 'Must be true or false');
+        }
+        if (isset($el['locked']) && ! is_bool($el['locked'])) {
+            $this->add("$path.locked", 'Must be true or false');
         }
         foreach (['groupId', 'colorLink'] as $k) {
             if (isset($el[$k]) && (! is_string($el[$k]) || ! preg_match(self::ID, $el[$k]))) {

@@ -7,14 +7,14 @@
  * - PDF: vector, exact physical size, fonts embedded (jsPDF + svg2pdf.js).
  * - SVG: the renderer's output as-is.
  */
-import type { DesignDocument, DesignElement } from "@pryntkit/design-schema";
+import type { DesignDocument, DesignElement, TextElement } from "@pryntkit/design-schema";
 import { renderSvg } from "@pryntkit/renderer";
 import { API_BASE } from "./api";
 
 const MM_PER_INCH = 25.4;
 const PT_PER_MM = 72 / MM_PER_INCH;
 /** Raster safety limit (~40 megapixels) so very large banners can't exhaust memory. */
-export const MAX_RASTER_PIXELS = 40_000_000;
+export const MAX_RASTER_PIXELS = 64_000_000;
 const SLUG_MM = 10;
 
 // ── Fonts ────────────────────────────────────────────────────────
@@ -23,18 +23,23 @@ const FONT_FILES = [
   "Inter_400Regular", "Inter_400Regular_Italic", "Inter_500Medium", "Inter_600SemiBold", "Inter_700Bold", "Inter_800ExtraBold",
   "Lora_400Regular", "Lora_400Regular_Italic", "Lora_700Bold", "Lora_700Bold_Italic",
 ] as const;
+const GOOGLE_FONTS: Partial<Record<TextElement["fontFamily"], string>> = {
+  poppins: "Poppins", montserrat: "Montserrat", roboto: "Roboto", openSans: "Open Sans",
+  playfairDisplay: "Playfair Display", merriweather: "Merriweather", oswald: "Oswald", dmSans: "DM Sans",
+};
 
 const INTER: Record<number, string> = { 400: "Inter_400Regular", 500: "Inter_500Medium", 600: "Inter_600SemiBold", 700: "Inter_700Bold", 800: "Inter_800ExtraBold" };
 
 /** Exact font face for a family/weight/style, choosing the nearest available file. */
-export function fontFace(family: "sans" | "serif" | "display", weight: number, italic: boolean): string {
-  if (family === "serif") return `Lora_${weight >= 600 ? "700Bold" : "400Regular"}${italic ? "_Italic" : ""}`;
+export function fontFace(family: TextElement["fontFamily"], weight: number, italic: boolean): string {
+  if (["serif", "playfairDisplay", "merriweather"].includes(family)) return `Lora_${weight >= 600 ? "700Bold" : "400Regular"}${italic ? "_Italic" : ""}`;
   if (italic) return "Inter_400Regular_Italic";
   const nearest = [400, 500, 600, 700, 800].reduce((a, b) => (Math.abs(b - weight) < Math.abs(a - weight) ? b : a));
   return INTER[nearest]!;
 }
 
 const fontCache = new Map<string, Promise<string>>();
+const googleFontCache = new Map<string, Promise<string>>();
 /** Base64 of a bundled font file (cached). */
 function fontBase64(face: string): Promise<string> {
   let p = fontCache.get(face);
@@ -45,6 +50,18 @@ function fontBase64(face: string): Promise<string> {
   return p;
 }
 
+function googleFontBase64(url: string): Promise<string> {
+  let promise = googleFontCache.get(url);
+  if (!promise) {
+    promise = fetch(url).then((response) => {
+      if (!response.ok) throw new Error("Google Font download failed.");
+      return response.arrayBuffer();
+    }).then(toBase64);
+    googleFontCache.set(url, promise);
+  }
+  return promise;
+}
+
 function toBase64(buf: ArrayBuffer): string {
   const bytes = new Uint8Array(buf);
   let bin = "";
@@ -53,7 +70,48 @@ function toBase64(buf: ArrayBuffer): string {
 }
 
 /** @font-face rules for the SVG itself, so a rasterised SVG uses the real fonts. */
-async function embeddedFontCss(): Promise<string> {
+async function embeddedGoogleFontCss(doc: DesignDocument, page: number): Promise<string> {
+  const pageElements = doc.pages[page]?.elements ?? [];
+  const wanted = new Map<string, Set<string>>();
+  for (const el of pageElements) {
+    if (el.type !== "text" && el.type !== "calendar") continue;
+    const family = GOOGLE_FONTS[el.fontFamily];
+    if (!family) continue;
+    const entries = wanted.get(family) ?? new Set<string>();
+    if (el.type === "text") entries.add(`${el.fontWeight}:${el.italic ? "italic" : "normal"}`);
+    else { entries.add("400:normal"); entries.add("700:normal"); }
+    wanted.set(family, entries);
+  }
+  const css: string[] = [];
+  for (const [family, requested] of wanted) {
+    const variants = [...requested].map((v) => {
+      const [weight, style] = v.split(":");
+      return `${style === "italic" ? 1 : 0},${weight}`;
+    }).sort();
+    const googleSpec = variants.join(";");
+    const query = new URLSearchParams({ family: `${family}:ital,wght@${googleSpec}`, display: "swap" });
+    let sheet: string;
+    try {
+      const response = await fetch(`https://fonts.googleapis.com/css2?${query}`);
+      if (!response.ok) continue;
+      sheet = await response.text();
+    } catch {
+      continue; // The bundled Inter/Lora face in the SVG remains available as a fallback.
+    }
+    const blocks = [...sheet.matchAll(/@font-face\s*\{([^}]+)\}/g)].map((m) => m[1]!);
+    for (const block of blocks) {
+      const weight = block.match(/font-weight:\s*(\d+)/)?.[1] ?? "400";
+      const style = /font-style:\s*italic/.test(block) ? "italic" : "normal";
+      if (!requested.has(`${weight}:${style}`)) continue;
+      const source = block.match(/src:\s*url\((https:[^)]+)\)\s*format\('(woff2|truetype)'\)/);
+      if (!source) continue;
+      try { css.push(`@font-face{font-family:"${family}";font-style:${style};font-weight:${weight};src:url(data:font/woff2;base64,${await googleFontBase64(source[1]!)}) format("woff2");${block.match(/unicode-range:\s*([^;]+);/)?.[0] ?? ""}}`); } catch { /* use the bundled fallback */ }
+    }
+  }
+  return css.join("");
+}
+
+async function embeddedFontCss(doc: DesignDocument, page: number): Promise<string> {
   const rules = await Promise.all(
     FONT_FILES.map(async (face) => {
       const [family, rest] = face.split("_") as [string, string];
@@ -62,7 +120,7 @@ async function embeddedFontCss(): Promise<string> {
       return `@font-face{font-family:"${family}";src:url(data:font/ttf;base64,${await fontBase64(face)}) format("truetype");font-weight:${weight};font-style:${italic ? "italic" : "normal"}}`;
     }),
   );
-  return rules.join("");
+  return rules.join("") + await embeddedGoogleFontCss(doc, page);
 }
 
 // ── Images ───────────────────────────────────────────────────────
@@ -142,8 +200,9 @@ export interface RasterOptions { page?: number; dpi?: number; scale?: number; bl
 
 export async function exportRaster(doc: DesignDocument, opts: RasterOptions): Promise<Blob> {
   const size = rasterSize(doc, opts);
-  const [resolver, fonts] = await Promise.all([embeddedImages(doc), embeddedFontCss()]);
-  let svg = renderSvg(doc, { page: opts.page ?? 0, withBleed: opts.bleed, outputSize: size, imageResolver: resolver, hidePlaceholders: true });
+  const page = opts.page ?? 0;
+  const [resolver, fonts] = await Promise.all([embeddedImages(doc), embeddedFontCss(doc, page)]);
+  let svg = renderSvg(doc, { page, withBleed: opts.bleed, outputSize: size, imageResolver: resolver, hidePlaceholders: true });
   svg = svg.replace(/<svg\b[^>]*>/, (open) => `${open}<defs><style>${fonts}</style></defs>`);
 
   const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
@@ -164,7 +223,7 @@ export async function exportRaster(doc: DesignDocument, opts: RasterOptions): Pr
     ctx.drawImage(img, 0, 0, size.width, size.height);
     const type = opts.format === "jpg" ? "image/jpeg" : "image/png";
     return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed"))), type, opts.format === "jpg" ? (opts.quality ?? 92) / 100 : undefined),
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Export failed"))), type, opts.format === "jpg" ? (opts.quality ?? 98) / 100 : undefined),
     );
   } finally {
     URL.revokeObjectURL(url);
@@ -203,10 +262,29 @@ export async function exportPdf(doc: DesignDocument, opts: PdfOptions = {}): Pro
     pdf.addFileToVFS(`${face}.ttf`, await fontBase64(face));
     pdf.addFont(`${face}.ttf`, face, "normal");
   }
-  const resolver = await embeddedImages(doc);
+  const usesGoogleFonts = doc.pages.some((p) => p.elements.some((el) => (el.type === "text" || el.type === "calendar") && GOOGLE_FONTS[el.fontFamily]));
+  const resolver = usesGoogleFonts ? undefined : await embeddedImages(doc);
 
   for (let page = 0; page < doc.pages.length; page++) {
     if (page > 0) pdf.addPage([pageW, pageH], pageW > pageH ? "landscape" : "portrait");
+    if (usesGoogleFonts) {
+      const raster = await exportRaster(doc, { page, dpi: 300, bleed: bleedMm > 0, format: "png" });
+      pdf.addImage(await blobToDataUrl(raster), "PNG", slugMm * PT_PER_MM, slugMm * PT_PER_MM, artW * PT_PER_MM, artH * PT_PER_MM, undefined, "FAST");
+      if (opts.cropMarks) {
+        const s = slugMm * PT_PER_MM;
+        const b = bleedMm * PT_PER_MM;
+        const trimL = s + b, trimT = s + b, trimR = pageW - s - b, trimB = pageH - s - b;
+        const len = 6 * PT_PER_MM;
+        const gap = b + 1 * PT_PER_MM;
+        pdf.setLineWidth(0.25);
+        pdf.setDrawColor(0, 0, 0);
+        for (const [x, y, dx, dy] of [[trimL, trimT, -1, -1], [trimR, trimT, 1, -1], [trimL, trimB, -1, 1], [trimR, trimB, 1, 1]] as const) {
+          pdf.line(x + dx * gap, y, x + dx * (gap + len), y);
+          pdf.line(x, y + dy * gap, x, y + dy * (gap + len));
+        }
+      }
+      continue;
+    }
     const markup = renderSvg(doc, {
       page,
       withBleed: bleedMm > 0,

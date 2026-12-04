@@ -206,9 +206,17 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
             <div className="grid gap-1">
               <Label htmlFor="p-font" className="text-xs text-muted-foreground">Font</Label>
               <select id="p-font" className={sel} value={el.fontFamily} onChange={(e) => up({ fontFamily: e.target.value as typeof el.fontFamily })}>
-                <option value="sans">Inter (sans)</option>
-                <option value="serif">Lora (serif)</option>
-                <option value="display">Inter display</option>
+                <option value="sans">Inter</option>
+                <option value="serif">Lora</option>
+                <option value="display">Inter Display</option>
+                <option value="poppins">Poppins</option>
+                <option value="montserrat">Montserrat</option>
+                <option value="roboto">Roboto</option>
+                <option value="openSans">Open Sans</option>
+                <option value="playfairDisplay">Playfair Display</option>
+                <option value="merriweather">Merriweather</option>
+                <option value="oswald">Oswald</option>
+                <option value="dmSans">DM Sans</option>
               </select>
             </div>
             <div className="grid gap-1">
@@ -364,9 +372,17 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
             <div className="grid gap-1">
               <Label htmlFor="p-cfont" className="text-xs text-muted-foreground">Font</Label>
               <select id="p-cfont" className={sel} value={el.fontFamily} onChange={(e) => up({ fontFamily: e.target.value as typeof el.fontFamily })}>
-                <option value="sans">Inter (sans)</option>
-                <option value="serif">Lora (serif)</option>
-                <option value="display">Inter display</option>
+                <option value="sans">Inter</option>
+                <option value="serif">Lora</option>
+                <option value="display">Inter Display</option>
+                <option value="poppins">Poppins</option>
+                <option value="montserrat">Montserrat</option>
+                <option value="roboto">Roboto</option>
+                <option value="openSans">Open Sans</option>
+                <option value="playfairDisplay">Playfair Display</option>
+                <option value="merriweather">Merriweather</option>
+                <option value="oswald">Oswald</option>
+                <option value="dmSans">DM Sans</option>
               </select>
             </div>
           </div>

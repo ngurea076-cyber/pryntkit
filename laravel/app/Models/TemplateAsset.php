@@ -11,7 +11,7 @@ class TemplateAsset extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['name', 'key', 'thumb_key', 'mime_type', 'width', 'height', 'bytes', 'uploaded_by_id', 'owner_id'];
+    protected $fillable = ['name', 'key', 'thumb_key', 'mime_type', 'width', 'height', 'bytes', 'uploaded_by_id', 'owner_id', 'cloudinary_public_id', 'cloudinary_url'];
 
     protected function casts(): array
     {

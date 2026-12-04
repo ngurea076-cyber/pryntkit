@@ -39,8 +39,25 @@ export const GUEST_UPLOADS: UploadTarget = {
 };
 
 async function uploadFile(file: File, url: string): Promise<UploadInfo> {
+  const sign = await apiFetch<{ enabled: boolean; id?: string; cloudName?: string; apiKey?: string; timestamp?: number; publicId?: string; signature?: string }>(`${url}/sign`);
+  if (sign.enabled && sign.id && sign.cloudName && sign.apiKey && sign.timestamp && sign.publicId && sign.signature) {
+    const body = new FormData();
+    body.append("file", file);
+    body.append("public_id", sign.publicId);
+    body.append("timestamp", String(sign.timestamp));
+    body.append("api_key", sign.apiKey);
+    body.append("signature", sign.signature);
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/image/upload`, { method: "POST", body });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error?.message ?? "Cloudinary image upload failed.");
+    return apiFetch<UploadInfo>(`${url}/register`, {
+      method: "POST",
+      body: JSON.stringify({ id: sign.id, public_id: result.public_id, version: result.version, signature: result.signature, width: result.width, height: result.height, bytes: result.bytes, format: result.format }),
+    });
+  }
+  const prepared = await prepareUploadFile(file);
   const body = new FormData();
-  body.append("file", await prepareUploadFile(file));
+  body.append("file", prepared);
   // multipart: let the browser set the Content-Type boundary.
   // `url` is an API path such as "/uploads".
   return apiUpload<UploadInfo>(url, body);

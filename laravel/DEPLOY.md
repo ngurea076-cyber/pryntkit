@@ -40,7 +40,7 @@ Seeded logins: `admin@pryntkit.com` / `ChangeMe!2026` (super admin),
    - `cd laravel && composer install --optimize-autoloader --no-dev`
    - `cd ../spa && npm install && npm run build`
    - Copy `spa/dist/index.html` → `laravel/public/index.html`
-     and `spa/dist/assets/` → `laravel/public/assets/`.
+     and `spa/dist/assets/`, `spa/dist/fonts/`, and `spa/dist/placeholder.svg` into `laravel/public/`.
 4. **Upload:** put the whole `laravel/` folder **above** `public_html`, then move the
    **contents of `laravel/public/`** into `public_html`. Edit `public_html/index.php`
    so the two `require` paths point up to the Laravel folder (`../laravel/vendor/autoload.php`
@@ -57,6 +57,7 @@ Seeded logins: `admin@pryntkit.com` / `ChangeMe!2026` (super admin),
    SESSION_DOMAIN=yourdomain.co.ke
    SANCTUM_STATEFUL_DOMAINS=yourdomain.co.ke
    # Fill in GOOGLE_*, PAYSTACK_*, AI_* and your cPanel SMTP MAIL_* values.
+   # Optional direct browser uploads: CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET.
    ```
 6. **Migrate:** without SSH, run migrations with phpMyAdmin (import a dump created
    locally with `php artisan schema:dump`) **or** add a temporary protected route that
@@ -82,6 +83,7 @@ Seeded logins: `admin@pryntkit.com` / `ChangeMe!2026` (super admin),
 ## Notes
 
 - **Images:** template previews are generated in the browser (GD-only hosting; no Imagick needed).
+- **Cloudinary:** configure the three `CLOUDINARY_*` values in `.env` for direct browser uploads of customer photos and builder artwork. Leave them empty to use the existing Laravel local-storage upload path. After pulling the change, run `php artisan migrate --force` from the `laravel/` directory.
 - **Payments:** set `PAYSTACK_PUBLIC_KEY` and `PAYSTACK_SECRET_KEY` in `.env`; enable Cards and any other payment channels you want in the Paystack Dashboard. Set the Paystack webhook URL to `https://yourdomain.example/api/payments/paystack/webhook`. Checkout uses Paystack-hosted pages; never put the secret key in the frontend. Without keys, live checkout is disabled.
 - **Email:** registration verification, password reset codes, payment receipts, expiry reminders and opt-in offer emails use the configured SMTP transport. Customers can change marketing consent in Account settings or unsubscribe from any promotion email.
 - **AI writing:** add `AI_API_KEY` (OpenRouter) to enable the "Write for me" button.

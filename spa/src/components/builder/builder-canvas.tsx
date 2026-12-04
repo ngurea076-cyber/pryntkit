@@ -71,6 +71,7 @@ export function BuilderCanvas({ store, zoom }: { store: BuilderStore; zoom: numb
     for (let i = elements.length - 1; i >= 0; i--) {
       const el = elements[i]!;
       if (el.visible === false) continue;
+      if (el.locked || (el.groupId && elements.some((member) => member.groupId === el.groupId && member.locked))) continue;
       const pad = el.type === "path" ? 6 : 0;
       if (x >= el.x - pad && x <= el.x + el.width + pad && y >= el.y - pad && y <= el.y + Math.max(el.height, 1) + pad) return el;
     }
@@ -79,7 +80,7 @@ export function BuilderCanvas({ store, zoom }: { store: BuilderStore; zoom: numb
 
   const startMove = (p: { x: number; y: number }, ids: string[]) => {
     const els = elements.filter((e) => ids.includes(e.id));
-    if (!els.length) return;
+    if (!els.length || els.some((el) => el.locked)) return;
     setDrag({ mode: "move", startX: p.x, startY: p.y, orig: new Map(els.map((e) => [e.id, { x: e.x, y: e.y }])), box: bounds(els) });
   };
 
@@ -166,7 +167,8 @@ export function BuilderCanvas({ store, zoom }: { store: BuilderStore; zoom: numb
     if (drag?.mode === "marquee") {
       const m = { x: Math.min(drag.startX, drag.x), y: Math.min(drag.startY, drag.y), width: Math.abs(drag.x - drag.startX), height: Math.abs(drag.y - drag.startY) };
       if (m.width > 2 || m.height > 2) {
-        const hits = expandToGroups(elements, inMarquee(elements, m));
+        const editable = elements.filter((el) => !el.locked && (!el.groupId || !elements.some((member) => member.groupId === el.groupId && member.locked)));
+        const hits = expandToGroups(editable, inMarquee(editable, m));
         store.getState().setSelection([...new Set([...drag.base, ...hits])]);
       }
     }
