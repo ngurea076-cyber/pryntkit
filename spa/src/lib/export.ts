@@ -135,8 +135,17 @@ export function imageUrl(src: string): string {
 
 function imageSources(doc: DesignDocument): string[] {
   const out = new Set<string>();
-  for (const p of doc.pages) for (const el of p.elements as DesignElement[]) if (el.type === "image" && el.src) out.add(el.src);
+  for (const p of doc.pages) for (const el of p.elements as DesignElement[]) if (el.type === "image" && el.visible !== false && el.src) out.add(el.src);
   return [...out];
+}
+
+/** Force Cloudinary assets through the first-party API during export so bytes can be embedded. */
+function exportImageUrl(src: string): string {
+  const raw = imageUrl(src);
+  if (src.startsWith("data:")) return src;
+  const url = new URL(raw, window.location.origin);
+  if (/^\/api\/(?:template-assets|uploads)\//.test(url.pathname)) url.searchParams.set("inline", "1");
+  return url.toString();
 }
 
 async function blobToDataUrl(blob: Blob): Promise<string> {
@@ -151,17 +160,23 @@ async function blobToDataUrl(blob: Blob): Promise<string> {
 /** Fetches every image in the document (with the session cookie) and returns a resolver to data URLs. */
 async function embeddedImages(doc: DesignDocument): Promise<(src: string) => string> {
   const map = new Map<string, string>();
+  const missing: string[] = [];
   await Promise.all(
     imageSources(doc).map(async (src) => {
       if (src.startsWith("data:")) return;
       try {
-        const res = await fetch(imageUrl(src), { credentials: "include" });
-        if (res.ok) map.set(src, await blobToDataUrl(await res.blob()));
+        const url = exportImageUrl(src);
+        const parsedUrl = new URL(url);
+        const privateUpload = parsedUrl.pathname.includes("/api/uploads/");
+        const res = await fetch(url, { credentials: parsedUrl.origin === window.location.origin || privateUpload ? "include" : "omit" });
+        if (!res.ok) throw new Error(`Image request failed (${res.status})`);
+        map.set(src, await blobToDataUrl(await res.blob()));
       } catch {
-        /* a missing image simply isn't drawn */
+        missing.push(src);
       }
     }),
   );
+  if (missing.length) throw new Error("One or more design images could not be loaded for download. Re-select the missing photo or image, save, and try again.");
   return (src) => map.get(src) ?? (src.startsWith("data:") ? src : "");
 }
 
@@ -269,7 +284,7 @@ export async function exportPdf(doc: DesignDocument, opts: PdfOptions = {}): Pro
   for (let page = 0; page < doc.pages.length; page++) {
     if (page > 0) pdf.addPage([pageW, pageH], pageW > pageH ? "landscape" : "portrait");
     if (usesGoogleFonts) {
-      const raster = await exportRaster(doc, { page, dpi: 300, bleed: bleedMm > 0, format: "png" });
+      const raster = await exportRaster(doc, { page, dpi: 600, bleed: bleedMm > 0, format: "png" });
       pdf.addImage(await blobToDataUrl(raster), "PNG", slugMm * PT_PER_MM, slugMm * PT_PER_MM, artW * PT_PER_MM, artH * PT_PER_MM, undefined, "FAST");
       if (opts.cropMarks) {
         const s = slugMm * PT_PER_MM;

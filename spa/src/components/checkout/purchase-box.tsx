@@ -56,7 +56,7 @@ export function PurchaseBox({
       try {
         const { authorizationUrl } = await apiFetch<{ authorizationUrl: string }>(endpoint as `/${string}`, {
           method: "POST",
-          body: JSON.stringify(q?.campaign?.code ? { code: q.campaign.code } : {}),
+          body: JSON.stringify({ ...(q?.campaign?.code ? { code: q.campaign.code } : {}), next: pathname }),
         });
         window.location.assign(authorizationUrl);
       } catch (e) {

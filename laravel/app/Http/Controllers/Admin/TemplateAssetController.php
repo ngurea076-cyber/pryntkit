@@ -9,6 +9,7 @@ use App\Services\CloudinaryStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 /**
@@ -85,6 +86,15 @@ class TemplateAssetController extends Controller
             $url = $request->query('size') === 'thumb'
                 ? str_replace('/image/upload/', '/image/upload/c_limit,w_400,h_400,q_auto,f_auto/', $asset->cloudinary_url)
                 : $asset->cloudinary_url;
+            if ($request->boolean('inline')) {
+                $image = Http::timeout(25)->get($url);
+                abort_unless($image->successful(), 502, 'Template image could not be loaded from storage.');
+                return response($image->body(), 200, [
+                    'Content-Type' => $image->header('Content-Type') ?: $asset->mime_type,
+                    'Cache-Control' => 'public, max-age=31536000, immutable',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
             return redirect()->away($url)->header('Cache-Control', 'public, max-age=31536000, immutable');
         }
         $key = $request->query('size') === 'thumb' ? $asset->thumb_key : $asset->key;

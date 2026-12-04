@@ -5,6 +5,7 @@ import { Button } from "@pryntkit/ui/components/button";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { paymentReconciliationPath } from "@/lib/payments";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 type PaymentResult = { status: string; orderStatus: string };
 
@@ -12,6 +13,7 @@ type PaymentResult = { status: string; orderStatus: string };
 export function CheckoutCallback() {
   const [params] = useSearchParams();
   const reference = params.get("reference") ?? params.get("trxref");
+  const next = safeRedirectPath(params.get("next") ?? undefined, "/dashboard/purchases");
   const { user, loading: authLoading } = useAuth();
   const [result, setResult] = useState<PaymentResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,8 +76,8 @@ export function CheckoutCallback() {
         <>
           <CheckCircle2 className="size-12 text-success" aria-hidden />
           <h1 className="text-2xl font-semibold">Payment confirmed</h1>
-          <p className="text-sm text-muted-foreground">Your purchase is ready. You can find the template in your purchases.</p>
-          <Button asChild><Link to="/dashboard/purchases">View purchases</Link></Button>
+          <p className="text-sm text-muted-foreground">Your purchase is ready. You can now open the template and continue your design.</p>
+          <Button asChild><Link to={next}>{next.startsWith("/shared/") ? "Open invited design" : next === "/dashboard/purchases" ? "View purchases" : "Continue designing"}</Link></Button>
         </>
       ) : ["FAILED", "ABANDONED", "CANCELLED"].includes(result.status) ? (
         <>

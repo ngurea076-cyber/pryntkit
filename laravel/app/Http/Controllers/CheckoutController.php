@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Template;
 use App\Models\TemplateBundle;
+use App\Services\AccessService;
 use App\Services\Paystack;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -17,16 +18,31 @@ use Illuminate\Support\Str;
 
 class CheckoutController extends Controller
 {
-    public function __construct(private Paystack $paystack) {}
+    public function __construct(private Paystack $paystack, private AccessService $access) {}
 
     /** Buy the configured access period for a single premium template. */
     public function template(Request $request, Template $template): JsonResponse
     {
+        $next = $request->input('next', '/dashboard/purchases');
+        if (! is_string($next) || ! str_starts_with($next, '/') || str_starts_with($next, '//') || str_contains($next, '\\')) {
+            $next = '/dashboard/purchases';
+        }
         abort_if($template->status !== 'PUBLISHED', 404, 'Template not available');
 
         if ($template->access !== 'PREMIUM') {
             abort(422, 'This template is free — no purchase needed.');
         }
+        if ($template->is_private) {
+            $user = $request->user();
+            abort_if(
+                ! $user->isStaff()
+                    && $template->owner_id !== $user->id
+                    && $this->access->sharePermission($user->email, $template->id) !== 'USE',
+                403,
+                'This premium template is only available to invited users.',
+            );
+        }
+
         return $this->startCheckout(
             $request,
             kind: 'DIGITAL',
@@ -39,6 +55,7 @@ class CheckoutController extends Controller
                 'total_cents' => (int) $template->price_cents,
                 'access_days' => max(1, (int) $template->access_days),
             ],
+            returnPath: $next,
         );
     }
 
@@ -62,11 +79,11 @@ class CheckoutController extends Controller
         );
     }
 
-    private function startCheckout(Request $request, string $kind, int $amountCents, array $item): JsonResponse
+    private function startCheckout(Request $request, string $kind, int $amountCents, array $item, string $returnPath = '/dashboard/purchases'): JsonResponse
     {
         $user = $request->user();
 
-        return DB::transaction(function () use ($request, $user, $kind, $amountCents, $item) {
+        return DB::transaction(function () use ($request, $user, $kind, $amountCents, $item, $returnPath) {
             $order = Order::create([
                 'user_id' => $user->id,
                 'kind' => $kind,
@@ -100,11 +117,15 @@ class CheckoutController extends Controller
             ]);
 
             try {
+                $callbackUrl = rtrim((string) config('app.frontend_url'), '/').'/checkout/callback?'.http_build_query([
+                    'reference' => $reference,
+                    'next' => $returnPath,
+                ]);
                 $init = $this->paystack->initialize(
                     reference: $reference,
                     amountCents: $amountCents,
                     email: $user->email,
-                    callbackUrl: rtrim((string) config('app.frontend_url'), '/').'/checkout/callback?reference='.$reference,
+                    callbackUrl: $callbackUrl,
                     metadata: ['order_id' => $order->id, 'user_id' => $user->id],
                 );
             } catch (RequestException $e) {

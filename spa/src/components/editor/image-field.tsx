@@ -120,7 +120,7 @@ export function ImageField({
     if (file.size > MAX_SOURCE_BYTES) return setError("Images must be 30 MB or smaller before optimization.");
     setBusy(true);
     try {
-      const prepared = await prepareImageUpload(file, { maxDimension: 2400, targetBytes: 1.5 * 1024 * 1024, maxUploadBytes: 8 * 1024 * 1024 });
+      const prepared = await prepareImageUpload(file, { maxDimension: 4000, targetBytes: 3 * 1024 * 1024, maxUploadBytes: 8 * 1024 * 1024 });
       if (target.ephemeral) {
         const bitmap = await createImageBitmap(prepared);
         const { width, height } = bitmap;

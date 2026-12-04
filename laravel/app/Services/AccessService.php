@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
  * Central access rules for templates:
  *  - FREE templates: anyone may edit; downloading requires login unless guest downloads are enabled.
  *  - PREMIUM templates: editing and downloading require a paid entitlement.
- *  - PRIVATE templates (invite only): require a "USE" share (owners and staff always allowed).
+ *  - PRIVATE templates (invite only): require a "USE" share, and premium access still requires payment.
  */
 class AccessService
 {
@@ -56,7 +56,8 @@ class AccessService
     public function canEdit(?User $user, Template $template): bool
     {
         if ($template->is_private) {
-            return $this->privilegedForPrivate($user, $template);
+            return $this->hasPrivateUsePermission($user, $template)
+                && ($template->access !== 'PREMIUM' || $this->premiumAllowed($user, $template));
         }
         if ($template->access === 'FREE') {
             return true;
@@ -71,7 +72,8 @@ class AccessService
             return ! $template->is_private && $template->access === 'FREE' && $template->allow_guest_download;
         }
         if ($template->is_private) {
-            return $this->privilegedForPrivate($user, $template);
+            return $this->hasPrivateUsePermission($user, $template)
+                && ($template->access !== 'PREMIUM' || $this->premiumAllowed($user, $template));
         }
         if ($template->access === 'FREE') {
             return true;
@@ -97,7 +99,7 @@ class AccessService
             || $this->hasActiveEntitlement($user->id, $template->id);
     }
 
-    private function privilegedForPrivate(?User $user, Template $template): bool
+    private function hasPrivateUsePermission(?User $user, Template $template): bool
     {
         if (! $user) {
             return false;

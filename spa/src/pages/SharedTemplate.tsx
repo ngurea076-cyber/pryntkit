@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { Button } from "@pryntkit/ui/components/button";
 import { CustomizeButton } from "@/components/catalog/customize-button";
+import { PurchaseBox } from "@/components/checkout/purchase-box";
 import { api, ApiError } from "@/lib/api";
-import { getTemplate } from "@/lib/catalog";
+import { formatPrice, getTemplate } from "@/lib/catalog";
 import { useAuth } from "@/lib/auth";
 
 interface SharedTemplateData {
@@ -11,6 +12,9 @@ interface SharedTemplateData {
   slug: string;
   title: string;
   description: string;
+  access: "FREE" | "PREMIUM";
+  priceCents: number;
+  accessDays: number;
   permission: "VIEW" | "USE";
   canUse: boolean;
 }
@@ -65,6 +69,20 @@ export function SharedTemplate() {
 
   if (state.kind === "missing" || state.kind === "error") {
     return <div className="mx-auto max-w-lg px-4 py-24 text-center"><h1 className="text-xl font-medium">This invitation is unavailable</h1><p className="mt-2 text-sm text-muted-foreground">It may have expired, been revoked, or been sent to a different account.</p><Link to="/dashboard/designs" className="mt-4 inline-block text-sm text-primary">Go to My designs</Link></div>;
+  }
+
+  if (!state.data.canUse && state.data.permission === "USE" && state.data.access === "PREMIUM") {
+    return (
+      <section className="mx-auto grid min-h-[55vh] max-w-xl content-center justify-items-center gap-5 px-4 py-16 text-center">
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">Premium invitation</p>
+        <h1 className="text-3xl font-medium">{state.data.title}</h1>
+        <p className="max-w-md text-sm text-muted-foreground">This premium template was shared with you. Purchase access to open it, save your own editable design, and download it.</p>
+        <div className="w-full max-w-sm">
+          <PurchaseBox kind="template" id={state.data.id} verb={`Buy ${state.data.accessDays}-day access`} accessNote={`Regular price ${formatPrice({ access: "premium", priceCents: state.data.priceCents })}`} />
+        </div>
+        <Link to="/dashboard/shared" className="text-sm text-muted-foreground hover:text-foreground">Back to Shared with me</Link>
+      </section>
+    );
   }
 
   if (!state.data.canUse) {

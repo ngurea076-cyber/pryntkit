@@ -8,6 +8,7 @@ use App\Services\CloudinaryStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class UploadController extends Controller
@@ -29,7 +30,7 @@ class UploadController extends Controller
         ]);
 
         $binary = file_get_contents($request->file('file')->getRealPath());
-        $result = $this->images->process($binary);
+        $result = $this->images->process($binary, 4000);
 
         $id = (string) Str::uuid();
         $storageName = hash('sha256', $request->user()->id.'|'.$id.'|'.$result['data']);
@@ -74,6 +75,16 @@ class UploadController extends Controller
             $url = $variant === 'thumb'
                 ? str_replace('/image/upload/', '/image/upload/c_limit,w_400,h_400,q_auto,f_auto/', $upload->cloudinary_url)
                 : $upload->cloudinary_url;
+            if ($request->boolean('inline')) {
+                $image = Http::timeout(25)->get($url);
+                abort_unless($image->successful(), 502, 'Your photo could not be loaded from storage.');
+                return response($image->body(), 200, [
+                    'Content-Type' => $image->header('Content-Type') ?: $upload->mime_type,
+                    'Cache-Control' => 'private, no-store, no-cache, max-age=0',
+                    'Pragma' => 'no-cache',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
             return redirect()->away($url)->header('Cache-Control', 'private, no-store, no-cache, max-age=0');
         }
         $key = $variant === 'thumb' ? $upload->thumb_key : $upload->key;
