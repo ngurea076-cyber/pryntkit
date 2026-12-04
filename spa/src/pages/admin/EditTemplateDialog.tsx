@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { api, apiUpload } from "@/lib/api";
+import { prepareImageUpload } from "@/lib/image-upload";
 import { Button, Input } from "@/components/ui";
 import { errorText, Field, Modal } from "./shared";
 
@@ -127,11 +128,13 @@ function Thumbnail({ tpl }: { tpl: EditableTemplate }) {
   async function upload(file: File) {
     setMsg(null);
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return setMsg({ kind: "error", text: "Use a JPG, PNG or WebP image." });
-    if (file.size > 10 * 1024 * 1024) return setMsg({ kind: "error", text: "Images can be up to 10 MB." });
     setBusy(true);
     try {
+      // Shared hosts often enforce a smaller PHP upload limit than Laravel's 10 MB rule.
+      // Resize/re-encode in the browser so large camera images arrive well below that limit.
+      const prepared = await prepareImageUpload(file, { maxDimension: 1800, targetBytes: 850_000, maxUploadBytes: 1_500_000 });
       const body = new FormData();
-      body.append("file", file);
+      body.append("file", prepared);
       const r = await apiUpload<{ thumbnailUrl: string; cropped: boolean }>(`/admin/templates/${tpl.id}/thumbnail`, body);
       setCurrent(r.thumbnailUrl);
       setMsg({ kind: "info", text: r.cropped ? "Saved. The image wasn't square, so it was centre-cropped to 1:1." : "Saved." });

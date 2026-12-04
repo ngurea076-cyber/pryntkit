@@ -223,7 +223,13 @@ class AdminTemplateController extends Controller
      */
     public function uploadThumbnail(Request $request, Template $template): JsonResponse
     {
-        $request->validate(['file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:10240']]);
+        $request->validate(
+            ['file' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:10240']],
+            [
+                'file.uploaded' => 'The image exceeded the server upload limit. Choose a smaller image or increase PHP upload_max_filesize and post_max_size.',
+                'file.max' => 'The image must be 10 MB or smaller.',
+            ],
+        );
         $source = @imagecreatefromstring(file_get_contents($request->file('file')->getRealPath()));
         abort_if(! $source, 422, 'That file is not an image we can read.');
         $w = imagesx($source);
