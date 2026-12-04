@@ -26,6 +26,14 @@ const FONT_FILES = [
 const GOOGLE_FONTS: Partial<Record<TextElement["fontFamily"], string>> = {
   poppins: "Poppins", montserrat: "Montserrat", roboto: "Roboto", openSans: "Open Sans",
   playfairDisplay: "Playfair Display", merriweather: "Merriweather", oswald: "Oswald", dmSans: "DM Sans",
+  inter: "Inter", lato: "Lato", nunito: "Nunito", nunitoSans: "Nunito Sans", raleway: "Raleway", workSans: "Work Sans",
+  sourceSans3: "Source Sans 3", sourceSerif4: "Source Serif 4", ubuntu: "Ubuntu", rubik: "Rubik", manrope: "Manrope", outfit: "Outfit",
+  plusJakartaSans: "Plus Jakarta Sans", spaceGrotesk: "Space Grotesk", lexend: "Lexend", barlow: "Barlow", barlowCondensed: "Barlow Condensed",
+  titilliumWeb: "Titillium Web", bebasNeue: "Bebas Neue", anton: "Anton", teko: "Teko", archivo: "Archivo", archivoBlack: "Archivo Black",
+  urbanist: "Urbanist", quicksand: "Quicksand", comfortaa: "Comfortaa", josefinSans: "Josefin Sans", josefinSlab: "Josefin Slab",
+  cormorantGaramond: "Cormorant Garamond", libreBaskerville: "Libre Baskerville", bitter: "Bitter", crimsonText: "Crimson Text",
+  ebGaramond: "EB Garamond", spectral: "Spectral", abrilFatface: "Abril Fatface", caveat: "Caveat", dancingScript: "Dancing Script",
+  pacifico: "Pacifico", greatVibes: "Great Vibes",
 };
 
 const INTER: Record<number, string> = { 400: "Inter_400Regular", 500: "Inter_500Medium", 600: "Inter_600SemiBold", 700: "Inter_700Bold", 800: "Inter_800ExtraBold" };
@@ -72,24 +80,18 @@ function toBase64(buf: ArrayBuffer): string {
 /** @font-face rules for the SVG itself, so a rasterised SVG uses the real fonts. */
 async function embeddedGoogleFontCss(doc: DesignDocument, page: number): Promise<string> {
   const pageElements = doc.pages[page]?.elements ?? [];
-  const wanted = new Map<string, Set<string>>();
+  const wanted = new Set<string>();
   for (const el of pageElements) {
     if (el.type !== "text" && el.type !== "calendar") continue;
     const family = GOOGLE_FONTS[el.fontFamily];
     if (!family) continue;
-    const entries = wanted.get(family) ?? new Set<string>();
-    if (el.type === "text") entries.add(`${el.fontWeight}:${el.italic ? "italic" : "normal"}`);
-    else { entries.add("400:normal"); entries.add("700:normal"); }
-    wanted.set(family, entries);
+    wanted.add(family);
   }
   const css: string[] = [];
-  for (const [family, requested] of wanted) {
-    const variants = [...requested].map((v) => {
-      const [weight, style] = v.split(":");
-      return `${style === "italic" ? 1 : 0},${weight}`;
-    }).sort();
-    const googleSpec = variants.join(";");
-    const query = new URLSearchParams({ family: `${family}:ital,wght@${googleSpec}`, display: "swap" });
+  for (const family of wanted) {
+    // Fetch the family's default face and let the browser synthesize requested weight/italic
+    // styles where that font does not publish a matching static variant (e.g. display faces).
+    const query = new URLSearchParams({ family, display: "swap" });
     let sheet: string;
     try {
       const response = await fetch(`https://fonts.googleapis.com/css2?${query}`);
@@ -102,7 +104,6 @@ async function embeddedGoogleFontCss(doc: DesignDocument, page: number): Promise
     for (const block of blocks) {
       const weight = block.match(/font-weight:\s*(\d+)/)?.[1] ?? "400";
       const style = /font-style:\s*italic/.test(block) ? "italic" : "normal";
-      if (!requested.has(`${weight}:${style}`)) continue;
       const source = block.match(/src:\s*url\((https:[^)]+)\)\s*format\('(woff2|truetype)'\)/);
       if (!source) continue;
       try { css.push(`@font-face{font-family:"${family}";font-style:${style};font-weight:${weight};src:url(data:font/woff2;base64,${await googleFontBase64(source[1]!)}) format("woff2");${block.match(/unicode-range:\s*([^;]+);/)?.[0] ?? ""}}`); } catch { /* use the bundled fallback */ }

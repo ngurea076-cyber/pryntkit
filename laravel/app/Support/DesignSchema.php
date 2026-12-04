@@ -15,7 +15,13 @@ final class DesignSchema
 {
     public const FIELD_TYPES = ['text', 'multiline', 'date', 'color', 'select', 'checkbox', 'qr', 'image'];
 
-    public const FONT_FAMILIES = ['sans', 'serif', 'display', 'poppins', 'montserrat', 'roboto', 'openSans', 'playfairDisplay', 'merriweather', 'oswald', 'dmSans'];
+    public const FONT_FAMILIES = [
+        'sans', 'serif', 'display', 'poppins', 'montserrat', 'roboto', 'openSans', 'playfairDisplay', 'merriweather', 'oswald', 'dmSans',
+        'inter', 'lato', 'nunito', 'nunitoSans', 'raleway', 'workSans', 'sourceSans3', 'sourceSerif4', 'ubuntu', 'rubik', 'manrope', 'outfit',
+        'plusJakartaSans', 'spaceGrotesk', 'lexend', 'barlow', 'barlowCondensed', 'titilliumWeb', 'bebasNeue', 'anton', 'teko', 'archivo',
+        'archivoBlack', 'urbanist', 'quicksand', 'comfortaa', 'josefinSans', 'josefinSlab', 'cormorantGaramond', 'libreBaskerville', 'bitter',
+        'crimsonText', 'ebGaramond', 'spectral', 'abrilFatface', 'caveat', 'dancingScript', 'pacifico', 'greatVibes',
+    ];
 
     /** Properties a field may write, per element type. */
     public const EDITABLE_PROPERTIES = [

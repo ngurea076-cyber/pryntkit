@@ -67,7 +67,26 @@ export const pathElement = z.object({
   rounded: z.boolean().optional(),
 });
 
-export const FONT_FAMILIES = ["sans", "serif", "display", "poppins", "montserrat", "roboto", "openSans", "playfairDisplay", "merriweather", "oswald", "dmSans"] as const;
+export const FONT_FAMILIES = [
+  "sans", "serif", "display", "poppins", "montserrat", "roboto", "openSans", "playfairDisplay", "merriweather", "oswald", "dmSans",
+  "inter", "lato", "nunito", "nunitoSans", "raleway", "workSans", "sourceSans3", "sourceSerif4", "ubuntu", "rubik", "manrope", "outfit",
+  "plusJakartaSans", "spaceGrotesk", "lexend", "barlow", "barlowCondensed", "titilliumWeb", "bebasNeue", "anton", "teko", "archivo",
+  "archivoBlack", "urbanist", "quicksand", "comfortaa", "josefinSans", "josefinSlab", "cormorantGaramond", "libreBaskerville", "bitter",
+  "crimsonText", "ebGaramond", "spectral", "abrilFatface", "caveat", "dancingScript", "pacifico", "greatVibes",
+] as const;
+
+export const FONT_LABELS: Record<(typeof FONT_FAMILIES)[number], string> = {
+  sans: "Inter (default)", serif: "Lora", display: "Inter Display", poppins: "Poppins", montserrat: "Montserrat", roboto: "Roboto",
+  openSans: "Open Sans", playfairDisplay: "Playfair Display", merriweather: "Merriweather", oswald: "Oswald", dmSans: "DM Sans",
+  inter: "Inter", lato: "Lato", nunito: "Nunito", nunitoSans: "Nunito Sans", raleway: "Raleway", workSans: "Work Sans",
+  sourceSans3: "Source Sans 3", sourceSerif4: "Source Serif 4", ubuntu: "Ubuntu", rubik: "Rubik", manrope: "Manrope", outfit: "Outfit",
+  plusJakartaSans: "Plus Jakarta Sans", spaceGrotesk: "Space Grotesk", lexend: "Lexend", barlow: "Barlow", barlowCondensed: "Barlow Condensed",
+  titilliumWeb: "Titillium Web", bebasNeue: "Bebas Neue", anton: "Anton", teko: "Teko", archivo: "Archivo", archivoBlack: "Archivo Black",
+  urbanist: "Urbanist", quicksand: "Quicksand", comfortaa: "Comfortaa", josefinSans: "Josefin Sans", josefinSlab: "Josefin Slab",
+  cormorantGaramond: "Cormorant Garamond", libreBaskerville: "Libre Baskerville", bitter: "Bitter", crimsonText: "Crimson Text",
+  ebGaramond: "EB Garamond", spectral: "Spectral", abrilFatface: "Abril Fatface", caveat: "Caveat", dancingScript: "Dancing Script",
+  pacifico: "Pacifico", greatVibes: "Great Vibes",
+};
 
 export const textElement = z.object({
   ...base,

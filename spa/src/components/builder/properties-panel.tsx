@@ -1,5 +1,5 @@
 import { imageUrl } from "@/lib/export";
-import { EDITABLE_PROPERTIES, SEMICOLON_NEW_LINE_HELP, type DesignElement, type DesignPage } from "@pryntkit/design-schema";
+import { EDITABLE_PROPERTIES, FONT_FAMILIES, FONT_LABELS, SEMICOLON_NEW_LINE_HELP, type DesignElement, type DesignPage } from "@pryntkit/design-schema";
 import { Input, Textarea } from "@pryntkit/ui/components/input";
 import { AiWrite } from "@/components/ai/ai-write";
 import { Checkbox, Label } from "@pryntkit/ui/components/primitives";
@@ -230,17 +230,7 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
             <div className="grid gap-1">
               <Label htmlFor="p-font" className="text-xs text-muted-foreground">Font</Label>
               <select id="p-font" className={sel} value={el.fontFamily} onChange={(e) => up({ fontFamily: e.target.value as typeof el.fontFamily })}>
-                <option value="sans">Inter</option>
-                <option value="serif">Lora</option>
-                <option value="display">Inter Display</option>
-                <option value="poppins">Poppins</option>
-                <option value="montserrat">Montserrat</option>
-                <option value="roboto">Roboto</option>
-                <option value="openSans">Open Sans</option>
-                <option value="playfairDisplay">Playfair Display</option>
-                <option value="merriweather">Merriweather</option>
-                <option value="oswald">Oswald</option>
-                <option value="dmSans">DM Sans</option>
+                {FONT_FAMILIES.map((family) => <option key={family} value={family}>{FONT_LABELS[family]}</option>)}
               </select>
             </div>
             <div className="grid gap-1">
@@ -414,17 +404,7 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
             <div className="grid gap-1">
               <Label htmlFor="p-cfont" className="text-xs text-muted-foreground">Font</Label>
               <select id="p-cfont" className={sel} value={el.fontFamily} onChange={(e) => up({ fontFamily: e.target.value as typeof el.fontFamily })}>
-                <option value="sans">Inter</option>
-                <option value="serif">Lora</option>
-                <option value="display">Inter Display</option>
-                <option value="poppins">Poppins</option>
-                <option value="montserrat">Montserrat</option>
-                <option value="roboto">Roboto</option>
-                <option value="openSans">Open Sans</option>
-                <option value="playfairDisplay">Playfair Display</option>
-                <option value="merriweather">Merriweather</option>
-                <option value="oswald">Oswald</option>
-                <option value="dmSans">DM Sans</option>
+                {FONT_FAMILIES.map((family) => <option key={family} value={family}>{FONT_LABELS[family]}</option>)}
               </select>
             </div>
           </div>
