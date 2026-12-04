@@ -6,6 +6,7 @@ import { Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { apiFetch, apiUpload } from "@/lib/api";
 import { useBuilderEndpoints } from "./builder-endpoints";
+import { isSupportedImage, prepareImageUpload } from "@/lib/image-upload";
 
 export interface TemplateAsset {
   id: string;
@@ -15,28 +16,29 @@ export interface TemplateAsset {
   url: string;
 }
 
-const ACCEPT = "image/jpeg,image/png,image/webp";
-const MAX_BYTES = 10 * 1024 * 1024;
+const ACCEPT = "image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif";
+const MAX_SOURCE_BYTES = 30 * 1024 * 1024;
 
 async function uploadAsset(file: File, base: string): Promise<TemplateAsset> {
+  const prepared = await prepareImageUpload(file, { maxDimension: 4000, targetBytes: 2.5 * 1024 * 1024, maxUploadBytes: 10 * 1024 * 1024 });
   const sign = await apiFetch<{ enabled: boolean; id?: string; cloudName?: string; apiKey?: string; timestamp?: number; publicId?: string; signature?: string }>(`${base}/sign`);
   if (sign.enabled && sign.id && sign.cloudName && sign.apiKey && sign.timestamp && sign.publicId && sign.signature) {
     const body = new FormData();
-    body.append("file", file);
+    body.append("file", prepared);
     body.append("public_id", sign.publicId);
     body.append("timestamp", String(sign.timestamp));
     body.append("api_key", sign.apiKey);
     body.append("signature", sign.signature);
     const response = await fetch(`https://api.cloudinary.com/v1_1/${sign.cloudName}/image/upload`, { method: "POST", body });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error?.message ?? "Cloudinary image upload failed.");
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error?.message ?? `Cloudinary upload failed (${response.status}).`);
     return apiFetch<TemplateAsset>(`${base}/register`, {
       method: "POST",
       body: JSON.stringify({ id: sign.id, public_id: result.public_id, version: result.version, signature: result.signature, width: result.width, height: result.height, bytes: result.bytes, format: result.format, name: file.name }),
     });
   }
   const body = new FormData();
-  body.append("file", file);
+  body.append("file", prepared);
   // Multipart: the browser sets the boundary; same-origin cookies authenticate the request.
   return apiUpload<TemplateAsset>(base, body);
 }
@@ -65,8 +67,8 @@ export function AssetPicker({ open, onOpenChange, onPick }: { open: boolean; onO
     try {
       let last: TemplateAsset | null = null;
       for (const file of [...files].slice(0, 10)) {
-        if (!ACCEPT.split(",").includes(file.type)) throw new Error(`${file.name}: use JPG, PNG or WebP`);
-        if (file.size > MAX_BYTES) throw new Error(`${file.name}: images must be 10 MB or smaller`);
+        if (!isSupportedImage(file)) throw new Error(`${file.name}: use JPG, PNG, WebP, AVIF or HEIC`);
+        if (file.size > MAX_SOURCE_BYTES) throw new Error(`${file.name}: images must be 30 MB or smaller before optimization`);
         last = await uploadAsset(file, assetsBase);
       }
       await qc.invalidateQueries({ queryKey: ["template-assets", assetsBase] });
@@ -98,7 +100,7 @@ export function AssetPicker({ open, onOpenChange, onPick }: { open: boolean; onO
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Choose an image</DialogTitle>
-          <DialogDescription>Upload from your computer or reuse an image from the template library. JPG, PNG (transparency kept) or WebP, up to 10 MB.</DialogDescription>
+          <DialogDescription>Upload from your computer or reuse an image from the template library. JPG, PNG, WebP, AVIF or HEIC, up to 30 MB before optimization.</DialogDescription>
         </DialogHeader>
 
         <input ref={input} type="file" accept={ACCEPT} multiple className="sr-only" aria-label="Upload images" onChange={(e) => void onFiles(e.target.files)} />
@@ -114,7 +116,7 @@ export function AssetPicker({ open, onOpenChange, onPick }: { open: boolean; onO
           className="flex h-28 flex-col items-center justify-center gap-2 rounded-md border border-dashed bg-surface text-sm text-muted-foreground hover:border-ink/40 hover:text-foreground disabled:opacity-60"
         >
           <Upload className="size-5" aria-hidden />
-          {busy ? "Uploading…" : "Upload from this computer (or drop files here)"}
+          {busy ? "Preparing and uploading..." : "Upload from this computer (or drop files here)"}
         </button>
         {error && <p className="text-sm text-destructive">{error}</p>}
 

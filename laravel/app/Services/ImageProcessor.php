@@ -21,23 +21,24 @@ class ImageProcessor
             throw new RuntimeException('That file is not a readable image.');
         }
 
-        // Keep transparency for PNGs; everything else becomes JPEG.
-        $hasAlpha = $this->looksLikePng($binary);
+        // Preserve transparency for PNG and WebP images. Convert photos to JPEG.
+        $format = $this->outputFormat($binary);
+        $hasAlpha = in_array($format, ['png', 'webp'], true);
 
         [$full, $w, $h] = $this->resized($src, $maxDim, $hasAlpha);
         [$thumb] = $this->resized($src, $thumbDim, $hasAlpha);
         imagedestroy($src);
 
-        $data = $this->encode($full, $hasAlpha);
-        $thumbData = $this->encode($thumb, $hasAlpha);
+        $data = $this->encode($full, $format);
+        $thumbData = $this->encode($thumb, $format);
         imagedestroy($full);
         imagedestroy($thumb);
 
         return [
             'data' => $data,
             'thumb' => $thumbData,
-            'mime' => $hasAlpha ? 'image/png' : 'image/jpeg',
-            'ext' => $hasAlpha ? 'png' : 'jpg',
+            'mime' => match ($format) { 'png' => 'image/png', 'webp' => 'image/webp', default => 'image/jpeg' },
+            'ext' => $format === 'jpeg' ? 'jpg' : $format,
             'width' => $w,
             'height' => $h,
         ];
@@ -65,20 +66,27 @@ class ImageProcessor
         return [$dst, $nw, $nh];
     }
 
-    private function encode(\GdImage $img, bool $alpha): string
+    private function encode(\GdImage $img, string $format): string
     {
         ob_start();
-        if ($alpha) {
+        if ($format === 'png') {
             imagepng($img, null, 6);
+        } elseif ($format === 'webp' && function_exists('imagewebp')) {
+            imagewebp($img, null, 86);
         } else {
-            imagejpeg($img, null, 82);
+            imagejpeg($img, null, 86);
         }
 
         return (string) ob_get_clean();
     }
 
-    private function looksLikePng(string $binary): bool
+    private function outputFormat(string $binary): string
     {
-        return str_starts_with($binary, "\x89PNG");
+        $info = @getimagesizefromstring($binary);
+        return match ($info['mime'] ?? '') {
+            'image/png' => 'png',
+            'image/webp' => function_exists('imagewebp') ? 'webp' : 'jpeg',
+            default => 'jpeg',
+        };
     }
 }

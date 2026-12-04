@@ -43,8 +43,13 @@ class CloudinaryStorage
         abort_unless(hash_equals($expectedSignature, $responseSignature), 422, 'Cloudinary upload could not be verified.');
 
         $format = strtolower((string) $data['format']);
-        abort_unless(in_array($format, ['jpg', 'jpeg', 'png', 'webp'], true), 422, 'Unsupported image format.');
-        $mime = $format === 'png' ? 'image/png' : ($format === 'webp' ? 'image/webp' : 'image/jpeg');
+        abort_unless(in_array($format, ['jpg', 'jpeg', 'png', 'webp', 'avif'], true), 422, 'Unsupported image format.');
+        $mime = match ($format) {
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            'avif' => 'image/avif',
+            default => 'image/jpeg',
+        };
         $cloud = config('services.cloudinary.cloud_name');
         $url = "https://res.cloudinary.com/{$cloud}/image/upload/v{$version}/{$publicId}.{$format}";
 
