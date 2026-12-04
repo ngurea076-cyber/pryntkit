@@ -221,9 +221,52 @@ function renderCalendar(el: CalendarElement, fontResolver?: FontResolver, ctx: R
   return `<g${commonAttrs(el)}>${out.join("")}</g>`;
 }
 
-function renderText(el: TextElement, fontResolver?: FontResolver): string {
+function approximateTextWidth(text: string, el: TextElement): number {
+  const weightFactor = el.fontWeight >= 700 ? 1.04 : 1;
+  const glyphUnits = Array.from(text).reduce((total, ch) => {
+    if (/\s/.test(ch)) return total + 0.3;
+    if (/[ilI1|.,:;'!]/.test(ch)) return total + 0.3;
+    if (/[mwMW@%&]/.test(ch)) return total + 0.82;
+    if (/[A-Z0-9]/.test(ch)) return total + 0.62;
+    if (/[\u2e80-\uffff]/.test(ch)) return total + 1;
+    return total + 0.52;
+  }, 0);
+  return glyphUnits * el.fontSize * weightFactor + Math.max(0, Array.from(text).length - 1) * el.letterSpacing;
+}
+
+function wrappedTextLines(text: string, el: TextElement): string[] {
+  const maxWidth = Math.max(1, el.width * 0.97);
+  const lines: string[] = [];
+  for (const paragraph of text.split("\n")) {
+    const words = paragraph.trim().split(/\s+/).filter(Boolean);
+    let line = "";
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (approximateTextWidth(candidate, el) <= maxWidth) {
+        line = candidate;
+        continue;
+      }
+      if (line) lines.push(line);
+      line = "";
+      let part = "";
+      for (const char of Array.from(word)) {
+        if (part && approximateTextWidth(part + char, el) > maxWidth) {
+          lines.push(part);
+          part = char;
+        } else {
+          part += char;
+        }
+      }
+      line = part;
+    }
+    lines.push(line);
+  }
+  return lines.length ? lines : [""];
+}
+
+function renderText(el: TextElement, clipId: string, fontResolver?: FontResolver): string {
   if (el.boxes) return renderBoxedText(el, fontResolver);
-  const lines = (el.uppercase ? el.text.toUpperCase() : el.text).split("\n");
+  const lines = wrappedTextLines(el.uppercase ? el.text.toUpperCase() : el.text, el);
   const anchor = el.align === "center" ? "middle" : el.align === "right" ? "end" : "start";
   const x = el.align === "center" ? el.x + el.width / 2 : el.align === "right" ? el.x + el.width : el.x;
   const firstBaseline = el.y + el.fontSize * ASCENT_RATIO;
@@ -245,7 +288,9 @@ function renderText(el: TextElement, fontResolver?: FontResolver): string {
   const tspans = lines
     .map((line, i) => `<tspan x="${num(x)}"${i === 0 ? "" : ` dy="${num(lineGap)}"`}>${escapeXml(line)}</tspan>`)
     .join("");
-  return `<text ${attrs}${commonAttrs(el)}>${tspans}</text>`;
+  const safeId = el.id.replace(/[^a-zA-Z0-9_-]/g, "-");
+  const textClipId = `${clipId}-text-${safeId}`;
+  return `<defs><clipPath id="${textClipId}" clipPathUnits="userSpaceOnUse"><rect x="${num(el.x)}" y="${num(el.y)}" width="${num(el.width)}" height="${num(el.height)}"/></clipPath></defs><g${commonAttrs(el)} clip-path="url(#${textClipId})"><text ${attrs}>${tspans}</text></g>`;
 }
 
 /** QR code as merged vector rectangles (one path), never a raster image. */
@@ -326,7 +371,7 @@ function renderElement(el: DesignElement, clipId: string, fontResolver?: FontRes
       return attrs ? `<g${attrs}>${path}</g>` : path;
     }
     case "text":
-      return renderText(el, fontResolver);
+      return renderText(el, clipId, fontResolver);
     case "qr":
       return renderQr(el);
     case "image":
@@ -499,11 +544,8 @@ export function textWarnings(doc: DesignDocument, pageIndex?: number): TextWarni
         if (lineWidth(boxed.lines.length, boxed.cellH, boxed.gap) > el.height * 1.05) warnings.push({ elementId: el.id, kind: "too_tall" });
         continue;
       }
-      const lines = (el.uppercase ? el.text.toUpperCase() : el.text).split("\n");
-      const factor = (el.fontWeight >= 700 ? 0.6 : 0.53) * (el.fontFamily === "serif" ? 0.95 : 1);
-      const widest = Math.max(
-        ...lines.map((l) => l.length * el.fontSize * factor + Math.max(0, l.length - 1) * el.letterSpacing),
-      );
+      const lines = wrappedTextLines(el.uppercase ? el.text.toUpperCase() : el.text, el);
+      const widest = Math.max(...lines.map((line) => approximateTextWidth(line, el)));
       if (widest > el.width * 1.05) warnings.push({ elementId: el.id, kind: "too_wide" });
       const height = el.fontSize * (1 + (lines.length - 1) * el.lineHeight);
       if (height > el.height * 1.1) warnings.push({ elementId: el.id, kind: "too_tall" });
