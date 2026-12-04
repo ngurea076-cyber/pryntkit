@@ -1,5 +1,5 @@
 import { imageUrl } from "@/lib/export";
-import { EDITABLE_PROPERTIES, type DesignElement, type DesignPage } from "@pryntkit/design-schema";
+import { EDITABLE_PROPERTIES, SEMICOLON_NEW_LINE_HELP, type DesignElement, type DesignPage } from "@pryntkit/design-schema";
 import { Input, Textarea } from "@pryntkit/ui/components/input";
 import { AiWrite } from "@/components/ai/ai-write";
 import { Checkbox, Label } from "@pryntkit/ui/components/primitives";
@@ -116,6 +116,23 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
   const el = doc.pages[page]?.elements.find((e) => e.id === selectedId);
   const [pickerOpen, setPickerOpen] = useState(false);
   const up = (patch: Partial<DesignElement>) => el && store.getState().updateElement(el.id, patch);
+  const toggleSemicolonLines = (enabled: boolean) => {
+    if (!el || el.type !== "text") return;
+    store.getState().apply((s) => {
+      const current = s.doc.pages[page]!.elements.find((item) => item.id === el.id);
+      if (current?.type === "text") current.semicolonNewLines = enabled;
+      const linkedField = s.fields.find((field) => field.targets.some((target) => target.elementId === el.id && target.property === "text"));
+      if (linkedField) {
+        if (enabled && !linkedField.help?.includes(SEMICOLON_NEW_LINE_HELP)) {
+          linkedField.help = linkedField.help ? `${linkedField.help} ${SEMICOLON_NEW_LINE_HELP}` : SEMICOLON_NEW_LINE_HELP;
+        } else if (!enabled && linkedField.help?.includes(SEMICOLON_NEW_LINE_HELP)) {
+          const help = linkedField.help.replace(SEMICOLON_NEW_LINE_HELP, "").trim();
+          linkedField.help = help || undefined;
+        }
+      }
+      return s;
+    }, `semicolon-lines:${el.id}`);
+  };
 
   if (selectedCount > 1) {
     return (
@@ -184,6 +201,13 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
           <div className="grid gap-1">
             <Label htmlFor="p-text" className="text-xs text-muted-foreground">Text</Label>
             <Textarea id="p-text" rows={3} value={el.text} maxLength={2000} onChange={(e) => up({ text: e.target.value })} />
+            <div className="grid gap-1">
+              <Label className="font-normal">
+                <Checkbox checked={!!el.semicolonNewLines} onCheckedChange={(value) => toggleSemicolonLines(value === true)} />
+                Semicolons start new lines
+              </Label>
+              <p className="text-xs text-muted-foreground">For a list, enter each item separated by ;. The customer form will explain this when the text is editable.</p>
+            </div>
             {(() => {
               // If this text is a customer field, respect that field's limits.
               const field = fields.find((f) => f.targets.some((t) => t.elementId === el.id && t.property === "text"));

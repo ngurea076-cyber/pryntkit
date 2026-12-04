@@ -277,7 +277,8 @@ function wrappedTextLines(text: string, el: TextElement): string[] {
 
 function renderText(el: TextElement, clipId: string, fontResolver?: FontResolver): string {
   if (el.boxes) return renderBoxedText(el, fontResolver);
-  const lines = wrappedTextLines(el.uppercase ? el.text.toUpperCase() : el.text, el);
+  const sourceText = el.semicolonNewLines ? el.text.replace(/;/g, "\n") : el.text;
+  const lines = wrappedTextLines(el.uppercase ? sourceText.toUpperCase() : sourceText, el);
   const anchor = el.align === "center" ? "middle" : el.align === "right" ? "end" : "start";
   const x = el.align === "center" ? el.x + el.width / 2 : el.align === "right" ? el.x + el.width : el.x;
   const lineGap = el.fontSize * el.lineHeight;
@@ -557,7 +558,8 @@ export function textWarnings(doc: DesignDocument, pageIndex?: number): TextWarni
         if (lineWidth(boxed.lines.length, boxed.cellH, boxed.gap) > el.height * 1.05) warnings.push({ elementId: el.id, kind: "too_tall" });
         continue;
       }
-      const lines = wrappedTextLines(el.uppercase ? el.text.toUpperCase() : el.text, el);
+      const sourceText = el.semicolonNewLines ? el.text.replace(/;/g, "\n") : el.text;
+      const lines = wrappedTextLines(el.uppercase ? sourceText.toUpperCase() : sourceText, el);
       const widest = Math.max(...lines.map((line) => approximateTextWidth(line, el)));
       if (widest > el.width * 1.05) warnings.push({ elementId: el.id, kind: "too_wide" });
       const height = el.fontSize * (1 + (lines.length - 1) * el.lineHeight);

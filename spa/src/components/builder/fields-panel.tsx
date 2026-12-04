@@ -1,4 +1,4 @@
-import { EDITABLE_PROPERTIES, type DesignElement, type FieldType, type TemplateField } from "@pryntkit/design-schema";
+import { EDITABLE_PROPERTIES, SEMICOLON_NEW_LINE_HELP, type DesignElement, type FieldType, type TemplateField } from "@pryntkit/design-schema";
 import { Button } from "@pryntkit/ui/components/button";
 import { Input } from "@pryntkit/ui/components/input";
 import { Checkbox, Label } from "@pryntkit/ui/components/primitives";
@@ -28,7 +28,7 @@ function fieldTypeFor(el: DesignElement, property: Property): FieldType {
   if (property === "content") return "qr";
   if (property === "src") return "image";
   if (property === "date") return "date";
-  if (property === "text") return el.type === "text" && el.text.includes("\n") ? "multiline" : "text";
+  if (property === "text") return el.type === "text" && (el.text.includes("\n") || el.semicolonNewLines) ? "multiline" : "text";
   return "color";
 }
 
@@ -55,7 +55,11 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
   const enable = (el: DesignElement, property: Property, linkTo?: string) =>
     apply((s) => {
       if (linkTo) {
-        s.fields.find((f) => f.key === linkTo)?.targets.push({ elementId: el.id, property });
+        const field = s.fields.find((f) => f.key === linkTo);
+        field?.targets.push({ elementId: el.id, property });
+        if (property === "text" && el.type === "text" && el.semicolonNewLines && field && !field.help?.includes(SEMICOLON_NEW_LINE_HELP)) {
+          field.help = field.help ? `${field.help} ${SEMICOLON_NEW_LINE_HELP}` : SEMICOLON_NEW_LINE_HELP;
+        }
         return s;
       }
       const type = fieldTypeFor(el, property);
@@ -72,7 +76,8 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
         ...(type === "date" ? { dateFormat: "long" as const } : {}),
         required: false,
         ...(type === "text" || type === "multiline" ? { maxLength: Math.max(20, Math.ceil(value.length * 1.5)) } : {}),
-        ...(type === "multiline" ? { maxLines: Math.max(2, value.split("\n").length) } : {}),
+        ...(type === "multiline" ? { maxLines: Math.max(2, value.split(/[;\n]/).length) } : {}),
+        ...(property === "text" && el.type === "text" && el.semicolonNewLines ? { help: SEMICOLON_NEW_LINE_HELP } : {}),
         ...(type === "color" && value ? { allowedColors: [value, "#171a20", "#0f766e", "#1d4ed8", "#be185d", "#c2410c", "#166534"].filter((c, i, a) => a.indexOf(c) === i) } : {}),
       });
       return s;

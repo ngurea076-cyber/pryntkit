@@ -10,6 +10,8 @@ import { QR_CONTENT_TYPES, validateQrContent } from "./qr.js";
 export const FIELD_TYPES = ["text", "multiline", "date", "color", "select", "checkbox", "qr", "image"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
 
+export const SEMICOLON_NEW_LINE_HELP = "Separate each item with a semicolon (;) to put it on a new line.";
+
 /** Properties a field may write, per element type. */
 export const EDITABLE_PROPERTIES = {
   text: ["text", "color", "visible"],
