@@ -5,7 +5,7 @@ import { TemplateGrid } from "@/components/catalog/template-card";
 import { CollectionTiles } from "@/components/dashboard/collection-tiles";
 import { EmptyState, PageHeading } from "@/components/dashboard/empty-state";
 import { RecentlyViewedRow } from "@/components/dashboard/recently-viewed-row";
-import type { TemplateCard } from "@/lib/catalog";
+import { listTemplates, type TemplateCard } from "@/lib/catalog";
 import type { CollectionSummary, RecentlyViewedItem } from "@/lib/dashboard-types";
 import { userApi } from "@/lib/server-api";
 import { getSession } from "@/lib/session";
@@ -24,12 +24,13 @@ function SectionHeader({ title, href }: { title: string; href: string }) {
 }
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ verified?: string }> }) {
-  const [{ verified }, session, recent, favorites, collections] = await Promise.all([
+  const [{ verified }, session, recent, favorites, collections, templates] = await Promise.all([
     searchParams,
     getSession(),
     userApi<{ data: RecentlyViewedItem[] }>("/me/recently-viewed"),
     userApi<{ data: TemplateCard[] }>("/me/favorites"),
     userApi<{ data: CollectionSummary[] }>("/collections"),
+    listTemplates(new URLSearchParams({ pageSize: "48" })),
   ]);
   const firstName = session?.user.name.split(" ")[0] ?? "there";
   const favoriteIds = new Set(favorites.data.map((f) => f.id));
@@ -42,6 +43,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <AlertDescription>Your email address is verified. Welcome to PryntKit!</AlertDescription>
         </Alert>
       )}
+
+      <section>
+        <SectionHeader title="All templates" href="/templates" />
+        {templates.data.length ? <TemplateGrid templates={templates.data} favoriteIds={favoriteIds} priorityCount={8} /> : <EmptyState title="No templates available" body="There are no published templates to show right now." />}
+      </section>
 
       <section>
         <SectionHeader title="Continue browsing" href="/dashboard/recently-viewed" />

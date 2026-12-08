@@ -3,22 +3,70 @@ import { api } from "../../lib/api";
 import { Button, Card, Input, Spinner } from "../../components/ui";
 import { AdminHeading, errorText, Field, Modal, useResource } from "./shared";
 
-interface Banner { id: string; placement: string; title: string; body: string | null; ctaLabel: string | null; ctaHref: string | null; backgroundColor: string; textColor: string; isActive: boolean; sortOrder: number }
-const PLACEMENTS = ["ANNOUNCEMENT_BAR", "HOME_PROMO", "TEMPLATES_TOP"];
+type Audience = "ALL_USERS" | "NEW_USERS" | "EXISTING_USERS" | "NO_PURCHASES" | "HAS_PURCHASED";
+type ActionType = "BUTTON" | "COPY_CODE" | "NONE";
+interface Banner {
+  id: string;
+  placement: string;
+  title: string;
+  body: string | null;
+  ctaLabel: string | null;
+  ctaHref: string | null;
+  backgroundColor: string;
+  textColor: string;
+  imageUrl: string | null;
+  actionType: ActionType;
+  couponCode: string | null;
+  audience: Audience;
+  audienceDays: number;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+const PLACEMENTS = ["DASHBOARD", "ANNOUNCEMENT_BAR", "HOME_PROMO", "TEMPLATES_TOP"];
+const AUDIENCES: { value: Audience; label: string }[] = [
+  { value: "ALL_USERS", label: "All signed-in users" },
+  { value: "NEW_USERS", label: "New accounts" },
+  { value: "EXISTING_USERS", label: "Existing accounts" },
+  { value: "NO_PURCHASES", label: "Users with no purchases" },
+  { value: "HAS_PURCHASED", label: "Users who have purchased" },
+];
+const ACTIONS: { value: ActionType; label: string }[] = [
+  { value: "BUTTON", label: "Button" },
+  { value: "COPY_CODE", label: "Copy coupon code" },
+  { value: "NONE", label: "No action" },
+];
+const selectClass = "w-full rounded-xl border border-border bg-background px-3 py-2 text-sm";
 
 export function AdminBanners() {
   const { data, loading, reload } = useResource<Banner[]>("/admin/banners", []);
   const [editing, setEditing] = useState<Partial<Banner> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isDashboard = editing?.placement === "DASHBOARD";
+
+  function newBanner() {
+    setError(null);
+    setEditing({ placement: "DASHBOARD", title: "", body: "", imageUrl: "", actionType: "BUTTON", audience: "ALL_USERS", audienceDays: 14, isActive: true, sortOrder: 0, backgroundColor: "#0b4fd9", textColor: "#ffffff" });
+  }
 
   async function save() {
     if (!editing) return;
     setError(null);
     const body = {
-      placement: editing.placement, title: editing.title, body: editing.body || null,
-      cta_label: editing.ctaLabel || null, cta_href: editing.ctaHref || null,
-      background_color: editing.backgroundColor ?? "#171a20", text_color: editing.textColor ?? "#ffffff",
-      is_active: editing.isActive ?? true, sort_order: editing.sortOrder ?? 0,
+      placement: editing.placement,
+      title: editing.title,
+      body: editing.body || null,
+      image_url: editing.imageUrl || null,
+      action_type: editing.actionType ?? "BUTTON",
+      coupon_code: editing.couponCode || null,
+      audience: editing.audience ?? "ALL_USERS",
+      audience_days: editing.audienceDays ?? 14,
+      cta_label: editing.ctaLabel || null,
+      cta_href: editing.ctaHref || null,
+      background_color: editing.backgroundColor ?? "#171a20",
+      text_color: editing.textColor ?? "#ffffff",
+      is_active: editing.isActive ?? true,
+      sort_order: editing.sortOrder ?? 0,
     };
     try {
       if (editing.id) await api.patch(`/admin/banners/${editing.id}`, body);
@@ -34,13 +82,16 @@ export function AdminBanners() {
 
   return (
     <div>
-      <AdminHeading title="Banners" action={<Button onClick={() => setEditing({ placement: "ANNOUNCEMENT_BAR", isActive: true, backgroundColor: "#0b4fd9", textColor: "#ffffff" })}>New banner</Button>} />
+      <AdminHeading title="Banners" action={<Button onClick={newBanner}>New banner</Button>} />
       <Card className="divide-y divide-border">
         {data.map((b) => (
-          <div key={b.id} className="flex items-center justify-between px-4 py-3 text-sm">
-            <div><p className="font-medium">{b.title}</p><p className="text-xs text-muted-foreground">{b.placement} · {b.isActive ? "active" : "hidden"}</p></div>
-            <div className="flex gap-2">
-              <button onClick={() => setEditing(b)} className="rounded-full bg-secondary px-3 py-1 text-xs">Edit</button>
+          <div key={b.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+            <div className="flex min-w-0 items-center gap-3">
+              {b.imageUrl && <img src={b.imageUrl} alt="" className="size-14 shrink-0 rounded-lg object-cover" />}
+              <div className="min-w-0"><p className="truncate font-medium">{b.title}</p><p className="text-xs text-muted-foreground">{b.placement} · {b.placement === "DASHBOARD" ? (AUDIENCES.find((a) => a.value === b.audience)?.label ?? b.audience) : ""} · {b.isActive ? "active" : "hidden"}</p></div>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <button onClick={() => { setError(null); setEditing({ ...b }); }} className="rounded-full bg-secondary px-3 py-1 text-xs">Edit</button>
               <button onClick={async () => { if (confirm("Delete banner?")) { await api.del(`/admin/banners/${b.id}`); reload(); } }} className="rounded-full bg-secondary px-3 py-1 text-xs hover:bg-destructive/10 hover:text-destructive">Delete</button>
             </div>
           </div>
@@ -50,20 +101,52 @@ export function AdminBanners() {
 
       {editing && (
         <Modal title={editing.id ? "Edit banner" : "New banner"} onClose={() => setEditing(null)}>
-          <div className="grid gap-3">
+          <div className="grid max-h-[75vh] gap-3 overflow-y-auto pr-1">
             <Field label="Placement">
-              <select value={editing.placement} onChange={(e) => setEditing({ ...editing, placement: e.target.value })} className="rounded-xl border border-border px-3 py-2 text-sm">
-                {PLACEMENTS.map((p) => <option key={p}>{p}</option>)}
+              <select value={editing.placement ?? "DASHBOARD"} onChange={(e) => setEditing({ ...editing, placement: e.target.value })} className={selectClass}>
+                {PLACEMENTS.map((p) => <option key={p} value={p}>{p.replaceAll("_", " ")}</option>)}
               </select>
             </Field>
             <Field label="Title"><Input value={editing.title ?? ""} onChange={(e) => setEditing({ ...editing, title: e.target.value })} /></Field>
-            <Field label="Body"><Input value={editing.body ?? ""} onChange={(e) => setEditing({ ...editing, body: e.target.value })} /></Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Button label"><Input value={editing.ctaLabel ?? ""} onChange={(e) => setEditing({ ...editing, ctaLabel: e.target.value })} /></Field>
-              <Field label="Button link"><Input value={editing.ctaHref ?? ""} onChange={(e) => setEditing({ ...editing, ctaHref: e.target.value })} /></Field>
-              <Field label="Background"><Input type="color" value={editing.backgroundColor ?? "#0b4fd9"} onChange={(e) => setEditing({ ...editing, backgroundColor: e.target.value })} /></Field>
-              <Field label="Text colour"><Input type="color" value={editing.textColor ?? "#ffffff"} onChange={(e) => setEditing({ ...editing, textColor: e.target.value })} /></Field>
-            </div>
+            <Field label="Description"><Input value={editing.body ?? ""} onChange={(e) => setEditing({ ...editing, body: e.target.value })} /></Field>
+            <Field label={isDashboard ? "Banner image URL" : "Image URL (optional)"}>
+              <Input type="url" placeholder="https://…" value={editing.imageUrl ?? ""} onChange={(e) => setEditing({ ...editing, imageUrl: e.target.value })} />
+              {editing.imageUrl && <img src={editing.imageUrl} alt="Banner preview" className="mt-2 max-h-40 w-full rounded-xl object-cover" />}
+            </Field>
+
+            {isDashboard ? <>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Show to">
+                  <select value={editing.audience ?? "ALL_USERS"} onChange={(e) => setEditing({ ...editing, audience: e.target.value as Audience })} className={selectClass}>
+                    {AUDIENCES.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+                  </select>
+                </Field>
+                <Field label="New account period (days)"><Input type="number" min={1} max={365} value={editing.audienceDays ?? 14} onChange={(e) => setEditing({ ...editing, audienceDays: Number(e.target.value) })} /></Field>
+              </div>
+              <Field label="Banner action">
+                <select value={editing.actionType ?? "BUTTON"} onChange={(e) => setEditing({ ...editing, actionType: e.target.value as ActionType })} className={selectClass}>
+                  {ACTIONS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+                </select>
+              </Field>
+              {editing.actionType === "COPY_CODE" ? <div className="grid grid-cols-2 gap-3">
+                <Field label="Coupon code"><Input value={editing.couponCode ?? ""} onChange={(e) => setEditing({ ...editing, couponCode: e.target.value })} /></Field>
+                <Field label="Button label (optional)"><Input placeholder="Copy code" value={editing.ctaLabel ?? ""} onChange={(e) => setEditing({ ...editing, ctaLabel: e.target.value })} /></Field>
+              </div> : editing.actionType === "BUTTON" ? <div className="grid grid-cols-2 gap-3">
+                <Field label="Button label"><Input value={editing.ctaLabel ?? ""} onChange={(e) => setEditing({ ...editing, ctaLabel: e.target.value })} /></Field>
+                <Field label="Button link"><Input placeholder="/templates" value={editing.ctaHref ?? ""} onChange={(e) => setEditing({ ...editing, ctaHref: e.target.value })} /></Field>
+              </div> : null}
+              <p className="text-xs text-muted-foreground">Up to 3 active dashboard banners can be shown. They rotate automatically.</p>
+            </> : <>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Button label"><Input value={editing.ctaLabel ?? ""} onChange={(e) => setEditing({ ...editing, ctaLabel: e.target.value })} /></Field>
+                <Field label="Button link"><Input value={editing.ctaHref ?? ""} onChange={(e) => setEditing({ ...editing, ctaHref: e.target.value })} /></Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Background"><Input type="color" value={editing.backgroundColor ?? "#0b4fd9"} onChange={(e) => setEditing({ ...editing, backgroundColor: e.target.value })} /></Field>
+                <Field label="Text colour"><Input type="color" value={editing.textColor ?? "#ffffff"} onChange={(e) => setEditing({ ...editing, textColor: e.target.value })} /></Field>
+              </div>
+            </>}
+
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editing.isActive ?? true} onChange={(e) => setEditing({ ...editing, isActive: e.target.checked })} /> Active</label>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button><Button onClick={save}>Save</Button></div>

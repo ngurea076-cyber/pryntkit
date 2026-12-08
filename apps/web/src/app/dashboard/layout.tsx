@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
+import { DashboardWorkTabs } from "@/components/dashboard/dashboard-work-tabs";
 import { requireSession } from "@/lib/session";
 import { isStaff } from "@pryntkit/auth/permissions";
 
@@ -14,7 +15,10 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         </div>
         <DashboardNav showEvents={session.user.accountType === "creator" || isStaff(session.user.role)} />
       </aside>
-      <div className="min-w-0">{children}</div>
+      <div className="grid min-w-0 content-start gap-6">
+        <DashboardWorkTabs />
+        {children}
+      </div>
     </div>
   );
 }

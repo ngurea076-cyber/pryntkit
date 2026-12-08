@@ -70,6 +70,7 @@ export function HeaderBar({
   tools,
   bundles = [],
   announcement,
+  hideWorkspaceActions = false,
 }: {
   user: HeaderUser | null;
   categories: CategorySummary[];
@@ -79,6 +80,8 @@ export function HeaderBar({
   bundles?: Bundle[];
   /** Optional announcement bar rendered above the navigation (from admin-managed banners). */
   announcement?: React.ReactNode;
+  /** Dashboard already has workspace navigation and profile controls. */
+  hideWorkspaceActions?: boolean;
 }) {
   const pathname = useLocation().pathname;
   /** Which hover panel is open under the header. */
@@ -156,10 +159,9 @@ export function HeaderBar({
             <ChevronDown className={cn("size-4 transition-transform", panel === "tools" && "rotate-180")} aria-hidden />
           </button>
           )}
-          {/* PHASE 2 (printing): turn this back into <Link to="/printing"> when printing launches. */}
-          <span aria-disabled="true" className={cn(navItem, "inline-flex cursor-default items-center gap-2 hover:text-muted-foreground")} onMouseEnter={scheduleClose}>
-            Printing
-          </span>
+          <Link to="/dashboard/print-orders" className={navItem} onMouseEnter={scheduleClose}>
+            Print orders
+          </Link>
           <Link to={howItWorksLink.href} className={navItem} onMouseEnter={scheduleClose}>
             {howItWorksLink.label}
           </Link>
@@ -169,16 +171,18 @@ export function HeaderBar({
         </nav>
 
         <div className="flex items-center justify-end gap-3 sm:gap-2">
-          <Link to="/templates" aria-label="Search templates" className={cn(iconItem, "hidden sm:flex")}>
-            <Search className="size-5" strokeWidth={1.75} />
-          </Link>
-          {user ? (
-            <UserMenu name={user.name} email={user.email} showAdmin={user.isStaff} />
-          ) : (
-            <Link to="/sign-in" aria-label="Sign in" className={cn(iconItem, "hidden sm:flex")}>
-              <CircleUser className="size-5" strokeWidth={1.75} />
+          {!hideWorkspaceActions && <>
+            <Link to="/templates" aria-label="Search templates" className={cn(iconItem, "hidden sm:flex")}>
+              <Search className="size-5" strokeWidth={1.75} />
             </Link>
-          )}
+            {user ? (
+              <UserMenu name={user.name} email={user.email} showAdmin={user.isStaff} />
+            ) : (
+              <Link to="/sign-in" aria-label="Sign in" className={cn(iconItem, "hidden sm:flex")}>
+                <CircleUser className="size-5" strokeWidth={1.75} />
+              </Link>
+            )}
+          </>}
           <Link
             to="/templates"
             className="ml-2 hidden h-12 items-center rounded-full bg-primary px-7 text-[15px] font-medium text-primary-foreground shadow-[0_8px_20px_-8px_rgb(11_79_217/0.7)] transition-colors hover:bg-primary-hover lg:inline-flex"
@@ -343,10 +347,10 @@ export function HeaderBar({
                 </ul>
               </div>
               )}
-              {/* PHASE 2 (printing): make this a link to /printing when printing launches. */}
-              <div aria-disabled="true" className={cn(mobileItem, "cursor-default text-muted-foreground hover:bg-transparent hover:text-muted-foreground")}>
-                Printing
-              </div>
+              <Link to="/dashboard/print-orders" className={mobileItem} onClick={() => setMenuOpen(false)}>
+                Print orders
+                <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+              </Link>
               {primaryLinks.map((l) => (
                 <Link key={l.href} to={l.href} className={mobileItem} onClick={() => setMenuOpen(false)}>
                   {l.label}

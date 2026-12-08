@@ -1,21 +1,28 @@
 import { cn } from "@pryntkit/ui/lib/utils";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { TemplateCard } from "@/components/catalog/template-card";
+import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import type { RecentlyViewedItem } from "@/lib/dashboard";
 import { RemoveFromHistory } from "./history-controls";
 
-const kes = new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 });
-const formatPrice = (t: Pick<RecentlyViewedItem, "access" | "priceCents">) => (t.access === "free" ? "Free" : kes.format(t.priceCents / 100));
-const dateFormat = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeZone: "Africa/Nairobi" });
-
-/**
- * Horizontal, swipeable carousel of recently viewed templates with arrow buttons on wider screens.
- * `removable` adds a remove button to each card (full history page).
- */
+/** Horizontal, swipeable list of template cards with arrows on wider screens. */
 export function RecentlyViewedRow({ items, removable = false, onRemoved }: { items: RecentlyViewedItem[]; removable?: boolean; onRemoved?: () => void }) {
+  const { user } = useAuth();
   const track = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>();
+
+  useEffect(() => {
+    if (!user) {
+      setFavoriteIds(undefined);
+      return;
+    }
+    apiFetch<{ data: string[] }>("/me/favorites/ids")
+      .then((result) => setFavoriteIds(new Set(result.data)))
+      .catch(() => setFavoriteIds(new Set()));
+  }, [user]);
 
   const update = useCallback(() => {
     const el = track.current;
@@ -39,28 +46,17 @@ export function RecentlyViewedRow({ items, removable = false, onRemoved }: { ite
         className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
         aria-label="Recently viewed templates"
       >
-        {items.map((t) => (
-          <li key={t.id} className="w-[44%] max-w-52 shrink-0 snap-start sm:w-52">
-            <div className="group relative h-full rounded-[1.4rem] border bg-surface/70 p-1.5">
-              <Link to={`/templates/${t.slug}`} className="flex h-full flex-col rounded-[1.1rem] border bg-white p-2.5 transition-shadow hover:shadow-card">
-                <div className="bg-brand-gradient-soft relative aspect-4/5 overflow-hidden rounded-xl">
-                  <img
-                    src={t.thumbnailUrl}
-                    alt=""
-                    loading="lazy"
-                    className="absolute inset-0 m-auto max-h-[82%] max-w-[82%] object-contain shadow-md transition-transform duration-300 group-hover:scale-[1.04]"
-                  />
-                </div>
-                <div className="mt-3 min-w-0 px-0.5">
-                  <p className="truncate text-sm font-medium group-hover:text-primary">{t.title}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {formatPrice(t)} · {dateFormat.format(new Date(t.lastViewedAt))}
-                  </p>
-                </div>
-              </Link>
+        {items.map((template, index) => (
+          <li key={template.id} className="w-[44%] max-w-52 shrink-0 snap-start sm:w-52">
+            <div className="relative h-full">
+              <TemplateCard
+                template={template}
+                priority={index < 2}
+                favorited={user ? favoriteIds?.has(template.id) ?? false : undefined}
+              />
               {removable && (
-                <div className="absolute top-3 right-3 rounded-full bg-white/90 shadow-sm backdrop-blur">
-                  <RemoveFromHistory templateId={t.id} title={t.title} onRemoved={onRemoved ?? (() => {})} />
+                <div className={`absolute top-2 rounded-full bg-white/95 shadow-sm backdrop-blur ${user ? "right-12" : "right-2"}`}>
+                  <RemoveFromHistory templateId={template.id} title={template.title} onRemoved={onRemoved ?? (() => {})} />
                 </div>
               )}
             </div>
@@ -68,7 +64,6 @@ export function RecentlyViewedRow({ items, removable = false, onRemoved }: { ite
         ))}
       </ul>
 
-      {/* Arrows (wider screens; phones swipe). */}
       {!(edges.start && edges.end) && (
         <>
           <ArrowButton side="left" hidden={edges.start} onClick={() => scrollBy(-1)} />

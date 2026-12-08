@@ -14,42 +14,42 @@ export function TemplateCard({
   priority?: boolean;
   favorited?: boolean;
 }) {
+  const isNew = !!template.publishedAt && Date.now() - new Date(template.publishedAt).getTime() < 14 * 24 * 60 * 60 * 1000;
+  const badge = isNew ? "NEW" : template.isFeatured ? "POPULAR" : template.access === "premium" ? "PREMIUM" : null;
   // Every card is the same size: a fixed-ratio preview panel (the image is positioned inside it, so
   // tall or wide designs can never stretch it) and single-line, truncated text below.
   return (
     <div className="group relative min-w-0">
       <Link
         to={href ?? `/templates/${template.slug}`}
-        className="flex h-full flex-col overflow-hidden rounded-lg border border-transparent bg-surface outline-none transition-colors duration-200 hover:border-border focus-visible:ring-[3px] focus-visible:ring-ring/40"
+        className="flex h-full flex-col overflow-hidden rounded-[18px] border border-[#edf0f5] bg-white outline-none transition-all duration-200 hover:-translate-y-0.5 hover:border-[#dce5f0] hover:shadow-[0_10px_28px_rgba(23,51,82,.08)] focus-visible:ring-[3px] focus-visible:ring-ring/40"
       >
-        <div className="relative aspect-4/5 w-full">
-          <div className="absolute inset-3 flex items-center justify-center sm:inset-6">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f0f6fb]">
+          <div className="absolute inset-3 flex items-center justify-center sm:inset-4">
             <img
               src={template.thumbnailUrl}
               alt={`${template.title} preview`}
               loading={priority ? "eager" : "lazy"}
-              className="h-auto max-h-full w-auto max-w-full object-contain shadow-md transition-transform duration-500 group-hover:scale-[1.03]"
+              className="h-auto max-h-full w-auto max-w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
             />
           </div>
-          {template.access === "premium" && (
-            <span className="absolute top-2 left-2 rounded-sm bg-ink px-2 py-0.5 text-[10px] font-medium tracking-wide text-ink-foreground sm:top-3 sm:left-3 sm:text-[11px]">
-              PREMIUM
+          {badge && (
+            <span className={`absolute top-2 left-2 rounded-full px-2.5 py-1 text-[9px] font-bold tracking-wide shadow-sm sm:top-3 sm:left-3 sm:text-[10px] ${badge === "NEW" ? "bg-[#e7f7ee] text-[#20814b]" : badge === "POPULAR" ? "bg-[#fff2df] text-[#a65d00]" : "bg-slate-900 text-white"}`}>
+              {badge}
             </span>
           )}
         </div>
-        <div className="flex min-w-0 items-start justify-between gap-2 border-t border-black/5 bg-background/60 px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="flex min-w-0 items-start justify-between gap-2 px-3.5 pb-3.5 pt-3 sm:px-4">
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-sm font-medium">{template.title}</h3>
-            <p className="truncate text-xs text-muted-foreground">
-              {template.category.name} · {template.sizeLabel}
-            </p>
+            <h3 className="truncate text-[13px] font-semibold leading-5 text-[#1d2734] sm:text-sm">{template.title}</h3>
+            <p className="mt-1 truncate text-[11px] text-muted-foreground sm:text-xs">{template.category.name} <span className="text-slate-300">·</span> ({template.sizeLabel || "Custom size"})</p>
           </div>
-          <span className="shrink-0 text-sm font-medium tabular-nums">{formatPrice(template)}</span>
         </div>
       </Link>
       {favorited !== undefined && (
-        <FavoriteButton templateId={template.id} initial={favorited} className="absolute top-2 right-2" />
+        <FavoriteButton templateId={template.id} initial={favorited} className="absolute right-2 top-2 size-8 border border-white/80 bg-white/95 text-slate-500 shadow-sm hover:text-rose-500 sm:right-3 sm:top-3" />
       )}
+      <span className="pointer-events-none absolute bottom-3.5 right-3.5 text-xs font-bold tabular-nums text-[#1c2837] sm:right-4">{formatPrice(template)}</span>
     </div>
   );
 }

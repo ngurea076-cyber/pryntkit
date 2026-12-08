@@ -110,6 +110,8 @@ class Template extends Model
             'priceCents' => (int) $this->price_cents,
             'accessDays' => (int) $this->access_days,
             'allowGuestDownload' => (bool) $this->allow_guest_download,
+            'publishedAt' => $this->published_at?->toIso8601String(),
+            'isFeatured' => (bool) $this->is_featured,
             'currency' => $this->currency,
             'sizeLabel' => $this->size_label,
             'orientation' => $this->orientation,

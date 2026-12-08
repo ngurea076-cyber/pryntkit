@@ -11,7 +11,7 @@ class ContactMessage extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['user_id', 'name', 'email', 'phone', 'topic', 'message', 'status', 'ip_address'];
+    protected $fillable = ['user_id', 'name', 'email', 'phone', 'topic', 'message', 'status', 'ip_address', 'attachment_path'];
 
     protected function casts(): array
     {

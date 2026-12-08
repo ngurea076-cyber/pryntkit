@@ -31,6 +31,7 @@ const groups: { heading: string; items: { to: string; label: string; resource: s
     heading: "Sales & marketing",
     items: [
       { to: "/admin/orders", label: "Orders & payments", resource: "order", action: "read" },
+      { to: "/admin/print-orders", label: "Print orders", resource: "printOrder", action: "read" },
       { to: "/admin/promotions", label: "Promotions & offers", resource: "campaign", action: "read" },
     ],
   },

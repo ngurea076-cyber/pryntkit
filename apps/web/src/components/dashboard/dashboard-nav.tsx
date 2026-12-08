@@ -8,8 +8,8 @@ const entries: NavEntry[] = [
     label: "My work",
     items: [
       { href: "/dashboard/designs", label: "My designs" },
-      { href: "/dashboard/shared", label: "Shared with me" },
-      { href: "/dashboard/favorites", label: "Favorites" },
+      { href: "/dashboard/shared", label: "Share with me" },
+      { href: "/dashboard/favorites", label: "Favourites" },
       { href: "/dashboard/collections", label: "Collections" },
       { href: "/dashboard/recently-viewed", label: "Recently viewed" },
     ],

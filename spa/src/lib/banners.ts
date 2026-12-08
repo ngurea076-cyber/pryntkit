@@ -10,15 +10,28 @@ export interface Banner {
   textColor: string;
   imageUrl: string | null;
   placement?: string;
+  actionType?: "BUTTON" | "COPY_CODE" | "NONE";
+  couponCode?: string | null;
+  audience?: "ALL_USERS" | "NEW_USERS" | "EXISTING_USERS" | "NO_PURCHASES" | "HAS_PURCHASED";
+  audienceDays?: number;
 }
 
-export type Placement = "ANNOUNCEMENT_BAR" | "HOME_PROMO" | "TEMPLATES_TOP";
+export type Placement = "ANNOUNCEMENT_BAR" | "HOME_PROMO" | "TEMPLATES_TOP" | "DASHBOARD";
 
 /** Active banners for a placement. Never throws: banners must not break pages. */
 export async function getBanners(placement: Placement): Promise<Banner[]> {
   try {
     const all = await api.get<Banner[]>("/banners");
     return all.filter((b) => b.placement === placement);
+  } catch {
+    return [];
+  }
+}
+
+/** Dashboard offers are filtered by the server against the signed-in user's account. */
+export async function getDashboardBanners(): Promise<Banner[]> {
+  try {
+    return (await api.get<Banner[]>("/me/dashboard-banners")).slice(0, 3);
   } catch {
     return [];
   }

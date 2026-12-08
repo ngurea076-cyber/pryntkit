@@ -17,6 +17,8 @@ import { CollectionDetail } from "./pages/dashboard/CollectionDetail";
 import { Payments } from "./pages/dashboard/Payments";
 import { Settings } from "./pages/dashboard/Settings";
 import { DashboardMore } from "./pages/dashboard/More";
+import { PrintOrders } from "./pages/dashboard/PrintOrders";
+import { Support } from "./pages/dashboard/Support";
 import { Integrations } from "./pages/dashboard/CreatorPages";
 import { PosterTemplates } from "./pages/dashboard/PosterTemplates";
 import { Blog, BlogPost } from "./pages/Blog";
@@ -45,6 +47,7 @@ import { AdminTools } from "./pages/admin/AdminTools";
 import { AdminBanners } from "./pages/admin/AdminBanners";
 import { AdminUsers } from "./pages/admin/AdminUsers";
 import { AdminMessages } from "./pages/admin/AdminMessages";
+import { AdminPrintOrders } from "./pages/admin/AdminPrintOrders";
 
 function NotFound() {
   return <Section className="py-24 text-center text-muted-foreground">Page not found.</Section>;
@@ -97,12 +100,14 @@ export default function App() {
               <Route path="collections/:id" element={<CollectionDetail />} />
               <Route path="recently-viewed" element={<RecentlyViewed />} />
               <Route path="purchases" element={<Purchases />} />
+              <Route path="print-orders" element={<PrintOrders />} />
               <Route path="payments" element={<Payments />} />
               <Route path="events" element={<DashboardEvents />} />
               <Route path="poster-templates" element={<PosterTemplates />} />
               <Route path="integrations" element={<Integrations />} />
               <Route path="settings" element={<Settings />} />
               <Route path="more" element={<DashboardMore />} />
+              <Route path="support" element={<Support />} />
             </Route>
             <Route path="/events/:slug" element={<EventPage />} />
             <Route path="/checkout/callback" element={<CheckoutCallback />} />
@@ -111,6 +116,7 @@ export default function App() {
               <Route index element={<AdminOverview />} />
               <Route path="reports" element={<AdminReports />} />
               <Route path="orders" element={<AdminOrders />} />
+              <Route path="print-orders" element={<AdminPrintOrders />} />
               <Route path="promotions" element={<AdminPromotions />} />
               <Route path="templates" element={<AdminTemplates />} />
               <Route path="categories" element={<AdminCategories />} />

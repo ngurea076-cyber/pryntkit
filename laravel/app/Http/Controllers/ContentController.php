@@ -9,6 +9,7 @@ use App\Models\SiteSetting;
 use App\Support\SiteSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -223,9 +224,31 @@ class ContentController extends Controller
     {
         $now = now();
         $banners = SiteBanner::query()->where('is_active', true)
+            ->where('placement', '!=', 'DASHBOARD')
             ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now))
             ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now))
             ->orderBy('sort_order')->get();
+
+        return response()->json($banners->map(fn (SiteBanner $b) => $this->bannerArray($b))->all());
+    }
+
+    /** Dashboard banners are filtered server-side so each signed-in user only receives eligible offers. */
+    public function dashboardBanners(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $now = now();
+        $hasPaidOrder = DB::table('orders')->where('user_id', $user->id)->where('status', 'PAID')->exists();
+        $banners = SiteBanner::query()->where('placement', 'DASHBOARD')->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now))
+            ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now))
+            ->orderBy('sort_order')->orderBy('created_at')->get()
+            ->filter(fn (SiteBanner $banner) => match ($banner->audience) {
+                'NEW_USERS' => $user->created_at && $user->created_at->greaterThanOrEqualTo($now->copy()->subDays($banner->audience_days)),
+                'EXISTING_USERS' => ! $user->created_at || $user->created_at->lessThan($now->copy()->subDays($banner->audience_days)),
+                'NO_PURCHASES' => ! $hasPaidOrder,
+                'HAS_PURCHASED' => $hasPaidOrder,
+                default => true,
+            })->take(3)->values();
 
         return response()->json($banners->map(fn (SiteBanner $b) => $this->bannerArray($b))->all());
     }
@@ -241,14 +264,18 @@ class ContentController extends Controller
 
     public function createBanner(Request $request): JsonResponse
     {
-        $banner = SiteBanner::create($this->validateBanner($request));
+        $data = $this->validateBanner($request);
+        $this->ensureDashboardBannerLimit($data);
+        $banner = SiteBanner::create($data);
 
         return response()->json(['id' => $banner->id], 201);
     }
 
     public function updateBanner(Request $request, SiteBanner $banner): JsonResponse
     {
-        $banner->fill($this->validateBanner($request))->save();
+        $data = $this->validateBanner($request);
+        $this->ensureDashboardBannerLimit($data, $banner);
+        $banner->fill($data)->save();
 
         return response()->json(['ok' => true]);
     }
@@ -263,17 +290,32 @@ class ContentController extends Controller
     private function validateBanner(Request $request): array
     {
         return $request->validate([
-            'placement' => ['required', Rule::in(['ANNOUNCEMENT_BAR', 'HOME_PROMO', 'TEMPLATES_TOP'])],
+            'placement' => ['required', Rule::in(['ANNOUNCEMENT_BAR', 'HOME_PROMO', 'TEMPLATES_TOP', 'DASHBOARD'])],
             'title' => ['required', 'string', 'max:160'],
             'body' => ['nullable', 'string', 'max:300'],
-            'cta_label' => ['nullable', 'string', 'max:40'],
-            'cta_href' => ['nullable', 'string', 'max:500'],
+            'cta_label' => ['nullable', 'string', 'max:40', Rule::requiredIf($request->input('placement') === 'DASHBOARD' && $request->input('action_type') === 'BUTTON')],
+            'cta_href' => ['nullable', 'string', 'max:500', Rule::requiredIf($request->input('placement') === 'DASHBOARD' && $request->input('action_type') === 'BUTTON')],
             'background_color' => ['sometimes', 'string', 'max:9'],
             'text_color' => ['sometimes', 'string', 'max:9'],
-            'image_url' => ['nullable', 'string', 'max:500'],
+            'image_url' => ['nullable', 'string', 'max:500', Rule::requiredIf($request->input('placement') === 'DASHBOARD')],
+            'action_type' => ['sometimes', Rule::in(['BUTTON', 'COPY_CODE', 'NONE'])],
+            'coupon_code' => ['nullable', 'string', 'max:30', 'required_if:action_type,COPY_CODE'],
+            'audience' => ['sometimes', Rule::in(['ALL_USERS', 'NEW_USERS', 'EXISTING_USERS', 'NO_PURCHASES', 'HAS_PURCHASED'])],
+            'audience_days' => ['sometimes', 'integer', 'min:1', 'max:365'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
         ]);
+    }
+
+    private function ensureDashboardBannerLimit(array $data, ?SiteBanner $existing = null): void
+    {
+        $placement = $data['placement'] ?? $existing?->placement;
+        $isActive = $data['is_active'] ?? $existing?->is_active ?? true;
+        if ($placement !== 'DASHBOARD' || ! $isActive) return;
+
+        $activeCount = SiteBanner::query()->where('placement', 'DASHBOARD')->where('is_active', true)
+            ->when($existing, fn ($q) => $q->where('id', '<>', $existing->id))->count();
+        abort_if($activeCount >= 3, 422, 'Only three active dashboard banners are allowed. Deactivate one before adding another.');
     }
 
     private function bannerArray(SiteBanner $b): array
@@ -282,6 +324,8 @@ class ContentController extends Controller
             'id' => $b->id, 'placement' => $b->placement, 'title' => $b->title, 'body' => $b->body,
             'ctaLabel' => $b->cta_label, 'ctaHref' => $b->cta_href,
             'backgroundColor' => $b->background_color, 'textColor' => $b->text_color, 'imageUrl' => $b->image_url,
+            'actionType' => $b->action_type, 'couponCode' => $b->coupon_code,
+            'audience' => $b->audience, 'audienceDays' => $b->audience_days,
         ];
     }
 }

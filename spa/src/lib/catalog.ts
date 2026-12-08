@@ -17,6 +17,8 @@ export interface TemplateCard {
   thumbnailUrl: string;
   dimensions: { width: number; height: number; unit: "mm" | "px" };
   category: { slug: string; name: string };
+  publishedAt?: string | null;
+  isFeatured?: boolean;
 }
 
 import type { TemplateField } from "@pryntkit/design-schema";
@@ -63,9 +65,11 @@ export function mapCard(r: any): TemplateCard {
     orientation: String(r.orientation ?? "PORTRAIT").toLowerCase() as TemplateCard["orientation"],
     pageCount: r.pageCount ?? 1,
     previewUrl: r.previewUrl ?? "",
-    thumbnailUrl: r.previewUrl ?? "",
+    thumbnailUrl: r.thumbnailUrl ?? r.previewUrl ?? "",
     dimensions: { width: Number(r.width ?? 0), height: Number(r.height ?? 0), unit: String(r.unit ?? "MM").toLowerCase() as "mm" | "px" },
     category: r.category ?? { slug: "", name: "" },
+    publishedAt: r.publishedAt ?? null,
+    isFeatured: Boolean(r.isFeatured ?? r.is_featured),
   };
 }
 

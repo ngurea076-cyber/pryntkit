@@ -1,4 +1,6 @@
 import { Button } from "@pryntkit/ui/components/button";
+import { Check, ChevronLeft, ChevronRight, Copy } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { type Banner, safeColor } from "@/lib/banners";
 
@@ -67,5 +69,71 @@ export function StripBanner({ banner }: { banner: Banner }) {
       </div>
       <BannerLink banner={banner} className="text-sm font-medium underline underline-offset-4" />
     </div>
+  );
+}
+
+/** Admin-configured dashboard offer carousel, limited to three eligible banners. */
+export function DashboardBannerCarousel({ banners }: { banners: Banner[] }) {
+  const [index, setIndex] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const banner = banners[index];
+
+  useEffect(() => {
+    setIndex((current) => Math.min(current, Math.max(0, banners.length - 1)));
+  }, [banners.length]);
+
+  useEffect(() => {
+    if (banners.length < 2) return;
+    const timer = window.setInterval(() => setIndex((current) => (current + 1) % banners.length), 6000);
+    return () => window.clearInterval(timer);
+  }, [banners.length]);
+
+  useEffect(() => setCopied(false), [index]);
+
+  if (!banner?.imageUrl) return null;
+
+  async function copyCoupon() {
+    if (!banner.couponCode) return;
+    try {
+      await navigator.clipboard.writeText(banner.couponCode);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-semibold text-slate-900 shadow-md transition hover:bg-white/90";
+
+  return (
+    <section aria-label="Offers for you" aria-roledescription="carousel" className="grid gap-3">
+      <div className="relative isolate flex min-h-[210px] items-end overflow-hidden rounded-[24px] bg-slate-900 text-white sm:min-h-[240px] lg:min-h-[260px]">
+        <img key={banner.id} src={banner.imageUrl} alt="" className="absolute inset-0 -z-20 size-full object-cover" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/75 via-black/40 to-black/10" />
+        <div className="max-w-2xl px-5 py-6 sm:px-8 sm:py-8">
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">{banner.title}</h2>
+          {banner.body && <p className="mt-2 max-w-xl text-sm text-white/90 sm:text-base">{banner.body}</p>}
+          {banner.actionType === "COPY_CODE" && banner.couponCode ? (
+            <Button type="button" onClick={() => void copyCoupon()} className={`${actionClass} mt-4`}>
+              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+              {copied ? "Copied!" : banner.ctaLabel || `Copy ${banner.couponCode}`}
+            </Button>
+          ) : banner.actionType !== "NONE" && banner.ctaHref ? (
+            <Button asChild className={`${actionClass} mt-4`}><BannerLink banner={banner} /></Button>
+          ) : null}
+        </div>
+
+        {banners.length > 1 && (
+          <>
+            <button type="button" aria-label="Previous offer" onClick={() => setIndex((current) => (current - 1 + banners.length) % banners.length)} className="absolute left-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-black/35 text-white backdrop-blur transition hover:bg-black/55"><ChevronLeft className="size-5" /></button>
+            <button type="button" aria-label="Next offer" onClick={() => setIndex((current) => (current + 1) % banners.length)} className="absolute right-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-black/35 text-white backdrop-blur transition hover:bg-black/55"><ChevronRight className="size-5" /></button>
+          </>
+        )}
+      </div>
+      {banners.length > 1 && (
+        <div className="flex items-center justify-center gap-2" role="tablist" aria-label="Choose an offer">
+          {banners.map((item, dot) => <button key={item.id} type="button" role="tab" aria-selected={index === dot} aria-label={`Show offer ${dot + 1}`} onClick={() => setIndex(dot)} className={`h-2 rounded-full transition-all ${index === dot ? "w-6 bg-primary" : "w-2 bg-slate-300 hover:bg-slate-400"}`} />)}
+        </div>
+      )}
+    </section>
   );
 }

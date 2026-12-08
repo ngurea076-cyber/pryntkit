@@ -1,10 +1,10 @@
-import { api } from "../../lib/api";
+import { api, apiUrl } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { can } from "../../lib/permissions";
 import { Card, Spinner } from "../../components/ui";
 import { AdminHeading, useResource } from "./shared";
 
-interface Message { id: string; name: string; email: string; phone: string | null; topic: string; message: string; status: string; createdAt: string }
+interface Message { id: string; name: string; email: string; phone: string | null; topic: string; message: string; status: string; createdAt: string; attachmentUrl: string | null }
 
 export function AdminMessages() {
   const { user } = useAuth();
@@ -36,6 +36,12 @@ export function AdminMessages() {
               )}
             </div>
             <p className="mt-2 text-sm">{m.message}</p>
+            {m.attachmentUrl && (
+              <a href={apiUrl(`/admin/contact-messages/${m.id}/attachment`)} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-3 text-sm font-medium text-primary hover:underline">
+                <img src={apiUrl(`/admin/contact-messages/${m.id}/attachment`)} alt="Support attachment" className="size-16 rounded-lg border object-cover" />
+                View attached image
+              </a>
+            )}
           </Card>
         ))}
         {data.length === 0 && <p className="text-sm text-muted-foreground">No messages.</p>}

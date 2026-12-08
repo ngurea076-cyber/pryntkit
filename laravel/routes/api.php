@@ -22,6 +22,7 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\OrganizerController;
 use App\Http\Controllers\OrganizerTemplateController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PrintOrderController;
 use App\Http\Controllers\SharingController;
 use App\Http\Controllers\UploadController;
 use App\Models\User;
@@ -141,6 +142,12 @@ Route::prefix('organizer')->middleware(['web', 'auth:web', 'creator'])->group(fu
 
 // ── Signed-in account ─────────────────────────────────────────────
 Route::middleware(['web', 'auth:web'])->group(function () {
+    Route::get('me/dashboard-banners', [ContentController::class, 'dashboardBanners']);
+    // Customer support and print order tracking.
+    Route::post('support/messages', [ContactController::class, 'support'])->middleware('throttle:5,1');
+    Route::get('me/print-orders', [PrintOrderController::class, 'mine']);
+    Route::post('me/print-orders', [PrintOrderController::class, 'store'])->middleware('throttle:5,1');
+
     // Favorites & recently viewed.
     Route::get('me/favorites/ids', [EngagementController::class, 'favoriteIds']);
     Route::get('me/favorites', [EngagementController::class, 'favorites']);
@@ -215,6 +222,10 @@ Route::middleware(['web', 'auth:web'])->group(function () {
 // ── Admin (staff only; each route checks a specific permission) ────
 // Admin uses the same first-party web session as the dashboard and API auth.
 Route::prefix('admin')->middleware(['web', 'auth:web'])->group(function () {
+    Route::get('print-orders', [PrintOrderController::class, 'adminIndex'])->middleware('permission:printOrder:read');
+    Route::get('print-orders/{printOrder}/attachment', [PrintOrderController::class, 'adminAttachment'])->middleware('permission:printOrder:read');
+    Route::patch('print-orders/{printOrder}', [PrintOrderController::class, 'adminUpdate'])->middleware('permission:printOrder:update');
+
     // Site settings (the controller checks each key's own read/write permission).
     Route::get('settings/{key}', [ContentController::class, 'adminSetting']);
     Route::put('settings/{key}', [ContentController::class, 'putSetting']);
@@ -278,6 +289,7 @@ Route::prefix('admin')->middleware(['web', 'auth:web'])->group(function () {
 
     // Contact messages (support).
     Route::get('contact-messages', [ContactController::class, 'index'])->middleware('permission:support:read');
+    Route::get('contact-messages/{message}/attachment', [ContactController::class, 'attachment'])->middleware('permission:support:read');
     Route::patch('contact-messages/{message}', [ContactController::class, 'update'])->middleware('permission:support:reply');
 
     // Banners (marketing).

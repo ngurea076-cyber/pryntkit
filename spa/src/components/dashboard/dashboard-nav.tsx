@@ -5,10 +5,12 @@ import {
   FolderHeart,
   FolderOpen,
   Heart,
+  Headset,
   LayoutTemplate,
   MoreHorizontal,
   Plus,
   Plug,
+  Printer,
   Settings2,
   Share2,
   ShoppingBag,
@@ -36,6 +38,7 @@ export const dashboardNavGroups: DashboardGroup[] = [
     label: "Purchases",
     items: [
       { href: "/dashboard/purchases", label: "My purchases", icon: ShoppingBag },
+      { href: "/dashboard/print-orders", label: "Print orders", icon: Printer },
       { href: "/dashboard/payments", label: "Payment history", icon: CreditCard },
     ],
   },
@@ -48,6 +51,10 @@ export const dashboardNavGroups: DashboardGroup[] = [
       { href: "/dashboard/integrations", label: "Integrations", icon: Plug },
       { href: "/developers", label: "Developer docs", icon: Sparkles },
     ],
+  },
+  {
+    label: "Support",
+    items: [{ href: "/dashboard/support", label: "Help & support", icon: Headset }],
   },
   {
     label: "Account",
@@ -106,9 +113,13 @@ export function MobileDashboardNav() {
   const { pathname } = useLocation();
   const activeTab = pathname === "/templates" || pathname.startsWith("/templates/")
     ? "create"
+    : pathname.startsWith("/builder/") || pathname.startsWith("/design-studio/")
+      ? "create"
     : pathname === "/dashboard/designs" || pathname.startsWith("/dashboard/designs/")
       ? "designs"
-      : "more";
+      : pathname.startsWith("/dashboard/")
+        ? "more"
+        : null;
   const designsActive = activeTab === "designs";
   const createActive = activeTab === "create";
   const moreActive = activeTab === "more";
