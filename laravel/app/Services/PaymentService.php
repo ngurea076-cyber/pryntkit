@@ -55,10 +55,10 @@ class PaymentService
                             'expiresAt' => $expiresAt ? Carbon::parse($expiresAt)->timezone('Africa/Nairobi')->format('j M Y, g:i a') : 'See your purchases page',
                         ];
                     })->all();
-                    Mail::to($order->user->email)->queue(new PaymentConfirmationMail($order, $items));
+                    Mail::to($order->user->email)->send(new PaymentConfirmationMail($order, $items));
                 }
             } catch (\Throwable $e) {
-                Log::error('Could not queue a payment confirmation email.', ['payment_id' => $payment->id, 'exception' => $e::class]);
+                Log::error('Could not send a payment confirmation email.', ['payment_id' => $payment->id, 'exception' => $e::class]);
             }
         }
     }

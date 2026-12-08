@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Template;
 use App\Models\TemplateShare;
+use App\Mail\TemplateInvitationMail;
 use App\Services\AccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 class SharingController extends Controller
@@ -40,7 +43,24 @@ class SharingController extends Controller
             ],
         );
 
-        return response()->json($this->shareArray($share), 201);
+        $emailSent = false;
+        try {
+            $invitationUrl = rtrim((string) config('app.frontend_url'), '/').'/shared/'.$template->slug;
+            Mail::to($share->email)->send(new TemplateInvitationMail(
+                $template,
+                $request->user()->name,
+                $invitationUrl,
+            ));
+            $emailSent = true;
+        } catch (\Throwable $e) {
+            Log::error('Could not send a design invitation email.', [
+                'template_id' => $template->id,
+                'share_id' => $share->id,
+                'exception' => $e::class,
+            ]);
+        }
+
+        return response()->json([...$this->shareArray($share), 'emailSent' => $emailSent], 201);
     }
 
     public function revoke(Template $template, TemplateShare $share): JsonResponse

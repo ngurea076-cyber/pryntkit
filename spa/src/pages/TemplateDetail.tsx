@@ -51,17 +51,15 @@ export function TemplateDetail() {
     { label: "Orientation", value: t.orientation[0]!.toUpperCase() + t.orientation.slice(1) },
     { label: "Pages", value: String(t.pageCount) },
   ];
-  const bundlesAction = () => (
-    <Button asChild variant="secondary" className="h-12 rounded-xl px-2 text-xs sm:text-sm">
-      <Link to="/bundles">Explore bundles</Link>
-    </Button>
+  const favoriteAction = () => (
+    <FavoriteButton templateId={t.id} initial={favoriteIds.has(t.id)} withLabel addLabel="Add to favourite" savedLabel="Saved" className="h-12 w-full rounded-xl px-2 text-[11px] sm:text-sm" />
   );
   const customizeAction = () => t.access === "free" ? (
-    <Button asChild size="lg" className="h-12 rounded-xl">
+    <Button asChild size="lg" className="h-12 w-full rounded-xl">
       <Link to={`/templates/${t.slug}/edit`}>Customize</Link>
     </Button>
   ) : (
-    <Button size="lg" className="h-12 rounded-xl" onClick={() => document.getElementById("template-access")?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+    <Button size="lg" className="h-12 w-full rounded-xl" onClick={() => document.getElementById("template-access")?.scrollIntoView({ behavior: "smooth", block: "center" })}>
       Customize
     </Button>
   );
@@ -73,29 +71,15 @@ export function TemplateDetail() {
       <div className="mx-auto grid max-w-[1280px] gap-6 px-4 pt-5 pb-28 sm:px-8 sm:pt-8 sm:pb-28 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,.85fr)] lg:items-start lg:gap-12 lg:py-12">
         <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[24px] bg-[#e8f7fc] p-4 sm:rounded-[30px] sm:p-7 lg:sticky lg:top-8">
           <img src={t.previewUrl} alt={`${t.title} template preview`} className="max-h-full max-w-full rounded-xl object-contain shadow-lg sm:rounded-2xl" />
-          <FavoriteButton templateId={t.id} initial={favoriteIds.has(t.id)} className="absolute right-3 top-3 size-10 border border-white/80 bg-white/95 text-slate-600 shadow-md hover:text-rose-500 sm:right-5 sm:top-5" />
         </div>
 
         <aside className="grid content-start gap-6 lg:gap-7">
-          <div className="grid gap-4">
-            <h1 className="text-[26px] leading-tight font-semibold tracking-tight text-[#1d2734] sm:text-3xl">{t.title}</h1>
-            <div className="flex flex-wrap items-center gap-2" aria-label="Template categories">
-              <Link to={`/templates?category=${t.category.slug}`} className="rounded-full bg-[#eef6fb] px-3 py-1.5 text-xs font-medium text-[#236185] transition hover:bg-[#e2f0f8]">
-                {t.category.name}
-              </Link>
-              {t.tags.map((tag) => (
-                <Link key={tag} to={`/templates?q=${encodeURIComponent(tag)}`} className="rounded-full bg-[#f4f6f8] px-3 py-1.5 text-xs text-[#546170] transition hover:bg-[#e9edf1]">
-                  {tag}
-                </Link>
-              ))}
-            </div>
-            <div className="flex items-center justify-between gap-3 border-b border-[#edf0f4] pb-4">
-              <span className="text-sm text-muted-foreground">Price</span>
+          <div className="flex items-start justify-between gap-4 border-b border-[#edf0f4] pb-4">
+            <h1 className="min-w-0 text-left text-[26px] leading-tight font-semibold tracking-tight text-[#1d2734] sm:text-3xl">{t.title}</h1>
+            <div className="shrink-0 text-right">
               <p className="text-xl font-semibold tabular-nums text-[#1d2734]">{formatPrice(t)}</p>
+              {t.access !== "free" && <p className="mt-1 text-xs text-muted-foreground">{t.accessDays} days access</p>}
             </div>
-            <p className="text-xs text-muted-foreground">
-              {t.access === "free" ? (t.allowGuestDownload ? "Free to edit and download" : "Free to edit - sign in to download") : `Includes ${t.accessDays} days of editing and downloads`}
-            </p>
           </div>
 
           <p className="text-sm leading-relaxed text-foreground/80">{t.description}</p>
@@ -114,23 +98,18 @@ export function TemplateDetail() {
               <TemplatePurchasePanel template={t} signedIn={session} />
             </div>
           )}
-          <div className="hidden grid-cols-2 gap-3 md:grid">
-            {bundlesAction()}
-            {customizeAction()}
+          <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-[0_-8px_28px_rgba(15,23,42,.10)] backdrop-blur-xl md:static md:z-auto md:border-0 md:bg-transparent md:px-0 md:pt-0 md:pb-0 md:shadow-none md:backdrop-blur-none">
+            <div className="mx-auto grid max-w-lg grid-cols-[minmax(0,1.3fr)_minmax(0,1.6fr)] gap-3 md:max-w-none">
+              {favoriteAction()}
+              {customizeAction()}
+            </div>
           </div>
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-[0_-8px_28px_rgba(15,23,42,.10)] backdrop-blur-xl md:hidden">
-        <div className="mx-auto grid max-w-lg grid-cols-2 gap-3">
-          {bundlesAction()}
-          {customizeAction()}
-        </div>
-      </div>
-
       {t.related.length > 0 && (
         <section className="mx-auto grid max-w-[1440px] gap-8 px-4 pt-16 pb-32 sm:px-8 sm:pt-20 sm:pb-20">
-          <h2 className="text-center text-2xl font-medium">More {t.category.name}</h2>
+          <h2 className="text-center text-2xl font-medium">More templates</h2>
           <TemplateGrid templates={t.related} favoriteIds={favoriteIds} />
         </section>
       )}

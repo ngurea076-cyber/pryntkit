@@ -15,7 +15,7 @@ class SendAccessExpiryReminders extends Command
 {
     protected $signature = 'emails:send-access-expiry-reminders';
 
-    protected $description = 'Queue one reminder email about 24 hours before premium access expires';
+    protected $description = 'Send one reminder email about 24 hours before premium access expires';
 
     public function handle(): int
     {
@@ -41,7 +41,7 @@ class SendAccessExpiryReminders extends Command
                     continue;
                 }
 
-                Mail::to($user->email)->queue(new AccessExpiryReminderMail(
+                Mail::to($user->email)->send(new AccessExpiryReminderMail(
                     $user,
                     $template,
                     Carbon::parse($row->expires_at)->timezone('Africa/Nairobi')->format('j M Y, g:i a'),
@@ -49,7 +49,7 @@ class SendAccessExpiryReminders extends Command
                 DB::table('entitlements')->where('id', $row->id)->whereNull('expiry_reminder_sent_at')
                     ->update(['expiry_reminder_sent_at' => now()]);
             } catch (\Throwable $e) {
-                Log::error('Could not queue an access expiry reminder.', ['entitlement_id' => $row->id, 'exception' => $e::class]);
+                Log::error('Could not send an access expiry reminder.', ['entitlement_id' => $row->id, 'exception' => $e::class]);
             }
         }
 

@@ -19,7 +19,7 @@ export function TemplateCard({
     <div className="group relative min-w-0">
       <Link
         href={(href ?? `/templates/${template.slug}`) as never}
-        className="flex h-full flex-col overflow-hidden rounded-lg border border-transparent bg-surface outline-none transition-colors duration-200 hover:border-border focus-visible:ring-[3px] focus-visible:ring-ring/40"
+        className="flex h-full flex-col overflow-hidden rounded-md border border-transparent bg-surface outline-none transition-colors duration-200 hover:border-border focus-visible:ring-[3px] focus-visible:ring-ring/40"
       >
         <div className="relative aspect-4/5 w-full">
           <div className="absolute inset-3 flex items-center justify-center sm:inset-6">
@@ -37,9 +37,9 @@ export function TemplateCard({
             </span>
           )}
         </div>
-        <div className="grid min-w-0 flex-1 content-between gap-2.5 border-t border-black/5 bg-background/60 px-3 py-3 sm:px-4">
-          <div className="line-clamp-2 min-h-10 text-sm font-medium leading-5">{template.title}</div>
-          <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="grid min-w-0 flex-1 content-between gap-1 border-t border-black/5 bg-background/60 px-3 py-3 sm:px-4">
+          <div className="line-clamp-2 h-9 overflow-hidden text-sm font-medium leading-[18px]">{template.title}</div>
+          <div className="flex min-w-0 items-center justify-between gap-1">
             <p className="min-w-0 truncate text-xs text-muted-foreground">({template.sizeLabel || "Custom size"})</p>
             <span className="shrink-0 text-xs font-medium tabular-nums">{formatPrice(template)}</span>
           </div>

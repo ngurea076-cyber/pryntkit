@@ -9,11 +9,15 @@ export function FavoriteButton({
   initial,
   className,
   withLabel,
+  addLabel = "Save",
+  savedLabel = "Saved",
 }: {
   templateId: string;
   initial: boolean;
   className?: string;
   withLabel?: boolean;
+  addLabel?: string;
+  savedLabel?: string;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -59,7 +63,7 @@ export function FavoriteButton({
       )}
     >
       <Heart className={cn("size-4", favorited && "fill-current text-destructive", error && "text-destructive")} aria-hidden />
-      {withLabel && (favorited ? "Saved" : "Save")}
+      {withLabel && (favorited ? savedLabel : addLabel)}
     </button>
   );
 }

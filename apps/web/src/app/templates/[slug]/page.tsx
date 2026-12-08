@@ -1,10 +1,8 @@
-import { Button } from "@pryntkit/ui/components/button";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
 import { TemplatePurchasePanel } from "@/components/checkout/template-purchase-panel";
-import { FavoriteButton } from "@/components/catalog/favorite-button";
 import { RecordView } from "@/components/catalog/record-view";
+import { TemplateDetailActions } from "@/components/catalog/template-detail-actions";
 import { TemplateGrid } from "@/components/catalog/template-card";
 import { formatDimensions, formatPrice, getTemplate } from "@/lib/catalog";
 import { optionalUserApi } from "@/lib/server-api";
@@ -92,7 +90,6 @@ export default async function TemplateDetailPage({ params }: Props) {
     { label: "Dimensions", value: formatDimensions(t.dimensions) },
     { label: "Orientation", value: t.orientation[0]!.toUpperCase() + t.orientation.slice(1) },
     { label: "Pages", value: String(t.pageCount) },
-    { label: "Category", value: t.category.name },
   ];
 
   return (
@@ -104,24 +101,19 @@ export default async function TemplateDetailPage({ params }: Props) {
       />
       {session && <RecordView templateId={t.id} />}
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="mx-auto grid max-w-[1280px] gap-6 px-4 pt-5 pb-28 sm:px-8 sm:pt-8 sm:pb-28 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,.85fr)] lg:items-start lg:gap-12 lg:py-12">
         <div className="flex min-h-[60vh] items-center justify-center bg-surface p-8 sm:p-16 lg:sticky lg:top-14 lg:h-[calc(100svh-3.5rem)]">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG preview */}
-          <img src={t.previewUrl} alt={`${t.title}: editable ${singular(t.category.name)} template`} className="max-h-full max-w-full object-contain shadow-2xl" />
+          <img src={t.previewUrl} alt={`${t.title} template preview`} className="max-h-full max-w-full object-contain shadow-2xl" />
         </div>
 
-        <aside className="grid content-start gap-8 px-6 py-10 sm:px-10">
-          <div className="grid gap-2 text-center">
-            <p className="text-xs font-medium tracking-[0.25em] text-muted-foreground uppercase">
-              <Link href={`/templates?category=${t.category.slug}`} className="hover:text-foreground">
-                {t.category.name}
-              </Link>
-            </p>
-            <h1 className="text-[28px] leading-tight font-medium">{t.title}</h1>
-            <p className="text-2xl tabular-nums">{formatPrice(t)}</p>
-            <p className="text-xs text-muted-foreground">
-              {t.access === "free" ? "Free to edit · sign in to download" : "Includes 7 days of editing and downloads"}
-            </p>
+        <aside className="grid content-start gap-6 lg:gap-7">
+          <div className="flex items-start justify-between gap-4 border-b border-[#edf0f4] pb-4">
+            <h1 className="min-w-0 text-left text-[26px] leading-tight font-semibold tracking-tight text-[#1d2734] sm:text-3xl">{t.title}</h1>
+            <div className="shrink-0 text-right">
+              <p className="text-2xl tabular-nums">{formatPrice(t)}</p>
+              {t.access !== "free" && <p className="mt-1 text-xs text-muted-foreground">7 days access</p>}
+            </div>
           </div>
 
           <p className="text-sm leading-relaxed text-foreground/80">{t.description}</p>
@@ -135,41 +127,16 @@ export default async function TemplateDetailPage({ params }: Props) {
             ))}
           </dl>
 
-          <div className="grid gap-3">
+          <div id="template-access" className="scroll-mt-24">
             <TemplatePurchasePanel template={t} signedIn={!!session} />
-            {session ? (
-              <div className="grid grid-cols-2 gap-3">
-                <FavoriteButton templateId={t.id} initial={favoriteIds?.has(t.id) ?? false} withLabel />
-                <Button asChild variant="secondary">
-                  <Link href="/bundles">Explore bundles</Link>
-                </Button>
-              </div>
-            ) : (
-              <Button asChild variant="secondary">
-                <Link href={`/sign-in?next=${encodeURIComponent(`/templates/${t.slug}`)}`}>Sign in to save</Link>
-              </Button>
-            )}
           </div>
-
-          {t.tags.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-2">
-              {t.tags.map((tag) => (
-                <Link
-                  key={tag}
-                  href={`/templates?q=${encodeURIComponent(tag)}`}
-                  className="rounded-sm bg-surface px-2.5 py-1 text-xs hover:bg-secondary-hover"
-                >
-                  {tag}
-                </Link>
-              ))}
-            </div>
-          )}
+          <TemplateDetailActions templateId={t.id} slug={t.slug} initialFavorite={favoriteIds?.has(t.id) ?? false} free={t.access === "free"} />
         </aside>
       </div>
 
       {t.related.length > 0 && (
         <section className="mx-auto grid max-w-[1440px] gap-8 px-4 py-20 sm:px-8">
-          <h2 className="text-center text-2xl font-medium">More {t.category.name}</h2>
+          <h2 className="text-center text-2xl font-medium">More templates</h2>
           <TemplateGrid templates={t.related} favoriteIds={favoriteIds} />
         </section>
       )}

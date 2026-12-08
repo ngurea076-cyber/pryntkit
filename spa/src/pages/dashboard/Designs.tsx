@@ -10,7 +10,7 @@ import { BundleCard } from "@/components/catalog/bundle-card";
 import { DashboardBannerCarousel } from "@/components/marketing/banners";
 import { getDashboardBanners, type Banner } from "@/lib/banners";
 import { getBundles, type Bundle } from "@/lib/bundles";
-import { listTemplates, type TemplateCard } from "@/lib/catalog";
+import type { TemplateCard } from "@/lib/catalog";
 import {
   getDesigns,
   getFavorites,
@@ -19,11 +19,10 @@ import {
   type SharedCard,
 } from "@/lib/dashboard";
 
-type TabKey = "all" | "designs" | "favorites" | "shared";
+type TabKey = "all" | "favorites" | "shared";
 
 const tabs: { id: TabKey; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "designs", label: "My designs" },
+  { id: "all", label: "All designs" },
   { id: "favorites", label: "Favorites" },
   { id: "shared", label: "Shared with me" },
 ];
@@ -58,7 +57,6 @@ function DesignCards({ designs }: { designs: DesignSummary[] }) {
 export function Designs() {
   const { user } = useAuth();
   const [tab, setTab] = useState<TabKey>("all");
-  const [allTemplates, setAllTemplates] = useState<TemplateCard[] | null>(null);
   const [dashboardBanners, setDashboardBanners] = useState<Banner[]>([]);
   const [query, setQuery] = useState("");
   const [searchText, setSearchText] = useState("");
@@ -69,7 +67,6 @@ export function Designs() {
   const [showNotifications, setShowNotifications] = useState(false);
 
   useEffect(() => {
-    listTemplates(new URLSearchParams({ pageSize: "48" })).then((result) => setAllTemplates(result.data)).catch(() => setAllTemplates([]));
     getDashboardBanners().then(setDashboardBanners);
     getDesigns().then(setDesigns).catch(() => setDesigns([]));
     getFavorites().then(setFavorites).catch(() => setFavorites([]));
@@ -82,10 +79,9 @@ export function Designs() {
   const favoriteRows = useMemo(() => (favorites ?? []).filter((item) => matchesQuery(search, item.title, item.category.name)), [favorites, search]);
   const sharedRows = useMemo(() => (shared?.data ?? []).filter((item) => matchesQuery(search, item.title, item.category.name)), [shared, search]);
   const bundleRows = useMemo(() => bundles.filter((item) => matchesQuery(search, item.title, item.description)), [bundles, search]);
-  const allRows = useMemo(() => (allTemplates ?? []).filter((item) => matchesQuery(search, item.title, item.category.name)), [allTemplates, search]);
 
   const favoriteIds = new Set((favorites ?? []).map((item) => item.id));
-  const loading = tab === "all" ? allTemplates === null : tab === "designs" ? designs === null : tab === "favorites" ? favorites === null : shared === null;
+  const loading = tab === "all" ? designs === null : tab === "favorites" ? favorites === null : shared === null;
 
   const emptyState = (title: string, body: string) => (
     <EmptyState
@@ -103,18 +99,18 @@ export function Designs() {
           <p className="mt-1 text-sm text-muted-foreground">Find your next design today.</p>
         </div>
         <div className="relative">
-          <button type="button" onClick={() => setShowNotifications((shown) => !shown)} aria-label="Notifications" aria-expanded={showNotifications} className="relative grid size-10 shrink-0 place-items-center rounded-full bg-white text-foreground shadow-sm ring-1 ring-black/5 transition hover:bg-slate-50">
+          <button type="button" onClick={() => setShowNotifications((shown) => !shown)} aria-label="Notifications" aria-expanded={showNotifications} className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-white text-foreground shadow-sm ring-1 ring-black/5 transition hover:bg-slate-50">
             <Bell className="size-[19px]" strokeWidth={1.8} />
             <span className="absolute right-2 top-2 size-2 rounded-full bg-primary ring-2 ring-white" />
           </button>
-          {showNotifications && <div role="status" className="absolute right-0 top-12 z-20 w-64 rounded-2xl border border-slate-100 bg-white p-4 text-sm shadow-xl"><div className="flex items-center gap-2 font-medium"><Check className="size-4 text-emerald-600" />You’re all caught up</div><p className="mt-1 text-xs text-muted-foreground">New design and payment updates will appear here.</p></div>}
+          {showNotifications && <div role="status" className="absolute right-0 top-12 z-20 w-64 rounded-xl border border-slate-100 bg-white p-4 text-sm shadow-xl"><div className="flex items-center gap-2 font-medium"><Check className="size-4 text-emerald-600" />You’re all caught up</div><p className="mt-1 text-xs text-muted-foreground">New design and payment updates will appear here.</p></div>}
         </div>
       </header>
 
       <form onSubmit={(event) => { event.preventDefault(); setQuery(searchText); }} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
         <label className="relative block">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-slate-400" aria-hidden />
-          <Input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Search templates and designs" aria-label="Search templates and designs" className="h-12 rounded-2xl border-0 bg-white pl-11 shadow-sm ring-1 ring-black/5 placeholder:text-slate-400 focus-visible:ring-primary/40" />
+          <Input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Search your designs" aria-label="Search your designs" className="h-12 rounded-2xl border-0 bg-white pl-11 shadow-sm ring-1 ring-black/5 placeholder:text-slate-400 focus-visible:ring-primary/40" />
         </label>
         <Button type="submit" className="h-12 justify-center gap-2 rounded-2xl px-5">
           <Search className="size-4" />Search
@@ -124,7 +120,7 @@ export function Designs() {
       <DashboardBannerCarousel banners={dashboardBanners} />
 
       <div className="-mx-4 overflow-x-auto border-b border-border/70 px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-        <div role="tablist" aria-label="Template sections" className="flex w-max gap-6 sm:gap-8">
+        <div role="tablist" aria-label="Your designs" className="flex w-max gap-6 sm:gap-8">
           {tabs.map((item) => (
             <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition-colors duration-200 ${tab === item.id ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
               {item.label}
@@ -137,8 +133,6 @@ export function Designs() {
         {loading ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : tab === "all" ? (
-          allRows.length ? <TemplateGrid templates={allRows} favoriteIds={favoriteIds} /> : emptyState("No templates available", "Browse the catalog again later.")
-        ) : tab === "designs" ? (
           designRows.length ? <DesignCards designs={designRows} /> : emptyState("No designs yet", "Customize a template and your saved designs will appear here.")
         ) : tab === "favorites" ? (
           favoriteRows.length ? <TemplateGrid templates={favoriteRows} favoriteIds={favoriteIds} /> : emptyState("No favorites yet", "Save templates with the heart button to find them here.")

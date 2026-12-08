@@ -14,7 +14,7 @@ class SendPromotionEmails extends Command
 {
     protected $signature = 'emails:send-promotions';
 
-    protected $description = 'Queue active promotions for customers who opted in to email offers';
+    protected $description = 'Send active promotions to customers who opted in to email offers';
 
     public function handle(): int
     {
@@ -29,14 +29,14 @@ class SendPromotionEmails extends Command
                             $unsubscribeUrl = URL::temporarySignedRoute(
                                 'email.unsubscribe', now()->addYears(10), ['user' => $user->id],
                             );
-                            Mail::to($user->email)->queue(new PromotionMail($campaign, $unsubscribeUrl));
+                            Mail::to($user->email)->send(new PromotionMail($campaign, $unsubscribeUrl));
                         }
                     });
                 $campaign->forceFill(['promotion_email_sent_at' => now()])->save();
-                $this->info("Queued promotion email: {$campaign->name}");
+                $this->info("Sent promotion email campaign: {$campaign->name}");
             } catch (\Throwable $e) {
-                Log::error('Could not queue a promotion email campaign.', ['campaign_id' => $campaign->id, 'exception' => $e::class]);
-                $this->error("Could not queue emails for campaign {$campaign->id}.");
+                Log::error('Could not send a promotion email campaign.', ['campaign_id' => $campaign->id, 'exception' => $e::class]);
+                $this->error("Could not send emails for campaign {$campaign->id}.");
             }
         }
 
