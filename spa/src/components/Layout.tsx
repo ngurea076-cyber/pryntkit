@@ -43,11 +43,11 @@ export function Layout() {
         announcement={!inWorkspace && announcement ? <AnnouncementBar banner={announcement} /> : undefined}
       />
       <ScrollToHash />
-      <main className="pb-24 lg:pb-0">
+      <main className={inWorkspace ? "pb-24 lg:pb-0" : undefined}>
         <Outlet />
       </main>
-      <MobileDashboardNav />
-      {!showWorkspaceNav && !inWorkspace && <div className="pb-24 lg:pb-0"><SiteFooter /></div>}
+      {inWorkspace && <MobileDashboardNav />}
+      {!showWorkspaceNav && !inWorkspace && <SiteFooter />}
     </>
   );
 }
