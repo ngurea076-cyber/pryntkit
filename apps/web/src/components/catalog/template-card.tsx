@@ -19,7 +19,7 @@ export function TemplateCard({
     <div className="group relative min-w-0">
       <Link
         href={(href ?? `/templates/${template.slug}`) as never}
-        className="flex h-full flex-col overflow-hidden rounded-md border border-transparent bg-surface outline-none transition-colors duration-200 hover:border-border focus-visible:ring-[3px] focus-visible:ring-ring/40"
+        className="flex h-full flex-col overflow-hidden rounded-[20px] border border-transparent bg-surface outline-none transition-colors duration-200 hover:border-border focus-visible:ring-[3px] focus-visible:ring-ring/40"
       >
         <div className="relative aspect-4/5 w-full">
           <div className="absolute inset-3 flex items-center justify-center sm:inset-6">

@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use App\Models\PaymentEvent;
+use App\Models\Template;
+use App\Models\TemplateBundle;
+use App\Services\CampaignPricing;
 use App\Services\PaymentService;
 use App\Services\Paystack;
 use Illuminate\Http\JsonResponse;
@@ -13,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 class PaymentController extends Controller
 {
-    public function __construct(private Paystack $paystack, private PaymentService $payments) {}
+    public function __construct(private Paystack $paystack, private PaymentService $payments, private CampaignPricing $campaignPricing) {}
 
     public function config(): JsonResponse
     {
@@ -28,25 +31,28 @@ class PaymentController extends Controller
     public function validateQuote(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'templateId' => ['sometimes', 'uuid'],
-            'bundleId' => ['sometimes', 'uuid'],
+            'templateId' => ['nullable', 'uuid', 'required_without:bundleId'],
+            'bundleId' => ['nullable', 'uuid', 'required_without:templateId'],
             'code' => ['sometimes', 'nullable', 'string', 'max:30'],
         ]);
+        abort_if(! empty($data['templateId']) && ! empty($data['bundleId']), 422, 'Choose one item to price.');
 
-        $subtotal = 0;
         if (! empty($data['templateId'])) {
-            $subtotal = (int) (\App\Models\Template::whereKey($data['templateId'])->value('price_cents') ?? 0);
-        } elseif (! empty($data['bundleId'])) {
-            $subtotal = (int) (\App\Models\TemplateBundle::whereKey($data['bundleId'])->value('price_cents') ?? 0);
+            $item = Template::query()->where('status', 'PUBLISHED')->findOrFail($data['templateId']);
+            $quote = $this->campaignPricing->quote('template', $item->id, (int) $item->price_cents, $request->user(), $data['code'] ?? null);
+        } else {
+            $item = TemplateBundle::query()->where('status', 'PUBLISHED')->findOrFail($data['bundleId']);
+            $quote = $this->campaignPricing->quote('bundle', $item->id, (int) $item->price_cents, $request->user(), $data['code'] ?? null);
         }
 
-        // Promotions are not wired into the Laravel build yet; totals equal the list price.
         return response()->json([
-            'subtotalCents' => $subtotal,
-            'discountCents' => 0,
-            'totalCents' => $subtotal,
-            'campaign' => null,
-            'codeError' => ! empty($data['code']) ? 'Coupon codes are not available yet.' : null,
+            ...$quote,
+            'campaign' => $quote['campaign'] ? [
+                'id' => $quote['campaign']->id,
+                'name' => $quote['campaign']->name,
+                'label' => $quote['campaign']->label(),
+                'code' => $quote['campaign']->code,
+            ] : null,
         ]);
     }
 

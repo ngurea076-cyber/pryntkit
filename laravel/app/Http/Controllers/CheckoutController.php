@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Template;
 use App\Models\TemplateBundle;
 use App\Services\AccessService;
+use App\Services\CampaignPricing;
 use App\Services\Paystack;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -15,14 +16,16 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
-    public function __construct(private Paystack $paystack, private AccessService $access) {}
+    public function __construct(private Paystack $paystack, private AccessService $access, private CampaignPricing $campaignPricing) {}
 
     /** Buy the configured access period for a single premium template. */
     public function template(Request $request, Template $template): JsonResponse
     {
+        $code = $request->validate(['code' => ['nullable', 'string', 'max:30']])['code'] ?? null;
         $next = $request->input('next', '/dashboard/purchases');
         if (! is_string($next) || ! str_starts_with($next, '/') || str_starts_with($next, '//') || str_contains($next, '\\')) {
             $next = '/dashboard/purchases';
@@ -56,12 +59,14 @@ class CheckoutController extends Controller
                 'access_days' => max(1, (int) $template->access_days),
             ],
             returnPath: $next,
+            couponCode: $code,
         );
     }
 
     /** Buy a bundle (access to every template in it for the bundle's window). */
     public function bundle(Request $request, TemplateBundle $bundle): JsonResponse
     {
+        $code = $request->validate(['code' => ['nullable', 'string', 'max:30']])['code'] ?? null;
         abort_if($bundle->status !== 'PUBLISHED', 404, 'Bundle not available');
 
         return $this->startCheckout(
@@ -76,22 +81,40 @@ class CheckoutController extends Controller
                 'total_cents' => (int) $bundle->price_cents,
                 'access_days' => (int) $bundle->access_days,
             ],
+            couponCode: $code,
         );
     }
 
-    private function startCheckout(Request $request, string $kind, int $amountCents, array $item, string $returnPath = '/dashboard/purchases'): JsonResponse
+    private function startCheckout(Request $request, string $kind, int $amountCents, array $item, string $returnPath = '/dashboard/purchases', ?string $couponCode = null): JsonResponse
     {
         $user = $request->user();
 
-        return DB::transaction(function () use ($request, $user, $kind, $amountCents, $item, $returnPath) {
+        return DB::transaction(function () use ($request, $user, $kind, $amountCents, $item, $returnPath, $couponCode) {
+            $isBundle = $kind === 'BUNDLE';
+            $quote = $this->campaignPricing->quote(
+                $isBundle ? 'bundle' : 'template',
+                $isBundle ? $item['bundle_id'] : $item['template_id'],
+                $amountCents,
+                $user,
+                $couponCode,
+            );
+            if ($quote['codeError']) {
+                throw ValidationException::withMessages(['code' => [$quote['codeError']]]);
+            }
+            if ($quote['totalCents'] < 100) {
+                throw ValidationException::withMessages(['code' => ['The discount leaves too little to process as a payment.']]);
+            }
+
             $order = Order::create([
                 'user_id' => $user->id,
                 'kind' => $kind,
                 'status' => 'PENDING',
                 'currency' => 'KES',
                 'subtotal_cents' => $amountCents,
-                'discount_cents' => 0,
-                'total_cents' => $amountCents,
+                'discount_cents' => $quote['discountCents'],
+                'total_cents' => $quote['totalCents'],
+                'campaign_id' => $quote['campaign']?->id,
+                'coupon_code' => $quote['campaign']?->code,
             ]);
 
             DB::table('order_items')->insert([
@@ -112,7 +135,7 @@ class CheckoutController extends Controller
                 'provider' => 'paystack',
                 'reference' => $reference,
                 'status' => 'INITIALIZED',
-                'amount_cents' => $amountCents,
+                'amount_cents' => $quote['totalCents'],
                 'currency' => 'KES',
             ]);
 
@@ -123,7 +146,7 @@ class CheckoutController extends Controller
                 ]);
                 $init = $this->paystack->initialize(
                     reference: $reference,
-                    amountCents: $amountCents,
+                    amountCents: $quote['totalCents'],
                     email: $user->email,
                     callbackUrl: $callbackUrl,
                     metadata: ['order_id' => $order->id, 'user_id' => $user->id],

@@ -114,7 +114,7 @@ Route::get('events/{slug}/participations/{participation}/poster', [EventControll
 // ── Payments (public config + Paystack webhook) ───────────────────
 Route::get('payments/config', [PaymentController::class, 'config']);
 Route::post('payments/paystack/webhook', [PaymentController::class, 'webhook']);
-Route::post('campaigns/validate', [PaymentController::class, 'validateQuote']);
+Route::post('campaigns/validate', [PaymentController::class, 'validateQuote'])->middleware('web');
 
 // ── Organizer (creator accounts + staff) ──────────────────────────
 Route::prefix('organizer')->middleware(['web', 'auth:web', 'creator'])->group(function () {

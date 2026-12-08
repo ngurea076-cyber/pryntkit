@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Entitlement;
+use App\Models\CampaignRedemption;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Mail\PaymentConfirmationMail;
@@ -39,6 +40,16 @@ class PaymentService
             if ($order && $order->status !== 'PAID') {
                 $order->forceFill(['status' => 'PAID', 'paid_at' => now()])->save();
                 $this->grantEntitlements($order);
+                if ($order->campaign_id && $order->discount_cents > 0) {
+                    CampaignRedemption::query()->firstOrCreate(
+                        ['order_id' => $order->id],
+                        [
+                            'campaign_id' => $order->campaign_id,
+                            'user_id' => $order->user_id,
+                            'discount_cents' => $order->discount_cents,
+                        ],
+                    );
+                }
                 $sendReceipt = true;
             }
         });

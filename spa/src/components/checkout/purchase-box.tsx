@@ -48,7 +48,7 @@ export function PurchaseBox({
       }),
   });
   const q = quote.data;
-  const endpoint = kind === "template" ? `/checkout/templates/${id}` : `/bundles/${id}/checkout`;
+  const endpoint = kind === "template" ? `/checkout/templates/${id}` : `/checkout/bundles/${id}`;
 
   function checkout() {
     startTransition(async () => {

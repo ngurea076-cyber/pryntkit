@@ -50,7 +50,7 @@ export function PurchaseBox({
       }),
   });
   const q = quote.data;
-  const endpoint = kind === "template" ? `/checkout/templates/${id}` : `/bundles/${id}/checkout`;
+  const endpoint = kind === "template" ? `/checkout/templates/${id}` : `/checkout/bundles/${id}`;
 
   function checkout() {
     startTransition(async () => {
@@ -58,7 +58,7 @@ export function PurchaseBox({
       try {
         const { authorizationUrl } = await apiFetch<{ authorizationUrl: string }>(endpoint as `/${string}`, {
           method: "POST",
-          body: JSON.stringify(q?.campaign?.code ? { code: q.campaign.code } : {}),
+          body: JSON.stringify({ ...(q?.campaign?.code ? { code: q.campaign.code } : {}), next: pathname }),
         });
         const target = new URL(authorizationUrl);
         if (!target.hostname.endsWith("paystack.com") && !target.hostname.endsWith("paystack.co")) throw new Error("Unexpected payment page");

@@ -21,7 +21,7 @@ export function TemplateCard({
     <div className="group relative min-w-0">
       <Link
         to={href ?? `/templates/${template.slug}`}
-        className="flex h-full flex-col overflow-hidden rounded-xl border border-[#edf0f5] bg-white outline-none transition-all duration-200 hover:-translate-y-0.5 hover:border-[#dce5f0] hover:shadow-[0_10px_28px_rgba(23,51,82,.08)] focus-visible:ring-[3px] focus-visible:ring-ring/40"
+        className="flex h-full flex-col overflow-hidden rounded-[20px] border border-[#edf0f5] bg-white outline-none transition-all duration-200 hover:-translate-y-0.5 hover:border-[#dce5f0] hover:shadow-[0_10px_28px_rgba(23,51,82,.08)] focus-visible:ring-[3px] focus-visible:ring-ring/40"
       >
         <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#f0f6fb]">
           <div className="absolute inset-3 flex items-center justify-center sm:inset-4">
