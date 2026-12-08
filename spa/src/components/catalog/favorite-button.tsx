@@ -1,6 +1,6 @@
 import { cn } from "@pryntkit/ui/lib/utils";
 import { Heart } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api, ApiError } from "@/lib/api";
 
@@ -20,6 +20,8 @@ export function FavoriteButton({
   const [favorited, setFavorited] = useState(initial);
   const [error, setError] = useState(false);
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => setFavorited(initial), [initial]);
 
   function toggle() {
     const next = !favorited;

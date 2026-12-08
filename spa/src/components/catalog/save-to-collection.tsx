@@ -20,7 +20,7 @@ interface CollectionSummary {
   itemCount: number;
 }
 
-export function SaveToCollection({ templateId }: { templateId: string }) {
+export function SaveToCollection({ templateId, label = "Collection", className }: { templateId: string; label?: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const qc = useQueryClient();
@@ -60,8 +60,8 @@ export function SaveToCollection({ templateId }: { templateId: string }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="secondary">
-          <FolderPlus /> Collection
+        <Button variant="secondary" className={className}>
+          <FolderPlus /> {label}
         </Button>
       </DialogTrigger>
       <DialogContent>

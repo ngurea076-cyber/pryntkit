@@ -33,7 +33,7 @@ export function CustomizeButton({ templateId, slug }: { templateId: string; slug
           })
         }
       >
-        Customize this template
+        Customize
       </Button>
       {error && <p className="text-center text-sm text-destructive">{error}</p>}
     </div>

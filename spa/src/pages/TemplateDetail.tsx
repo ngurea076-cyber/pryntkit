@@ -1,16 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button } from "@pryntkit/ui/components/button";
-import { TemplatePurchasePanel } from "@/components/checkout/template-purchase-panel";
 import { FavoriteButton } from "@/components/catalog/favorite-button";
 import { RecordView } from "@/components/catalog/record-view";
 import { SaveToCollection } from "@/components/catalog/save-to-collection";
 import { TemplateGrid } from "@/components/catalog/template-card";
-import { formatDimensions, formatPrice, getTemplate, type TemplateDetail as Detail } from "@/lib/catalog";
+import { TemplatePurchasePanel } from "@/components/checkout/template-purchase-panel";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-
-const singular = (name: string) => name.replace(/s$/i, "");
+import { formatDimensions, formatPrice, getTemplate, type TemplateDetail as Detail } from "@/lib/catalog";
 
 export function TemplateDetail() {
   const { slug } = useParams();
@@ -44,38 +42,46 @@ export function TemplateDetail() {
     if (user) apiFetch<{ data: string[] }>("/me/favorites/ids").then((f) => setFavoriteIds(new Set(f.data))).catch(() => {});
   }, [user]);
 
-  if (t === null || loading) return <div className="flex min-h-[60vh] items-center justify-center text-muted-foreground">Loading…</div>;
+  if (t === null || loading) return <div className="flex min-h-[60vh] items-center justify-center text-muted-foreground">Loading...</div>;
   if (t === false) return <div className="mx-auto max-w-2xl px-4 py-24 text-center text-muted-foreground">Template not found. <Link to="/templates" className="text-primary">Browse templates</Link></div>;
 
   const session = !!user;
   const specs = [
-    { label: "Size", value: t.sizeLabel },
+    { label: "Size", value: t.sizeLabel || "Custom size" },
     { label: "Dimensions", value: formatDimensions(t.dimensions) },
     { label: "Orientation", value: t.orientation[0]!.toUpperCase() + t.orientation.slice(1) },
     { label: "Pages", value: String(t.pageCount) },
-    { label: "Category", value: t.category.name },
   ];
 
   return (
     <>
       {session && <RecordView templateId={t.id} />}
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="flex min-h-[60vh] items-center justify-center bg-surface p-8 sm:p-16 lg:sticky lg:top-14 lg:h-[calc(100svh-3.5rem)]">
-          <img src={t.previewUrl} alt={`${t.title}: editable ${singular(t.category.name)} template`} className="max-h-full max-w-full object-contain shadow-2xl" />
+      <div className="mx-auto grid max-w-[1280px] gap-6 px-4 py-5 sm:px-8 sm:py-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,.85fr)] lg:items-start lg:gap-12 lg:py-12">
+        <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[24px] bg-[#e8f7fc] p-4 sm:rounded-[30px] sm:p-7 lg:sticky lg:top-8">
+          <img src={t.previewUrl} alt={`${t.title} template preview`} className="max-h-full max-w-full rounded-xl object-contain shadow-lg sm:rounded-2xl" />
+          <FavoriteButton templateId={t.id} initial={favoriteIds.has(t.id)} className="absolute right-3 top-3 size-10 border border-white/80 bg-white/95 text-slate-600 shadow-md hover:text-rose-500 sm:right-5 sm:top-5" />
         </div>
 
-        <aside className="grid content-start gap-8 px-6 py-10 sm:px-10">
-          <div className="grid gap-2 text-center">
-            <p className="text-xs font-medium tracking-[0.25em] text-muted-foreground uppercase">
-              <Link to={`/templates?category=${t.category.slug}`} className="hover:text-foreground">
+        <aside className="grid content-start gap-6 lg:gap-7">
+          <div className="grid gap-4">
+            <h1 className="text-[26px] leading-tight font-semibold tracking-tight text-[#1d2734] sm:text-3xl">{t.title}</h1>
+            <div className="flex flex-wrap items-center gap-2" aria-label="Template categories">
+              <Link to={`/templates?category=${t.category.slug}`} className="rounded-full bg-[#eef6fb] px-3 py-1.5 text-xs font-medium text-[#236185] transition hover:bg-[#e2f0f8]">
                 {t.category.name}
               </Link>
-            </p>
-            <h1 className="text-[28px] leading-tight font-medium">{t.title}</h1>
-            <p className="text-2xl tabular-nums">{formatPrice(t)}</p>
+              {t.tags.map((tag) => (
+                <Link key={tag} to={`/templates?q=${encodeURIComponent(tag)}`} className="rounded-full bg-[#f4f6f8] px-3 py-1.5 text-xs text-[#546170] transition hover:bg-[#e9edf1]">
+                  {tag}
+                </Link>
+              ))}
+            </div>
+            <div className="flex items-center justify-between gap-3 border-b border-[#edf0f4] pb-4">
+              <span className="text-sm text-muted-foreground">Price</span>
+              <p className="text-xl font-semibold tabular-nums text-[#1d2734]">{formatPrice(t)}</p>
+            </div>
             <p className="text-xs text-muted-foreground">
-              {t.access === "free" ? (t.allowGuestDownload ? "Free to edit and download" : "Free to edit · sign in to download") : `Includes ${t.accessDays} days of editing and downloads`}
+              {t.access === "free" ? (t.allowGuestDownload ? "Free to edit and download" : "Free to edit - sign in to download") : `Includes ${t.accessDays} days of editing and downloads`}
             </p>
           </div>
 
@@ -90,31 +96,23 @@ export function TemplateDetail() {
             ))}
           </dl>
 
-          <div className="grid gap-3">
-            <TemplatePurchasePanel template={t} signedIn={session} />
-            {session ? (
-              <div className="grid grid-cols-2 gap-3">
-                <FavoriteButton templateId={t.id} initial={favoriteIds.has(t.id)} withLabel />
-                <SaveToCollection templateId={t.id} />
-              </div>
-            ) : (
-              <Button asChild variant="secondary">
-                <Link to={`/sign-in?next=${encodeURIComponent(`/templates/${t.slug}`)}`}>Sign in to save</Link>
+          {t.access === "free" ? (
+            <div className="grid grid-cols-2 gap-3">
+              {session ? (
+                <SaveToCollection templateId={t.id} label="Add to collections" className="h-12 w-full rounded-xl px-2 text-xs sm:text-sm" />
+              ) : (
+                <Button asChild variant="secondary" className="h-12 rounded-xl px-2 text-xs sm:text-sm">
+                  <Link to={`/sign-in?next=${encodeURIComponent(`/templates/${t.slug}`)}`}>Add to collections</Link>
+                </Button>
+              )}
+              <Button asChild size="lg" className="h-12 rounded-xl">
+                <Link to={`/templates/${t.slug}/edit`}>Customize</Link>
               </Button>
-            )}
-          </div>
-
-          {t.tags.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-2">
-              {t.tags.map((tag) => (
-                <Link
-                  key={tag}
-                  to={`/templates?q=${encodeURIComponent(tag)}`}
-                  className="rounded-sm bg-surface px-2.5 py-1 text-xs hover:bg-secondary-hover"
-                >
-                  {tag}
-                </Link>
-              ))}
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              {session && <SaveToCollection templateId={t.id} label="Add to collections" className="h-12 w-full rounded-xl" />}
+              <TemplatePurchasePanel template={t} signedIn={session} />
             </div>
           )}
         </aside>
