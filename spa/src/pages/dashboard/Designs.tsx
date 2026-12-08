@@ -1,22 +1,20 @@
 import { Button } from "@pryntkit/ui/components/button";
 import { Input } from "@pryntkit/ui/components/input";
 import { Bell, Check, Search } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
-import { CollectionForm } from "@/components/dashboard/collection-actions";
-import { CollectionTiles } from "@/components/dashboard/collection-tiles";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { TemplateGrid } from "@/components/catalog/template-card";
+import { BundleCard } from "@/components/catalog/bundle-card";
 import { DashboardBannerCarousel } from "@/components/marketing/banners";
 import { getDashboardBanners, type Banner } from "@/lib/banners";
+import { getBundles, type Bundle } from "@/lib/bundles";
 import { listTemplates, type TemplateCard } from "@/lib/catalog";
 import {
-  getCollections,
   getDesigns,
   getFavorites,
   getShared,
-  type CollectionSummary,
   type DesignSummary,
   type SharedCard,
 } from "@/lib/dashboard";
@@ -67,12 +65,8 @@ export function Designs() {
   const [designs, setDesigns] = useState<DesignSummary[] | null>(null);
   const [favorites, setFavorites] = useState<TemplateCard[] | null>(null);
   const [shared, setShared] = useState<{ data: SharedCard[]; verificationRequired: boolean } | null>(null);
-  const [collections, setCollections] = useState<CollectionSummary[] | null>(null);
+  const [bundles, setBundles] = useState<Bundle[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
-
-  const loadCollections = useCallback(() => {
-    getCollections().then(setCollections).catch(() => setCollections([]));
-  }, []);
 
   useEffect(() => {
     listTemplates(new URLSearchParams({ pageSize: "48" })).then((result) => setAllTemplates(result.data)).catch(() => setAllTemplates([]));
@@ -80,14 +74,14 @@ export function Designs() {
     getDesigns().then(setDesigns).catch(() => setDesigns([]));
     getFavorites().then(setFavorites).catch(() => setFavorites([]));
     getShared().then(setShared).catch(() => setShared({ data: [], verificationRequired: false }));
-    loadCollections();
-  }, [loadCollections]);
+    getBundles().then(setBundles).catch(() => setBundles([]));
+  }, []);
 
   const search = normalized(query);
   const designRows = useMemo(() => (designs ?? []).filter((item) => matchesQuery(search, item.title, item.template?.title)), [designs, search]);
   const favoriteRows = useMemo(() => (favorites ?? []).filter((item) => matchesQuery(search, item.title, item.category.name)), [favorites, search]);
   const sharedRows = useMemo(() => (shared?.data ?? []).filter((item) => matchesQuery(search, item.title, item.category.name)), [shared, search]);
-  const collectionRows = useMemo(() => (collections ?? []).filter((item) => matchesQuery(search, item.name, item.description)), [collections, search]);
+  const bundleRows = useMemo(() => bundles.filter((item) => matchesQuery(search, item.title, item.description)), [bundles, search]);
   const allRows = useMemo(() => (allTemplates ?? []).filter((item) => matchesQuery(search, item.title, item.category.name)), [allTemplates, search]);
 
   const favoriteIds = new Set((favorites ?? []).map((item) => item.id));
@@ -156,12 +150,16 @@ export function Designs() {
       <section className="grid gap-4 border-t border-border/70 pt-6 sm:pt-8">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight">Collections</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Group templates for your projects.</p>
+            <h2 className="text-lg font-semibold tracking-tight">Bundles</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Get a set of related templates together.</p>
           </div>
-          <CollectionForm onCreated={loadCollections} />
+          <Link to="/bundles" className="text-sm font-medium text-primary hover:underline">View all</Link>
         </div>
-        {collections === null ? <p className="text-sm text-muted-foreground">Loading…</p> : collectionRows.length ? <CollectionTiles collections={collectionRows} /> : <p className="rounded-2xl border border-dashed border-[#dfe3ee] bg-white px-5 py-7 text-sm text-muted-foreground">Create a collection to keep related templates together.</p>}
+        {bundleRows.length ? (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {bundleRows.slice(0, 3).map((bundle) => <li key={bundle.id}><BundleCard bundle={bundle} /></li>)}
+          </ul>
+        ) : <p className="rounded-2xl border border-dashed border-[#dfe3ee] bg-white px-5 py-7 text-sm text-muted-foreground">No bundles are available right now.</p>}
       </section>
     </div>
   );

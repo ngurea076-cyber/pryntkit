@@ -3,7 +3,6 @@ import { Link, useParams } from "react-router-dom";
 import { Button } from "@pryntkit/ui/components/button";
 import { FavoriteButton } from "@/components/catalog/favorite-button";
 import { RecordView } from "@/components/catalog/record-view";
-import { SaveToCollection } from "@/components/catalog/save-to-collection";
 import { TemplateGrid } from "@/components/catalog/template-card";
 import { TemplatePurchasePanel } from "@/components/checkout/template-purchase-panel";
 import { apiFetch } from "@/lib/api";
@@ -52,12 +51,26 @@ export function TemplateDetail() {
     { label: "Orientation", value: t.orientation[0]!.toUpperCase() + t.orientation.slice(1) },
     { label: "Pages", value: String(t.pageCount) },
   ];
+  const bundlesAction = () => (
+    <Button asChild variant="secondary" className="h-12 rounded-xl px-2 text-xs sm:text-sm">
+      <Link to="/bundles">Explore bundles</Link>
+    </Button>
+  );
+  const customizeAction = () => t.access === "free" ? (
+    <Button asChild size="lg" className="h-12 rounded-xl">
+      <Link to={`/templates/${t.slug}/edit`}>Customize</Link>
+    </Button>
+  ) : (
+    <Button size="lg" className="h-12 rounded-xl" onClick={() => document.getElementById("template-access")?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+      Customize
+    </Button>
+  );
 
   return (
     <>
       {session && <RecordView templateId={t.id} />}
 
-      <div className="mx-auto grid max-w-[1280px] gap-6 px-4 py-5 sm:px-8 sm:py-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,.85fr)] lg:items-start lg:gap-12 lg:py-12">
+      <div className="mx-auto grid max-w-[1280px] gap-6 px-4 pt-5 pb-28 sm:px-8 sm:pt-8 sm:pb-28 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,.85fr)] lg:items-start lg:gap-12 lg:py-12">
         <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[24px] bg-[#e8f7fc] p-4 sm:rounded-[30px] sm:p-7 lg:sticky lg:top-8">
           <img src={t.previewUrl} alt={`${t.title} template preview`} className="max-h-full max-w-full rounded-xl object-contain shadow-lg sm:rounded-2xl" />
           <FavoriteButton templateId={t.id} initial={favoriteIds.has(t.id)} className="absolute right-3 top-3 size-10 border border-white/80 bg-white/95 text-slate-600 shadow-md hover:text-rose-500 sm:right-5 sm:top-5" />
@@ -96,30 +109,27 @@ export function TemplateDetail() {
             ))}
           </dl>
 
-          {t.access === "free" ? (
-            <div className="grid grid-cols-2 gap-3">
-              {session ? (
-                <SaveToCollection templateId={t.id} label="Add to collections" className="h-12 w-full rounded-xl px-2 text-xs sm:text-sm" />
-              ) : (
-                <Button asChild variant="secondary" className="h-12 rounded-xl px-2 text-xs sm:text-sm">
-                  <Link to={`/sign-in?next=${encodeURIComponent(`/templates/${t.slug}`)}`}>Add to collections</Link>
-                </Button>
-              )}
-              <Button asChild size="lg" className="h-12 rounded-xl">
-                <Link to={`/templates/${t.slug}/edit`}>Customize</Link>
-              </Button>
-            </div>
-          ) : (
-            <div className="grid gap-3">
-              {session && <SaveToCollection templateId={t.id} label="Add to collections" className="h-12 w-full rounded-xl" />}
+          {t.access !== "free" && (
+            <div id="template-access" className="scroll-mt-24">
               <TemplatePurchasePanel template={t} signedIn={session} />
             </div>
           )}
+          <div className="hidden grid-cols-2 gap-3 md:grid">
+            {bundlesAction()}
+            {customizeAction()}
+          </div>
         </aside>
       </div>
 
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-[0_-8px_28px_rgba(15,23,42,.10)] backdrop-blur-xl md:hidden">
+        <div className="mx-auto grid max-w-lg grid-cols-2 gap-3">
+          {bundlesAction()}
+          {customizeAction()}
+        </div>
+      </div>
+
       {t.related.length > 0 && (
-        <section className="mx-auto grid max-w-[1440px] gap-8 px-4 py-20 sm:px-8">
+        <section className="mx-auto grid max-w-[1440px] gap-8 px-4 pt-16 pb-32 sm:px-8 sm:pt-20 sm:pb-20">
           <h2 className="text-center text-2xl font-medium">More {t.category.name}</h2>
           <TemplateGrid templates={t.related} favoriteIds={favoriteIds} />
         </section>

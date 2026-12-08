@@ -2,13 +2,14 @@ import { Alert, AlertDescription } from "@pryntkit/ui/components/alert";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TemplateGrid } from "@/components/catalog/template-card";
-import { CollectionTiles } from "@/components/dashboard/collection-tiles";
+import { BundleCard } from "@/components/catalog/bundle-card";
 import { EmptyState, PageHeading } from "@/components/dashboard/empty-state";
 import { RecentlyViewedRow } from "@/components/dashboard/recently-viewed-row";
 import { listTemplates, type TemplateCard } from "@/lib/catalog";
-import type { CollectionSummary, RecentlyViewedItem } from "@/lib/dashboard-types";
+import type { RecentlyViewedItem } from "@/lib/dashboard-types";
 import { userApi } from "@/lib/server-api";
 import { getSession } from "@/lib/session";
+import { getBundles } from "@/lib/bundles";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -24,12 +25,12 @@ function SectionHeader({ title, href }: { title: string; href: string }) {
 }
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ verified?: string }> }) {
-  const [{ verified }, session, recent, favorites, collections, templates] = await Promise.all([
+  const [{ verified }, session, recent, favorites, bundles, templates] = await Promise.all([
     searchParams,
     getSession(),
     userApi<{ data: RecentlyViewedItem[] }>("/me/recently-viewed"),
     userApi<{ data: TemplateCard[] }>("/me/favorites"),
-    userApi<{ data: CollectionSummary[] }>("/collections"),
+    getBundles().catch(() => []),
     listTemplates(new URLSearchParams({ pageSize: "48" })),
   ]);
   const firstName = session?.user.name.split(" ")[0] ?? "there";
@@ -72,14 +73,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </section>
 
       <section>
-        <SectionHeader title="Collections" href="/dashboard/collections" />
-        {collections.data.length ? (
-          <CollectionTiles collections={collections.data.slice(0, 4)} />
+        <SectionHeader title="Bundles" href="/bundles" />
+        {bundles.length ? (
+          <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {bundles.slice(0, 3).map((bundle) => <li key={bundle.id}><BundleCard bundle={bundle} /></li>)}
+          </ul>
         ) : (
-          <EmptyState
-            title="No collections yet"
-            body="Group templates for an event or client using “Collection” on any template page."
-          />
+          <EmptyState title="No bundles available" body="There are no bundles to show right now." action={{ href: "/bundles", label: "Browse bundles" }} />
         )}
       </section>
     </div>

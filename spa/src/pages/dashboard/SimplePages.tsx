@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { TemplateGrid } from "@/components/catalog/template-card";
-import { CollectionForm } from "@/components/dashboard/collection-actions";
-import { CollectionTiles } from "@/components/dashboard/collection-tiles";
 import { EmptyState, PageHeading } from "@/components/dashboard/empty-state";
 import { HistoryControls } from "@/components/dashboard/history-controls";
 import { RecentlyViewedRow } from "@/components/dashboard/recently-viewed-row";
 import type { TemplateCard } from "@/lib/catalog";
 import {
-  getCollections,
   getFavorites,
   getPreferences,
   getRecentlyViewed,
   getShared,
-  type CollectionSummary,
   type RecentlyViewedItem,
   type SharedCard,
 } from "@/lib/dashboard";
@@ -64,31 +60,6 @@ export function RecentlyViewed() {
         <EmptyState title="Nothing here yet" body="Templates you open will appear here." action={{ href: "/templates", label: "Browse templates" }} />
       ) : (
         <RecentlyViewedRow items={items} removable onRemoved={load} />
-      )}
-    </>
-  );
-}
-
-export function Collections() {
-  const [data, setData] = useState<CollectionSummary[] | null>(null);
-  const load = useCallback(() => {
-    getCollections().then(setData).catch(() => setData([]));
-  }, []);
-  useEffect(() => {
-    load();
-  }, [load]);
-  const rows = data ?? [];
-  return (
-    <>
-      <PageHeading title="Collections" description="Group templates for events, clients and projects.">
-        <CollectionForm onCreated={load} />
-      </PageHeading>
-      {data === null ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
-      ) : rows.length ? (
-        <CollectionTiles collections={rows} />
-      ) : (
-        <EmptyState title="No collections yet" body="Create one here, or use “Collection” on any template page." action={{ href: "/templates", label: "Browse templates" }} />
       )}
     </>
   );

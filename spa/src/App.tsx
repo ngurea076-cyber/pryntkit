@@ -10,10 +10,9 @@ import { SignUp } from "./pages/SignUp";
 import { ForgotPassword } from "./pages/ForgotPassword";
 import { ResetPassword } from "./pages/ResetPassword";
 import { DashboardLayout } from "./pages/dashboard/DashboardLayout";
-import { Favorites, RecentlyViewed, Collections, SharedWithMe } from "./pages/dashboard/SimplePages";
+import { Favorites, RecentlyViewed, SharedWithMe } from "./pages/dashboard/SimplePages";
 import { Designs } from "./pages/dashboard/Designs";
 import { Purchases } from "./pages/dashboard/Purchases";
-import { CollectionDetail } from "./pages/dashboard/CollectionDetail";
 import { Payments } from "./pages/dashboard/Payments";
 import { Settings } from "./pages/dashboard/Settings";
 import { DashboardMore } from "./pages/dashboard/More";
@@ -96,8 +95,8 @@ export default function App() {
               <Route path="designs" element={<Designs />} />
               <Route path="shared" element={<SharedWithMe />} />
               <Route path="favorites" element={<Favorites />} />
-              <Route path="collections" element={<Collections />} />
-              <Route path="collections/:id" element={<CollectionDetail />} />
+              <Route path="collections" element={<Navigate to="/bundles" replace />} />
+              <Route path="collections/:id" element={<Navigate to="/bundles" replace />} />
               <Route path="recently-viewed" element={<RecentlyViewed />} />
               <Route path="purchases" element={<Purchases />} />
               <Route path="print-orders" element={<PrintOrders />} />

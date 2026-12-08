@@ -10,7 +10,7 @@ const entries: NavEntry[] = [
       { href: "/dashboard/designs", label: "My designs" },
       { href: "/dashboard/shared", label: "Share with me" },
       { href: "/dashboard/favorites", label: "Favourites" },
-      { href: "/dashboard/collections", label: "Collections" },
+      { href: "/bundles", label: "Bundles" },
       { href: "/dashboard/recently-viewed", label: "Recently viewed" },
     ],
   },

@@ -5,7 +5,6 @@ import { permanentRedirect } from "next/navigation";
 import { TemplatePurchasePanel } from "@/components/checkout/template-purchase-panel";
 import { FavoriteButton } from "@/components/catalog/favorite-button";
 import { RecordView } from "@/components/catalog/record-view";
-import { SaveToCollection } from "@/components/catalog/save-to-collection";
 import { TemplateGrid } from "@/components/catalog/template-card";
 import { formatDimensions, formatPrice, getTemplate } from "@/lib/catalog";
 import { optionalUserApi } from "@/lib/server-api";
@@ -141,7 +140,9 @@ export default async function TemplateDetailPage({ params }: Props) {
             {session ? (
               <div className="grid grid-cols-2 gap-3">
                 <FavoriteButton templateId={t.id} initial={favoriteIds?.has(t.id) ?? false} withLabel />
-                <SaveToCollection templateId={t.id} />
+                <Button asChild variant="secondary">
+                  <Link href="/bundles">Explore bundles</Link>
+                </Button>
               </div>
             ) : (
               <Button asChild variant="secondary">
