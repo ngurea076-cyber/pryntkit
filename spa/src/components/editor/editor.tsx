@@ -8,16 +8,9 @@ import {
   validateValues,
 } from "@pryntkit/design-schema";
 import { renderSvg, textWarnings } from "@pryntkit/renderer";
-import { exportPdf, exportRaster, exportSvg, imageUrl, saveBlob } from "@/lib/export";
+import { exportDocx, exportPdf, exportRaster, imageUrl, saveBlob } from "@/lib/export";
 import { Button } from "@pryntkit/ui/components/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pryntkit/ui/components/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@pryntkit/ui/components/dropdown-menu";
 import { cn } from "@pryntkit/ui/lib/utils";
 import { AlertTriangle, Check, ChevronDown, Download, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -34,11 +27,21 @@ export interface EditorDesign {
   title: string;
   revision: number;
   values: FieldValues;
-  template: { slug: string; title: string; access: "free" | "premium"; sizeLabel: string };
+  template: { slug: string; title: string; access: "free" | "premium"; sizeLabel: string; availableFormats?: string[]; availableSizes?: ExportSize[] };
   document: DesignDocument;
   fields: TemplateField[];
   access: { canEdit: boolean; canDownload: boolean; reason: string | null; expiresAt: string | null };
 }
+
+interface ExportSize { label: string; width: number; height: number; unit: "mm" | "px" }
+const FORMAT_CHOICES = [
+  { id: "PDF", label: "Print-ready PDF", help: "PDF at the selected size, ready for print." },
+  { id: "PDF_BLEED", label: "PDF with bleed", help: "Includes bleed and crop marks for the print shop." },
+  { id: "PNG", label: "PNG for social media", help: "High-resolution PNG image for sharing." },
+  { id: "DOCX", label: "Word document", help: "Opens in Microsoft Word with each design page included." },
+] as const;
+
+const exportSizeKey = (size: ExportSize) => `${size.label}|${size.width}|${size.height}|${size.unit}`;
 
 /** Guest editing (free templates, signed out): the draft lives in this browser until sign-in. */
 export interface GuestMode {
@@ -67,6 +70,38 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
 
 export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestMode }) {
   const [exporting, setExporting] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const availableFormats = useMemo(() => {
+    const choices = FORMAT_CHOICES.filter((format) => design.document.physical.unit === "mm" || !format.id.startsWith("PDF"));
+    const configured = design.template.availableFormats?.filter((format) => choices.some((choice) => choice.id === format));
+    return configured?.length ? choices.filter((choice) => configured.includes(choice.id)) : choices.filter((choice) => choice.id === (design.document.physical.unit === "mm" ? "PDF_BLEED" : "PNG") || choice.id === "PNG");
+  }, [design.template.availableFormats, design.document.physical.unit]);
+  const availableSizes = useMemo<ExportSize[]>(() => design.template.availableSizes?.length ? design.template.availableSizes : [{
+    label: design.template.sizeLabel,
+    width: design.document.physical.width,
+    height: design.document.physical.height,
+    unit: design.document.physical.unit,
+  }], [design.template.availableSizes, design.template.sizeLabel, design.document.physical]);
+  const [selectedFormats, setSelectedFormats] = useState<string[]>(() => {
+    const formats = design.template.availableFormats ?? (design.document.physical.unit === "mm" ? ["PDF_BLEED", "PNG"] : ["PNG"]);
+    const visible = formats.filter((format) => FORMAT_CHOICES.some((choice) => choice.id === format));
+    return visible.length ? visible : [design.document.physical.unit === "mm" ? "PDF_BLEED" : "PNG"];
+  });
+  const [selectedSizeKey, setSelectedSizeKey] = useState(() => exportSizeKey(design.template.availableSizes?.[0] ?? {
+    label: design.template.sizeLabel,
+    width: design.document.physical.width,
+    height: design.document.physical.height,
+    unit: design.document.physical.unit,
+  }));
+  useEffect(() => {
+    setSelectedFormats((current) => {
+      const next = current.filter((format) => availableFormats.some((choice) => choice.id === format));
+      return next.length ? next : availableFormats.slice(0, 1).map((format) => format.id);
+    });
+    if (!availableSizes.some((size) => exportSizeKey(size) === selectedSizeKey) && availableSizes[0]) {
+      setSelectedSizeKey(exportSizeKey(availableSizes[0]));
+    }
+  }, [availableFormats, availableSizes, selectedSizeKey]);
   const [store] = useState(() => createEditorStore({ values: design.values, title: design.title, revision: design.revision }));
   const state = useStore(store);
   const { values, page, status } = state;
@@ -191,43 +226,33 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
     return () => window.removeEventListener("keydown", onKey);
   }, [store, readOnly]);
 
-  const isPrint = design.document.physical.unit === "mm";
-  const downloads: { label: string; hint: string; query: string }[] = isPrint
-    ? [
-        { label: "PDF — print ready", hint: "Vector, exact size, fonts embedded. Best for printing.", query: "format=pdf" },
-        { label: `PDF — with bleed & crop marks`, hint: `Adds ${design.document.bleed} mm bleed and trim marks for print shops.`, query: "format=pdf&bleed=1&cropMarks=1" },
-        { label: "PNG — very high resolution", hint: "Up to 600 DPI for print; keeps the exact design size.", query: `format=png&dpi=600&page=${page + 1}` },
-        { label: "JPG — very high resolution", hint: "Up to 600 DPI, high-quality image for print and sharing.", query: `format=jpg&dpi=600&page=${page + 1}` },
-        { label: "SVG — vector", hint: "For designers and sign makers.", query: `format=svg&page=${page + 1}` },
-      ]
-    : [
-        { label: "PNG", hint: "Full quality, best for social media.", query: `format=png&page=${page + 1}` },
-        { label: "JPG", hint: "Smaller file size.", query: `format=jpg&page=${page + 1}` },
-        { label: "SVG — vector", hint: "For designers.", query: `format=svg&page=${page + 1}` },
-      ];
-
-  async function download(query: string) {
+  async function downloadSelected() {
     if (!(await flush())) return;
     if (guest && !guest.downloadWithoutAccount) {
+      setDownloadOpen(false);
       setSignInOpen(true);
       return;
     }
-    // Generated in the browser (lib/export.ts) from the same renderer as the preview.
-    const q = new URLSearchParams(query);
-    const format = q.get("format") ?? "png";
-    const pageIndex = Math.max(0, Number(q.get("page") ?? "1") - 1);
     const base = (design.title || design.template.slug).replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "") || "design";
+    const size = availableSizes.find((item) => exportSizeKey(item) === selectedSizeKey) ?? availableSizes[0]!;
+    const sizeSuffix = size.label.replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "");
+    const exportDocument: DesignDocument = { ...resolved, physical: { width: size.width, height: size.height, unit: size.unit } };
+    setDownloadOpen(false);
     setExporting(true);
     try {
-      if (format === "pdf") {
-        const bleed = q.get("bleed") === "1";
-        saveBlob(await exportPdf(resolved, { bleed, cropMarks: q.get("cropMarks") === "1", title: design.title }), `${base}${bleed ? "-print" : ""}.pdf`);
-      } else if (format === "svg") {
-        saveBlob(await exportSvg(resolved, pageIndex), `${base}.svg`);
-      } else {
-        const dpi = q.get("dpi") ? Number(q.get("dpi")) : undefined;
-        const blob = await exportRaster(resolved, { page: pageIndex, dpi, format: format === "jpg" ? "jpg" : "png" });
-        saveBlob(blob, `${base}${resolved.pages.length > 1 ? `-page-${pageIndex + 1}` : ""}.${format === "jpg" ? "jpg" : "png"}`);
+      for (const format of selectedFormats) {
+        if (format === "PDF" || format === "PDF_BLEED") {
+          const withBleed = format === "PDF_BLEED";
+          saveBlob(await exportPdf(exportDocument, { bleed: withBleed, cropMarks: withBleed, title: design.title }), `${base}-${sizeSuffix}${withBleed ? "-bleed" : ""}.pdf`);
+        } else if (format === "PNG") {
+          for (let pageIndex = 0; pageIndex < exportDocument.pages.length; pageIndex++) {
+            const dpi = exportDocument.physical.unit === "mm" ? 300 : undefined;
+            const blob = await exportRaster(exportDocument, { page: pageIndex, dpi, format: "png" });
+            saveBlob(blob, `${base}-${sizeSuffix}${exportDocument.pages.length > 1 ? `-page-${pageIndex + 1}` : ""}.png`);
+          }
+        } else if (format === "DOCX") {
+          saveBlob(await exportDocx(exportDocument, design.title), `${base}-${sizeSuffix}.docx`);
+        }
       }
     } catch (e) {
       alert(e instanceof Error ? e.message : "Download failed");
@@ -235,8 +260,6 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
       setExporting(false);
     }
   }
-
-
   const visibleFields = design.fields.filter((f) => isFieldVisible(f, values));
   // Other text already on the design helps the AI keep suggestions consistent (names, dates…).
   const aiOtherFields = Object.fromEntries(
@@ -367,26 +390,9 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
             Preview{design.document.pages.length > 1 ? ` · page ${page + 1} of ${design.document.pages.length}` : ""}
           </p>
           <div className="flex items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" disabled={exporting || !design.access.canDownload || Object.keys(clientErrors).length > 0}>
- {exporting ? "Preparing…" : "Download"} <ChevronDown />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72">
-                {downloads.map((d, i) => (
-                  <div key={d.query}>
-                    {i === 2 && <DropdownMenuSeparator />}
-                    <DropdownMenuItem onSelect={() => void download(d.query)}>
-                      <div>
-                        <div className="font-medium">{d.label}</div>
-                        <div className="text-xs text-muted-foreground">{d.hint}</div>
-                      </div>
-                    </DropdownMenuItem>
-                  </div>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button size="sm" disabled={exporting || !design.access.canDownload || !availableFormats.length || Object.keys(clientErrors).length > 0} onClick={() => setDownloadOpen(true)}>
+              <Download /> {exporting ? "Preparing…" : "Download"}
+            </Button>
           </div>
         </div>
 
@@ -418,6 +424,37 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
           </nav>
         )}
       </section>
+
+      <Dialog open={downloadOpen} onOpenChange={setDownloadOpen}>
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Download your design</DialogTitle>
+            <DialogDescription>Choose a size and one or more file formats for this design.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-5 py-2">
+            <label className="grid gap-1.5 text-sm">
+              <span className="font-medium">Design size</span>
+              <select className="h-10 rounded-lg border bg-background px-3" value={selectedSizeKey} disabled={availableSizes.length <= 1} onChange={(event) => setSelectedSizeKey(event.target.value)}>
+                {availableSizes.map((size) => <option key={exportSizeKey(size)} value={exportSizeKey(size)}>{size.label} ({size.width} × {size.height} {size.unit})</option>)}
+              </select>
+              {availableSizes.length <= 1 && <span className="text-xs text-muted-foreground">This template has one available size, selected automatically.</span>}
+            </label>
+            <fieldset className="grid gap-2">
+              <legend className="mb-1 text-sm font-medium">File formats</legend>
+              {availableFormats.map((format) => (
+                <label key={format.id} className="flex items-start gap-2 rounded-lg border px-3 py-2.5 text-sm">
+                  <input className="mt-1" type="checkbox" checked={selectedFormats.includes(format.id)} onChange={(event) => setSelectedFormats((current) => event.target.checked ? [...current, format.id] : current.filter((item) => item !== format.id))} />
+                  <span><span className="block font-medium">{format.label}</span><span className="block text-xs text-muted-foreground">{format.help}</span></span>
+                </label>
+              ))}
+            </fieldset>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
+            <Button disabled={!selectedFormats.length || exporting} onClick={() => void downloadSelected()}>{exporting ? "Preparing…" : "Download"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {guest && !guest.downloadWithoutAccount && (
         <Dialog open={signInOpen} onOpenChange={setSignInOpen}>

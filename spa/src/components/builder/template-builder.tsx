@@ -34,12 +34,36 @@ import { type LayerAction, LayersPanel } from "./layers-panel";
 import { PropertiesPanel } from "./properties-panel";
 
 export interface BuilderData {
-  template: { id: string; slug: string; title: string; status: string; sizeLabel: string; access: "FREE" | "PREMIUM"; priceCents: number; isPrivate: boolean; allowGuestDownload: boolean; accessDays: number };
+  template: { id: string; slug: string; title: string; status: string; sizeLabel: string; access: "FREE" | "PREMIUM"; priceCents: number; isPrivate: boolean; allowGuestDownload: boolean; accessDays: number; availableFormats?: string[]; availableSizes?: ExportSize[] };
   document: DesignDocument;
   fields: TemplateField[];
   publishedVersion: number | null;
   hasUnpublishedChanges: boolean;
 }
+
+interface ExportSize { label: string; width: number; height: number; unit: "mm" | "px" }
+const EXPORT_FORMATS = [
+  { id: "PDF", label: "Print-ready PDF", hint: "Exact size for printing." },
+  { id: "PDF_BLEED", label: "PDF with bleed", hint: "Adds bleed and crop marks for print shops." },
+  { id: "PNG", label: "PNG for social media", hint: "High-resolution image for sharing." },
+  { id: "DOCX", label: "Word document", hint: "Word file containing each finished page." },
+] as const;
+const STANDARD_EXPORT_SIZES: ExportSize[] = [
+  { label: "A5", width: 148, height: 210, unit: "mm" },
+  { label: "A4", width: 210, height: 297, unit: "mm" },
+  { label: "A3", width: 297, height: 420, unit: "mm" },
+  { label: "A2", width: 420, height: 594, unit: "mm" },
+  { label: "A4 landscape", width: 297, height: 210, unit: "mm" },
+  { label: "Business card", width: 85, height: 55, unit: "mm" },
+  { label: "5 × 7 in", width: 127, height: 178, unit: "mm" },
+  { label: "DL", width: 99, height: 210, unit: "mm" },
+  { label: "Roll-up 850 × 2000 mm", width: 850, height: 2000, unit: "mm" },
+  { label: "Instagram post", width: 1080, height: 1080, unit: "px" },
+  { label: "Instagram story", width: 1080, height: 1920, unit: "px" },
+  { label: "Facebook post", width: 1200, height: 630, unit: "px" },
+];
+
+const sameSize = (a: ExportSize, b: ExportSize) => a.unit === b.unit && a.width === b.width && a.height === b.height;
 
 /** Field defaults follow the element's current design (so editing the artwork never leaves stale defaults). */
 function syncDefaults(s: Snapshot): Snapshot {
@@ -84,6 +108,13 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
     priceKes: Math.round(data.template.priceCents / 100),
     allowGuestDownload: data.template.allowGuestDownload,
     accessDays: data.template.accessDays || 7,
+    availableFormats: data.template.availableFormats ?? (data.document.physical.unit === "mm" ? ["PDF_BLEED", "PNG"] : ["PNG"]),
+    availableSizes: data.template.availableSizes?.length ? data.template.availableSizes : [{
+      label: data.template.sizeLabel,
+      width: data.document.physical.width,
+      height: data.document.physical.height,
+      unit: data.document.physical.unit,
+    }],
   });
   const [accessSaving, setAccessSaving] = useState(false);
   const [accessMessage, setAccessMessage] = useState<string | null>(null);
@@ -107,6 +138,8 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
           price_cents: access.tier === "PREMIUM" ? Math.round(Number(access.priceKes) * 100) : 0,
           allow_guest_download: access.visibility === "PUBLIC" && access.tier === "FREE" && access.allowGuestDownload,
           access_days: Number(access.accessDays),
+          available_formats: access.availableFormats,
+          available_sizes: access.availableSizes,
         }),
       });
       setAccessMessage("Access settings saved.");
@@ -189,6 +222,17 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
 
   const W = doc.canvas.width;
   const H = doc.canvas.height;
+  const sourceSize = { width: data.document.physical.width, height: data.document.physical.height, unit: data.document.physical.unit };
+  const sourceRatio = sourceSize.width / sourceSize.height;
+  const sizeChoices = STANDARD_EXPORT_SIZES.filter((size) => {
+    if (size.unit !== sourceSize.unit) return false;
+    const ratio = size.width / size.height;
+    return Math.abs(Math.log(ratio / sourceRatio)) <= 0.025;
+  });
+  const availableSizeChoices = [
+    ...sizeChoices,
+    ...access.availableSizes.filter((size) => !sizeChoices.some((choice) => sameSize(choice, size))),
+  ];
   const addElement = (make: (id: string) => DesignElement, prefix: string) =>
     store.getState().apply((s) => {
       const el = make(uniqueId(s.doc, prefix));
@@ -490,6 +534,30 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
                 {access.visibility === "PRIVATE" && <div className="grid gap-2 rounded-lg bg-surface p-3"><p className="text-xs text-muted-foreground">Private templates are hidden from the marketplace. Invitees need to sign in with the email you add.</p><div className="flex gap-2"><input className="h-10 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm" type="email" placeholder="person@example.com" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} /><Button variant="outline" disabled={!inviteEmail.includes("@")} onClick={() => void inviteToTemplate()}>Invite</Button></div><ul className="grid gap-1">{shares.filter((s) => !s.revokedAt).map((s) => <li key={s.id} className="flex items-center justify-between rounded-md border bg-background px-3 py-2 text-xs"><span>{s.email} · {s.permission === "USE" ? "can use" : "view only"}</span><button type="button" className="text-xs text-destructive" onClick={() => void revokeInvite(s.id)}>Remove</button></li>)}{shares.filter((s) => !s.revokedAt).length === 0 && <li className="text-xs text-muted-foreground">No invited people yet.</li>}</ul></div>}
                 <label className="grid gap-1.5 text-sm"><span className="font-medium">Access type</span><select className="h-10 rounded-lg border bg-background px-3" value={access.tier} onChange={(e) => setAccess((s) => ({ ...s, tier: e.target.value as "FREE" | "PREMIUM" }))}><option value="FREE">Free</option><option value="PREMIUM">Premium</option></select></label>
                 {access.tier === "PREMIUM" ? <div className="grid gap-3"><label className="grid gap-1.5 text-sm"><span className="font-medium">Price (KES)</span><input className="h-10 rounded-lg border bg-background px-3" type="number" min="1" step="1" value={access.priceKes} onChange={(e) => setAccess((s) => ({ ...s, priceKes: Number(e.target.value) }))} /></label><label className="grid gap-1.5 text-sm"><span className="font-medium">Access period (days)</span><input className="h-10 rounded-lg border bg-background px-3" type="number" min="1" max="3650" value={access.accessDays} onChange={(e) => setAccess((s) => ({ ...s, accessDays: Number(e.target.value) }))} /></label></div> : access.visibility === "PUBLIC" ? <div className="grid gap-2"><label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" checked={access.allowGuestDownload} onChange={(e) => setAccess((s) => ({ ...s, allowGuestDownload: e.target.checked }))} /><span className="font-medium">Allow download without registration</span></label><p className="pl-5 text-xs text-muted-foreground">Visitors can always edit free templates without signing in. Turn this on to allow guest downloads; otherwise, visitors sign in to download.</p></div> : <p className="rounded-lg bg-surface p-3 text-xs text-muted-foreground">Private templates require invitees to sign in to edit and download.</p>}
+                <section className="grid gap-2 border-t pt-4">
+                  <div><h3 className="text-sm font-medium">Available download formats</h3><p className="mt-1 text-xs text-muted-foreground">Customers can select one or more of these when downloading.</p></div>
+                  <div className="grid gap-2">
+                    {EXPORT_FORMATS.filter((format) => doc.physical.unit === "mm" || !format.id.startsWith("PDF")).map((format) => (
+                      <label key={format.id} className="flex items-start gap-2 rounded-md border bg-background px-3 py-2.5 text-sm">
+                        <input className="mt-1" type="checkbox" checked={access.availableFormats.includes(format.id)} disabled={access.availableFormats.includes(format.id) && access.availableFormats.length <= 1} onChange={(e) => setAccess((s) => ({ ...s, availableFormats: e.target.checked ? [...s.availableFormats, format.id] : s.availableFormats.filter((item) => item !== format.id) }))} />
+                        <span><span className="block font-medium">{format.label}</span><span className="block text-xs text-muted-foreground">{format.hint}</span></span>
+                      </label>
+                    ))}
+                  </div>
+                </section>
+                <section className="grid gap-2 border-t pt-4">
+                  <div><h3 className="text-sm font-medium">Available sizes</h3><p className="mt-1 text-xs text-muted-foreground">Customers can choose a size. The first selected size is the default.</p></div>
+                  <div className="grid gap-2">
+                    {availableSizeChoices.map((size) => {
+                      const selected = access.availableSizes.some((item) => sameSize(item, size));
+                      const disabled = selected && access.availableSizes.length <= 1;
+                      return <label key={`${size.label}-${size.width}-${size.height}-${size.unit}`} className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm">
+                        <input type="checkbox" checked={selected} disabled={disabled} onChange={(e) => setAccess((s) => ({ ...s, availableSizes: e.target.checked ? [...s.availableSizes, size] : s.availableSizes.filter((item) => !sameSize(item, size)) }))} />
+                        <span>{size.label} <span className="text-xs text-muted-foreground">({size.width} × {size.height} {size.unit})</span></span>
+                      </label>;
+                    })}
+                  </div>
+                </section>
                 {accessMessage && <p className="text-xs text-muted-foreground" role="status">{accessMessage}</p>}
                 <Button className="w-full" loading={accessSaving} onClick={() => void saveAccess()}>Save settings</Button>
               </div>

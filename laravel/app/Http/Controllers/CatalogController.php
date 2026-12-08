@@ -235,6 +235,8 @@ class CatalogController extends Controller
                 'id' => $template->id, 'slug' => $template->slug, 'title' => $template->title,
                 'access' => 'free', 'sizeLabel' => $template->size_label,
                 'allowGuestDownload' => (bool) $template->allow_guest_download,
+                'availableFormats' => $template->downloadFormats(),
+                'availableSizes' => $template->downloadSizes(),
             ],
             'document' => $template->currentVersion->document,
             'fields' => $template->currentVersion->fields,

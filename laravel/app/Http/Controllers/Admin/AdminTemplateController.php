@@ -133,6 +133,8 @@ class AdminTemplateController extends Controller
                 'isPrivate' => $template->is_private,
                 'allowGuestDownload' => $template->allow_guest_download,
                 'accessDays' => $template->access_days,
+                'availableFormats' => $template->downloadFormats(),
+                'availableSizes' => $template->downloadSizes(),
                 'draftUpdatedAt' => $template->draft_updated_at?->toIso8601String(),
             ],
             'document' => $document,
@@ -322,6 +324,13 @@ class AdminTemplateController extends Controller
             'is_private' => ['sometimes', 'boolean'],
             'allow_guest_download' => ['sometimes', 'boolean'],
             'access_days' => ['sometimes', 'integer', 'min:1', 'max:3650'],
+            'available_formats' => ['sometimes', 'array', 'min:1', 'max:4'],
+            'available_formats.*' => [Rule::in(['PDF', 'PDF_BLEED', 'PNG', 'DOCX'])],
+            'available_sizes' => ['sometimes', 'array', 'min:1', 'max:20'],
+            'available_sizes.*.label' => ['required', 'string', 'max:60'],
+            'available_sizes.*.width' => ['required', 'numeric', 'min:1', 'max:10000'],
+            'available_sizes.*.height' => ['required', 'numeric', 'min:1', 'max:10000'],
+            'available_sizes.*.unit' => ['required', Rule::in(['mm', 'px'])],
         ], ['slug.regex' => 'Use lowercase letters, numbers and single hyphens.']);
 
         // Free templates are always zero-priced; premium ones need a price.
@@ -396,6 +405,8 @@ class AdminTemplateController extends Controller
             'isPrivate' => $t->is_private,
             'allowGuestDownload' => $t->allow_guest_download,
             'accessDays' => $t->access_days,
+            'availableFormats' => $t->downloadFormats(),
+            'availableSizes' => $t->downloadSizes(),
             'viewCount' => $t->view_count,
             'hasDraft' => $t->draft_document !== null,
             // True when the saved draft differs from what is live (same hash publish() stores).

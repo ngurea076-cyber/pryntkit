@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/api";
 import { Editor, type EditorDesign, type GuestDraft } from "./editor";
 
 export interface GuestTemplate {
-  template: { id: string; slug: string; title: string; access: "free"; sizeLabel: string; allowGuestDownload: boolean };
+  template: { id: string; slug: string; title: string; access: "free"; sizeLabel: string; allowGuestDownload: boolean; availableFormats?: string[]; availableSizes?: { label: string; width: number; height: number; unit: "mm" | "px" }[] };
   document: DesignDocument;
   fields: TemplateField[];
 }

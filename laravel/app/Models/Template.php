@@ -18,6 +18,7 @@ class Template extends Model
         'orientation', 'page_count', 'tags', 'preview_url', 'thumbnail_key',
         'draft_document', 'draft_fields', 'draft_updated_at', 'current_version_id',
         'is_featured', 'featured_rank', 'view_count', 'is_private', 'allow_guest_download', 'access_days', 'owner_id', 'published_at',
+        'available_formats', 'available_sizes',
     ];
 
     protected function casts(): array
@@ -36,6 +37,8 @@ class Template extends Model
             'is_private' => 'boolean',
             'allow_guest_download' => 'boolean',
             'access_days' => 'integer',
+            'available_formats' => 'array',
+            'available_sizes' => 'array',
             'draft_updated_at' => 'datetime',
             'published_at' => 'datetime',
         ];
@@ -119,6 +122,29 @@ class Template extends Model
                 'slug' => $this->category->slug,
                 'name' => $this->category->name,
             ] : null,
+            'availableFormats' => $this->downloadFormats(),
+            'availableSizes' => $this->downloadSizes(),
         ];
+    }
+
+    /** @return list<string> */
+    public function downloadFormats(): array
+    {
+        return array_values(array_intersect($this->available_formats ?: (strtoupper($this->unit) === 'MM' ? ['PDF_BLEED', 'PNG'] : ['PNG']), ['PDF', 'PDF_BLEED', 'PNG', 'DOCX']));
+    }
+
+    /** @return list<array{label:string,width:float,height:float,unit:string}> */
+    public function downloadSizes(): array
+    {
+        $sizes = $this->available_sizes ?: [[
+            'label' => $this->size_label,
+            'width' => (float) $this->width,
+            'height' => (float) $this->height,
+            'unit' => strtolower($this->unit),
+        ]];
+        return array_values(array_filter($sizes, fn ($size) => is_array($size)
+            && isset($size['label'], $size['width'], $size['height'], $size['unit'])
+            && is_numeric($size['width']) && is_numeric($size['height'])
+            && in_array($size['unit'], ['mm', 'px'], true)));
     }
 }

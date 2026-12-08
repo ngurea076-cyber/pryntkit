@@ -9,6 +9,7 @@
  */
 import type { DesignDocument, DesignElement, TextElement } from "@pryntkit/design-schema";
 import { renderSvg } from "@pryntkit/renderer";
+import { zipSync } from "fflate";
 import { API_BASE } from "./api";
 
 const MM_PER_INCH = 25.4;
@@ -335,6 +336,40 @@ export async function exportPdf(doc: DesignDocument, opts: PdfOptions = {}): Pro
     }
   }
   return pdf.output("blob");
+}
+
+/** Word-compatible DOCX with each finished design page placed at its selected physical size. */
+export async function exportDocx(doc: DesignDocument, title: string): Promise<Blob> {
+  const widthMm = doc.physical.unit === "mm" ? doc.physical.width : doc.physical.width * 25.4 / 96;
+  const heightMm = doc.physical.unit === "mm" ? doc.physical.height : doc.physical.height * 25.4 / 96;
+  const widthEmu = Math.round(widthMm * 36_000);
+  const heightEmu = Math.round(heightMm * 36_000);
+  const widthTwips = Math.round(widthMm * 1440 / 25.4);
+  const heightTwips = Math.round(heightMm * 1440 / 25.4);
+  const files: Record<string, Uint8Array> = {};
+  const imageRuns: string[] = [];
+  const relations: string[] = [];
+
+  for (let page = 0; page < doc.pages.length; page++) {
+    const raster = await exportRaster(doc, { page, dpi: 300, format: "png" });
+    const imageName = `page-${page + 1}.png`;
+    const relId = `rId${page + 1}`;
+    files[`word/media/${imageName}`] = new Uint8Array(await raster.arrayBuffer());
+    relations.push(`<Relationship Id="${relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${imageName}"/>`);
+    imageRuns.push(`${page ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : ""}<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${widthEmu}" cy="${heightEmu}"/><wp:docPr id="${page + 1}" name="${escapeXml(title)} page ${page + 1}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${page + 1}" name="${imageName}"/><pic:cNvPicPr><a:picLocks noChangeAspect="1"/></pic:cNvPicPr></pic:nvPicPr><pic:blipFill><a:blip r:embed="${relId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${widthEmu}" cy="${heightEmu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`);
+  }
+
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${imageRuns.join("")}<w:sectPr><w:pgSz w:w="${widthTwips}" w:h="${heightTwips}"/><w:pgMar w:top="0" w:right="0" w:bottom="0" w:left="0" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  files["[Content_Types].xml"] = new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
+  files["_rels/.rels"] = new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  files["word/document.xml"] = new TextEncoder().encode(documentXml);
+  files["word/_rels/document.xml.rels"] = new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${relations.join("")}</Relationships>`);
+
+  return new Blob([zipSync(files, { level: 0 })], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+}
+
+function escapeXml(value: string): string {
+  return value.replace(/[<>&"']/g, (char) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[char]!);
 }
 
 export function saveBlob(blob: Blob, filename: string) {

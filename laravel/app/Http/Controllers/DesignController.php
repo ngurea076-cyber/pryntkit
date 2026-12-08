@@ -185,6 +185,8 @@ class DesignController extends Controller
                 'access' => strtolower($t->access),
                 'sizeLabel' => $t->size_label,
                 'previewUrl' => Template::apiUrl($t->preview_url),
+                'availableFormats' => $t->downloadFormats(),
+                'availableSizes' => $t->downloadSizes(),
             ] : null,
             'access' => $t ? $this->accessFor($request, $t) : ['canEdit' => false, 'canDownload' => false, 'reason' => 'TEMPLATE_REMOVED', 'expiresAt' => null],
         ];
