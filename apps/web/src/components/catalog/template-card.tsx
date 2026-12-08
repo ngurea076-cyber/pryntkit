@@ -14,8 +14,7 @@ export function TemplateCard({
   priority?: boolean;
   favorited?: boolean;
 }) {
-  // Every card is the same size: a fixed-ratio preview panel (the image is positioned inside it, so
-  // tall or wide designs can never stretch it) and single-line, truncated text below.
+  // Keep portrait cards consistent and give title, size and price separate footer space.
   return (
     <div className="group relative min-w-0">
       <Link
@@ -38,14 +37,12 @@ export function TemplateCard({
             </span>
           )}
         </div>
-        <div className="flex min-w-0 items-start justify-between gap-2 border-t border-black/5 bg-background/60 px-3 py-2.5 sm:px-4 sm:py-3">
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-sm font-medium">{template.title}</h3>
-            <p className="truncate text-xs text-muted-foreground">
-              {template.category.name} · {template.sizeLabel}
-            </p>
+        <div className="grid min-w-0 flex-1 content-between gap-2.5 border-t border-black/5 bg-background/60 px-3 py-3 sm:px-4">
+          <div className="line-clamp-2 min-h-10 text-sm font-medium leading-5">{template.title}</div>
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <p className="min-w-0 truncate text-xs text-muted-foreground">({template.sizeLabel || "Custom size"})</p>
+            <span className="shrink-0 text-xs font-medium tabular-nums">{formatPrice(template)}</span>
           </div>
-          <span className="shrink-0 text-sm font-medium tabular-nums">{formatPrice(template)}</span>
         </div>
       </Link>
       {favorited !== undefined && (

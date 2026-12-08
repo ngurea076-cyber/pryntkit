@@ -16,15 +16,14 @@ export function TemplateCard({
 }) {
   const isNew = !!template.publishedAt && Date.now() - new Date(template.publishedAt).getTime() < 14 * 24 * 60 * 60 * 1000;
   const badge = isNew ? "NEW" : template.isFeatured ? "POPULAR" : template.access === "premium" ? "PREMIUM" : null;
-  // Every card is the same size: a fixed-ratio preview panel (the image is positioned inside it, so
-  // tall or wide designs can never stretch it) and single-line, truncated text below.
+  // Keep portrait cards consistent and give the footer separate rows for title, size and price.
   return (
     <div className="group relative min-w-0">
       <Link
         to={href ?? `/templates/${template.slug}`}
         className="flex h-full flex-col overflow-hidden rounded-[18px] border border-[#edf0f5] bg-white outline-none transition-all duration-200 hover:-translate-y-0.5 hover:border-[#dce5f0] hover:shadow-[0_10px_28px_rgba(23,51,82,.08)] focus-visible:ring-[3px] focus-visible:ring-ring/40"
       >
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f0f6fb]">
+        <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#f0f6fb]">
           <div className="absolute inset-3 flex items-center justify-center sm:inset-4">
             <img
               src={template.thumbnailUrl}
@@ -39,17 +38,17 @@ export function TemplateCard({
             </span>
           )}
         </div>
-        <div className="flex min-w-0 items-start justify-between gap-2 px-3.5 pb-3.5 pt-3 sm:px-4">
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-[13px] font-semibold leading-5 text-[#1d2734] sm:text-sm">{template.title}</h3>
-            <p className="mt-1 truncate text-[11px] text-muted-foreground sm:text-xs">{template.category.name} <span className="text-slate-300">·</span> ({template.sizeLabel || "Custom size"})</p>
+        <div className="grid min-w-0 flex-1 content-between gap-2.5 px-3.5 py-3 sm:px-4">
+          <h3 className="line-clamp-2 min-h-10 text-[13px] font-semibold leading-5 text-[#1d2734] sm:text-sm">{template.title}</h3>
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <p className="min-w-0 truncate text-[11px] text-muted-foreground sm:text-xs">({template.sizeLabel || "Custom size"})</p>
+            <span className="shrink-0 text-[11px] font-bold tabular-nums text-[#1c2837] sm:text-xs">{formatPrice(template)}</span>
           </div>
         </div>
       </Link>
       {favorited !== undefined && (
         <FavoriteButton templateId={template.id} initial={favorited} className="absolute right-2 top-2 size-8 border border-white/80 bg-white/95 text-slate-500 shadow-sm hover:text-rose-500 sm:right-3 sm:top-3" />
       )}
-      <span className="pointer-events-none absolute bottom-3.5 right-3.5 text-xs font-bold tabular-nums text-[#1c2837] sm:right-4">{formatPrice(template)}</span>
     </div>
   );
 }
