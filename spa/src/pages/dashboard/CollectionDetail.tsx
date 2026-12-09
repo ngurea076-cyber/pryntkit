@@ -46,7 +46,7 @@ export function CollectionDetail() {
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
           {c.templates.map((t) => (
             <div key={t.id} className="grid gap-2">
-              <TemplateCard template={t} />
+              <TemplateCard template={t} shareable={false} />
               <RemoveFromCollection collectionId={c.id} templateId={t.id} onRemoved={load} />
             </div>
           ))}

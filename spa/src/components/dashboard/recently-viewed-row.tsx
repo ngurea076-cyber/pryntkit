@@ -53,6 +53,7 @@ export function RecentlyViewedRow({ items, removable = false, onRemoved }: { ite
                 template={template}
                 priority={index < 2}
                 favorited={user ? favoriteIds?.has(template.id) ?? false : undefined}
+                shareable={false}
               />
               {removable && (
                 <div className={`absolute top-2 rounded-full bg-white/95 shadow-sm backdrop-blur ${user ? "right-12" : "right-2"}`}>

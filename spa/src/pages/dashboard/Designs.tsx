@@ -433,10 +433,10 @@ export function Designs() {
         ) : tab === "all" ? (
           designRows.length ? <><DesignCards designs={designRowsWithExpiry} onDelete={setDeleteTarget} onDuplicate={duplicateDesign} deletingId={deletingDesignId} duplicatingId={duplicatingDesignId} />{designDeleteError && <p role="alert" className="text-sm text-destructive">{designDeleteError}</p>}</> : emptyState("No designs yet", "Customize a template and your saved designs will appear here.")
         ) : tab === "favorites" ? (
-          favoriteRows.length ? <TemplateGrid templates={favoriteRows} favoriteIds={favoriteIds} /> : emptyState("No favorites yet", "Save templates with the heart button to find them here.")
+          favoriteRows.length ? <TemplateGrid templates={favoriteRows} favoriteIds={favoriteIds} shareable={false} /> : emptyState("No favorites yet", "Save templates with the heart button to find them here.")
         ) : shared?.verificationRequired ? (
           <EmptyState title="Verify your email first" body="Invitations are linked to your email address. Verify it to see designs shared with you." action={{ href: "/dashboard/settings", label: "Account settings" }} />
-        ) : sharedRows.length ? <TemplateGrid templates={sharedRows} favoriteIds={favoriteIds} hrefFor={(template) => `/shared/${template.slug}`} /> : emptyState("Nothing shared with you yet", "Templates shared with your email address will appear here.")}
+        ) : sharedRows.length ? <TemplateGrid templates={sharedRows} favoriteIds={favoriteIds} hrefFor={(template) => `/shared/${template.slug}`} shareable={false} /> : emptyState("Nothing shared with you yet", "Templates shared with your email address will appear here.")}
       </section>
 
       <section className="grid gap-4 border-t border-border/70 pt-6 sm:pt-8">

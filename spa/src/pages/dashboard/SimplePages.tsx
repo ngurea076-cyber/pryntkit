@@ -26,7 +26,7 @@ export function Favorites() {
       {data === null ? (
         <TemplateCardSkeletons count={6} />
       ) : rows.length ? (
-        <TemplateGrid templates={rows} favoriteIds={new Set(rows.map((t) => t.id))} />
+        <TemplateGrid templates={rows} favoriteIds={new Set(rows.map((t) => t.id))} shareable={false} />
       ) : (
         <EmptyState title="No favorites yet" body="Tap the heart on any template to save it here." action={{ href: "/templates", label: "Browse templates" }} />
       )}
@@ -79,7 +79,7 @@ export function SharedWithMe() {
       ) : state.verificationRequired ? (
         <EmptyState title="Verify your email first" body="Invitations are linked to your email address. Verify it to see designs shared with you." action={{ href: "/dashboard/settings", label: "Account settings" }} />
       ) : state.data.length ? (
-        <TemplateGrid templates={state.data} hrefFor={(t) => `/shared/${t.slug}`} />
+        <TemplateGrid templates={state.data} hrefFor={(t) => `/shared/${t.slug}`} shareable={false} />
       ) : (
         <EmptyState title="Nothing shared with you yet" body="When someone invites your email address to a private design, it appears here." action={{ href: "/templates", label: "Browse templates" }} />
       )}
