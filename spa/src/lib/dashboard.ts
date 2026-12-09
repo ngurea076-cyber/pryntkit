@@ -15,7 +15,11 @@ export interface CollectionSummary {
   previews: string[];
 }
 
-export type SharedCard = TemplateCard & { permission: "VIEW" | "USE"; shareExpiresAt: string | null };
+export type SharedCard = TemplateCard & {
+  permission: "VIEW" | "USE";
+  shareCreatedAt: string | null;
+  shareExpiresAt: string | null;
+};
 
 export interface EntitlementRow {
   templateId: string;
@@ -79,7 +83,12 @@ export async function getShared(): Promise<{ data: SharedCard[]; verificationReq
   if (!Array.isArray(res) && res?.verificationRequired) return { data: [], verificationRequired: true };
   const rows = Array.isArray(res) ? res : (res.data ?? []);
   return {
-    data: rows.map((r: any) => ({ ...mapCard(r), permission: r.permission ?? "VIEW", shareExpiresAt: r.shareExpiresAt ?? null })),
+    data: rows.map((r: any) => ({
+      ...mapCard(r),
+      permission: r.permission ?? "VIEW",
+      shareCreatedAt: r.shareCreatedAt ?? null,
+      shareExpiresAt: r.shareExpiresAt ?? null,
+    })),
     verificationRequired: false,
   };
 }

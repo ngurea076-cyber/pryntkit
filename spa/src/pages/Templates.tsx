@@ -64,7 +64,7 @@ export function Templates() {
     <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-12 sm:px-8">
       <div className="grid gap-4">
         <h1 className="text-[32px] font-medium">{q ? <>Results for “{q}”</> : "All design templates"}</h1>
-        {!q && <p className="max-w-2xl text-muted-foreground">Choose a poster, flyer, business card or more. Customize online. Download print-ready files or print in Nairobi.</p>}
+        {!q && <p className="max-w-2xl text-muted-foreground">Choose a design, customize it, then download print-ready files or order it to print.</p>}
       </div>
 
       {strips.map((b) => (

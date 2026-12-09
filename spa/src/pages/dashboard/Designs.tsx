@@ -1,6 +1,7 @@
 import { Button } from "@pryntkit/ui/components/button";
 import { Input } from "@pryntkit/ui/components/input";
-import { Bell, Check, Search } from "lucide-react";
+import { Bell, Check, Clock3, Gift, Printer, Search, Share2, Trophy } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
@@ -10,15 +11,149 @@ import { BundleCard } from "@/components/catalog/bundle-card";
 import { DashboardBannerCarousel } from "@/components/marketing/banners";
 import { getDashboardBanners, type Banner } from "@/lib/banners";
 import { getBundles, type Bundle } from "@/lib/bundles";
+import { api } from "@/lib/api";
 import type { TemplateCard } from "@/lib/catalog";
 import { DesignCardSkeletons, TemplateCardSkeletons } from "@/components/loading/skeletons";
 import {
+  getEntitlements,
   getDesigns,
   getFavorites,
   getShared,
   type DesignSummary,
+  type EntitlementRow,
   type SharedCard,
 } from "@/lib/dashboard";
+
+interface DashboardNotification {
+  id: string;
+  title: string;
+  message: string;
+  href: string;
+  at: string | null;
+  icon: LucideIcon;
+  kind: string;
+}
+
+interface PrintOrderNotification {
+  id: string;
+  reference: string;
+  designTitle: string | null;
+  status: string;
+  updatedAt: string;
+}
+
+interface DashboardOffer {
+  id: string;
+  name: string;
+  description: string | null;
+  label: string;
+  endsAt: string | null;
+}
+
+interface CampaignNotification {
+  id: string;
+  title: string;
+  used: number;
+  participants: number;
+  createdAt: string;
+}
+
+const notificationDate = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeZone: "Africa/Nairobi" });
+
+function createNotifications(
+  entitlements: EntitlementRow[],
+  shared: SharedCard[],
+  offers: DashboardOffer[],
+  printOrders: PrintOrderNotification[],
+  campaigns: CampaignNotification[],
+): DashboardNotification[] {
+  const now = Date.now();
+  const week = 7 * 24 * 60 * 60 * 1000;
+  const month = 30 * 24 * 60 * 60 * 1000;
+  const rows: DashboardNotification[] = [];
+
+  for (const entitlement of entitlements) {
+    const expires = new Date(entitlement.expiresAt).getTime();
+    if (!Number.isFinite(expires) || expires > now + week || expires < now - week) continue;
+    const expired = expires <= now;
+    const duration = Math.max(1, Math.ceil(Math.abs(expires - now) / (24 * 60 * 60 * 1000)));
+    rows.push({
+      id: `access:${entitlement.templateId}:${entitlement.expiresAt}`,
+      title: expired ? "Template access ended" : "Template access expiring",
+      message: `${entitlement.template.title} ${expired ? `expired ${duration} day${duration === 1 ? "" : "s"} ago` : `expires in ${duration} day${duration === 1 ? "" : "s"}`}.`,
+      href: "/dashboard/purchases",
+      at: entitlement.expiresAt,
+      icon: Clock3,
+      kind: "Access",
+    });
+  }
+
+  for (const invitation of shared) {
+    const created = invitation.shareCreatedAt ? new Date(invitation.shareCreatedAt).getTime() : NaN;
+    if (!Number.isFinite(created) || now - created > month) continue;
+    rows.push({
+      id: `invite:${invitation.slug}:${invitation.shareCreatedAt}`,
+      title: "Design invitation",
+      message: `You were invited to use ${invitation.title}.`,
+      href: `/shared/${invitation.slug}`,
+      at: invitation.shareCreatedAt,
+      icon: Share2,
+      kind: "Invite",
+    });
+  }
+
+  for (const offer of offers) {
+    rows.push({
+      id: `offer:${offer.id}`,
+      title: offer.label || offer.name,
+      message: offer.description || `A new offer is available: ${offer.name}.`,
+      href: "/offers",
+      at: offer.endsAt,
+      icon: Gift,
+      kind: "Promotion",
+    });
+  }
+
+  const statusLabels: Record<string, string> = {
+    REQUESTED: "request received",
+    QUOTED: "quote ready",
+    PAYMENT_PENDING: "payment needed",
+    IN_PRODUCTION: "printing started",
+    READY_FOR_DELIVERY: "ready for delivery",
+    COMPLETED: "completed",
+    CANCELLED: "cancelled",
+  };
+  for (const order of printOrders) {
+    const updated = new Date(order.updatedAt).getTime();
+    if (!Number.isFinite(updated) || now - updated > month) continue;
+    rows.push({
+      id: `print:${order.id}:${order.updatedAt}`,
+      title: "Print order update",
+      message: `${order.designTitle || order.reference}: ${statusLabels[order.status] || order.status.toLowerCase().replaceAll("_", " ")}.`,
+      href: "/dashboard/print-orders",
+      at: order.updatedAt,
+      icon: Printer,
+      kind: "Print order",
+    });
+  }
+
+  for (const campaign of campaigns) {
+    const uses = Math.max(campaign.used ?? 0, campaign.participants ?? 0);
+    const milestone = Math.floor(uses / 100) * 100;
+    if (milestone < 100) continue;
+    rows.push({
+      id: `achievement:${campaign.id}:${milestone}`,
+      title: "Campaign milestone",
+      message: `${campaign.title} has reached ${milestone} uses.`,
+      href: "/dashboard/events",
+      at: campaign.createdAt,
+      icon: Trophy,
+      kind: "Achievement",
+    });
+  }
+
+  return rows.sort((a, b) => (b.at ? new Date(b.at).getTime() : 0) - (a.at ? new Date(a.at).getTime() : 0));
+}
 
 type TabKey = "all" | "favorites" | "shared";
 
@@ -66,6 +201,25 @@ export function Designs() {
   const [shared, setShared] = useState<{ data: SharedCard[]; verificationRequired: boolean } | null>(null);
   const [bundles, setBundles] = useState<Bundle[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState<DashboardNotification[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    setNotificationsLoading(true);
+    const isOrganizer = user.accountType === "creator" || user.isStaff;
+    Promise.all([
+      getEntitlements().catch(() => []),
+      getShared().then((result) => result.data).catch(() => []),
+      api.get<{ data: DashboardOffer[] }>("/offers").then((result) => result.data ?? []).catch(() => []),
+      api.get<PrintOrderNotification[]>("/me/print-orders").catch(() => []),
+      isOrganizer ? api.get<CampaignNotification[]>("/organizer/campaigns").catch(() => []) : Promise.resolve([]),
+    ]).then(([entitlements, shared, offers, printOrders, campaigns]) => {
+      if (active) setNotifications(createNotifications(entitlements, shared, offers, printOrders, campaigns));
+    }).finally(() => { if (active) setNotificationsLoading(false); });
+    return () => { active = false; };
+  }, [showNotifications, user]);
 
   useEffect(() => {
     let active = true;
@@ -112,11 +266,47 @@ export function Designs() {
           <p className="mt-1 text-sm text-muted-foreground">Find your next design today.</p>
         </div>
         <div className="relative">
-          <button type="button" onClick={() => setShowNotifications((shown) => !shown)} aria-label="Notifications" aria-expanded={showNotifications} className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-white text-foreground shadow-sm ring-1 ring-black/5 transition hover:bg-slate-50">
+          <button type="button" onClick={() => setShowNotifications((shown) => !shown)} aria-label={`Notifications${notifications.length ? `, ${notifications.length} updates` : ""}`} aria-expanded={showNotifications} className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-white text-foreground shadow-sm ring-1 ring-black/5 transition hover:bg-slate-50">
             <Bell className="size-[19px]" strokeWidth={1.8} />
-            <span className="absolute right-2 top-2 size-2 rounded-full bg-primary ring-2 ring-white" />
+            {notifications.length > 0 && <span className="absolute -top-1 -right-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-semibold leading-none text-white ring-2 ring-[#f8f9fc]">{notifications.length > 9 ? "9+" : notifications.length}</span>}
           </button>
-          {showNotifications && <div role="status" className="absolute right-0 top-12 z-20 w-64 rounded-xl border border-slate-100 bg-white p-4 text-sm shadow-xl"><div className="flex items-center gap-2 font-medium"><Check className="size-4 text-emerald-600" />You’re all caught up</div><p className="mt-1 text-xs text-muted-foreground">New design and payment updates will appear here.</p></div>}
+          {showNotifications && (
+            <div role="dialog" aria-label="Notifications" className="absolute top-12 right-0 z-30 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-100 bg-white shadow-xl">
+              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                <h2 className="text-sm font-semibold">Notifications</h2>
+                <span className="text-xs text-muted-foreground">Recent updates</span>
+              </div>
+              <div className="max-h-[min(65vh,28rem)] overflow-y-auto p-2">
+                {notificationsLoading ? (
+                  <p className="px-3 py-8 text-center text-sm text-muted-foreground">Loading updates…</p>
+                ) : notifications.length === 0 ? (
+                  <div role="status" className="px-3 py-8 text-center">
+                    <Check className="mx-auto mb-2 size-5 text-emerald-600" />
+                    <p className="text-sm font-medium">You’re all caught up</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Access, invitations, offers, print orders and campaign milestones will show here.</p>
+                  </div>
+                ) : (
+                  <ul className="grid gap-1">
+                    {notifications.slice(0, 30).map(({ id, title, message, href, at, icon: Icon, kind }) => (
+                      <li key={id}>
+                        <Link to={href} onClick={() => setShowNotifications(false)} className="flex items-start gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-slate-50">
+                          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-primary"><Icon className="size-4" strokeWidth={1.8} aria-hidden /></span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-medium">{title}</span>
+                              <span className="shrink-0 text-[10px] text-muted-foreground">{kind}</span>
+                            </span>
+                            <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{message}</span>
+                            {at && <span className="mt-1 block text-[10px] text-muted-foreground/80">{notificationDate.format(new Date(at))}</span>}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </header>
 

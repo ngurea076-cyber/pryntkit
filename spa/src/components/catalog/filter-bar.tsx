@@ -109,7 +109,7 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
           onChange={(v) => update({ sort: v === "featured" ? "" : v })}
         />
       </div>
-      <div className="flex min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto whitespace-nowrap text-xs text-muted-foreground" aria-label="Suggested searches">
+      <div className="flex min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto whitespace-nowrap text-xs text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Suggested searches">
         {["Bingwa Sokoni", "Paybill sticker", "Christmas business card"].map((keyword) => (
           <button key={keyword} type="button" onClick={() => update({ q: keyword })} className="shrink-0 snap-start rounded-full border bg-white px-3 py-1.5 transition-colors hover:border-primary/40 hover:text-primary">
             {keyword}

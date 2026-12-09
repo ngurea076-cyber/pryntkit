@@ -16,7 +16,6 @@ export function DashboardLayout() {
 
   if (loading || !user) return <div className="mx-auto grid min-h-[60vh] max-w-[1360px] content-start gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[208px_minmax(0,1fr)] lg:gap-8 lg:px-8" aria-label="Loading dashboard" aria-busy="true"><aside className="hidden gap-4 lg:grid"><Skeleton className="size-10 rounded-full" /><Skeleton className="h-4 w-32" /><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-full" /><Skeleton className="h-9 w-full" /></aside><div className="grid content-start gap-5"><Skeleton className="h-8 w-48" /><Skeleton className="h-12 w-full rounded-2xl" /><Skeleton className="h-36 w-full rounded-2xl" /><DesignCardSkeletons count={4} /></div></div>;
 
-  const showEvents = user.accountType === "creator" || user.isStaff;
   const initials = user.name.trim().slice(0, 1).toUpperCase() || "P";
 
   return (
@@ -33,7 +32,7 @@ export function DashboardLayout() {
                 <p className="truncate text-xs text-muted-foreground">{user.email}</p>
               </div>
             </div>
-            <DashboardNav showEvents={showEvents} />
+            <DashboardNav />
           </div>
         </aside>
         <div className="min-w-0">

@@ -2,20 +2,14 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronRight,
-  Clock3,
-  CreditCard,
   FolderOpen,
-  Heart,
   LayoutTemplate,
   MoreHorizontal,
-  Package,
   Plus,
   Plug,
   Printer,
   Settings2,
-  Share2,
   ShoppingBag,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -24,45 +18,35 @@ import { Link, useLocation } from "react-router-dom";
 import { cn } from "@pryntkit/ui/lib/utils";
 
 type DashboardItem = { href: string; label: string; icon: LucideIcon };
-type DashboardGroup = { label: string; creatorOnly?: boolean; items: DashboardItem[] };
+type DashboardGroup = { label: string; items: DashboardItem[] };
 
 export const dashboardNavGroups: DashboardGroup[] = [
   {
-    label: "Your work",
-    items: [
-      { href: "/dashboard/designs", label: "My designs", icon: FolderOpen },
-      { href: "/dashboard/shared", label: "Shared with me", icon: Share2 },
-      { href: "/dashboard/favorites", label: "Favorites", icon: Heart },
-      { href: "/bundles", label: "Bundles", icon: Package },
-      { href: "/dashboard/recently-viewed", label: "Recently viewed", icon: Clock3 },
-    ],
-  },
-  {
-    label: "Purchases",
-    items: [
-      { href: "/dashboard/purchases", label: "My purchases", icon: ShoppingBag },
-      { href: "/dashboard/print-orders", label: "Print orders", icon: Printer },
-      { href: "/dashboard/payments", label: "Payment history", icon: CreditCard },
-    ],
-  },
-  {
-    label: "Creator tools",
-    creatorOnly: true,
+    label: "Campaigns",
     items: [
       { href: "/dashboard/events", label: "Event posters", icon: CalendarDays },
-      { href: "/dashboard/poster-templates", label: "Poster templates", icon: LayoutTemplate },
-      { href: "/dashboard/integrations", label: "Integrations", icon: Plug },
-      { href: "/developers", label: "Developer docs", icon: Sparkles },
+      { href: "/dashboard/poster-templates", label: "Templates", icon: LayoutTemplate },
     ],
   },
   {
-    label: "Account",
-    items: [{ href: "/dashboard/settings", label: "Settings", icon: Settings2 }],
+    label: "My purchases",
+    items: [
+      { href: "/dashboard/purchases", label: "Purchase history", icon: ShoppingBag },
+      { href: "/dashboard/print-orders", label: "Print orders", icon: Printer },
+    ],
+  },
+  {
+    label: "Settings",
+    items: [
+      { href: "/dashboard/settings", label: "Account", icon: UserRound },
+      { href: "/dashboard/integrations", label: "API Integrations", icon: Plug },
+    ],
   },
 ];
 
-export function DashboardNav({ showEvents = true }: { showEvents?: boolean }) {
+export function DashboardNav() {
   const { pathname } = useLocation();
+  const [purchasesOpen, setPurchasesOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const isActive = (href: string) => href === "/dashboard"
@@ -80,21 +64,38 @@ export function DashboardNav({ showEvents = true }: { showEvents?: boolean }) {
         My designs
       </Link>
 
-      {showEvents && (
-        <section className="grid gap-1">
-          <h2 className="px-3 pb-1 text-[10px] font-semibold tracking-[0.1em] text-muted-foreground/70 uppercase">Campaigns</h2>
-          {[
-            { href: "/dashboard/events", label: "Event posters", icon: CalendarDays },
-            { href: "/dashboard/poster-templates", label: "Templates", icon: LayoutTemplate },
-          ].map(({ href, label, icon: Icon }) => {
-            const active = isActive(href);
-            return <Link key={href} to={href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
-              <Icon className="size-[17px]" strokeWidth={1.8} aria-hidden />
-              {label}
-            </Link>;
-          })}
-        </section>
-      )}
+      <section className="grid gap-1">
+        <h2 className="px-3 pb-1 text-[10px] font-semibold tracking-[0.1em] text-muted-foreground/70 uppercase">Campaigns</h2>
+        {dashboardNavGroups[0].items.map(({ href, label, icon: Icon }) => {
+          const active = isActive(href);
+          return <Link key={href} to={href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
+            <Icon className="size-[17px]" strokeWidth={1.8} aria-hidden />
+            {label}
+          </Link>;
+        })}
+      </section>
+
+      <section className="grid gap-1">
+        <button
+          type="button"
+          aria-expanded={purchasesOpen}
+          onClick={() => setPurchasesOpen((open) => !open)}
+          className={cn(itemClass(purchasesOpen || isActive("/dashboard/purchases") || isActive("/dashboard/print-orders")), "w-full justify-between")}
+        >
+          <span className="flex items-center gap-3"><ShoppingBag className="size-[17px]" strokeWidth={1.8} aria-hidden />My purchases</span>
+          {purchasesOpen ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
+        </button>
+        {purchasesOpen && (
+          <div className="ml-4 grid gap-1 border-l border-border/70 pl-2">
+            {dashboardNavGroups[1].items.map(({ href, label, icon: Icon }) => {
+              const active = isActive(href);
+              return <Link key={href} to={href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
+                <Icon className="size-[17px]" strokeWidth={1.8} aria-hidden />{label}
+              </Link>;
+            })}
+          </div>
+        )}
+      </section>
 
       <section className="grid gap-1">
         <button
@@ -108,12 +109,12 @@ export function DashboardNav({ showEvents = true }: { showEvents?: boolean }) {
         </button>
         {settingsOpen && (
           <div className="ml-4 grid gap-1 border-l border-border/70 pl-2">
-            <Link to="/dashboard/settings" aria-current={isActive("/dashboard/settings") ? "page" : undefined} className={itemClass(isActive("/dashboard/settings"))}>
-              <UserRound className="size-[17px]" strokeWidth={1.8} aria-hidden />Account
-            </Link>
-            <Link to="/dashboard/integrations" aria-current={isActive("/dashboard/integrations") ? "page" : undefined} className={itemClass(isActive("/dashboard/integrations"))}>
-              <Plug className="size-[17px]" strokeWidth={1.8} aria-hidden />API Integrations
-            </Link>
+            {dashboardNavGroups[2].items.map(({ href, label, icon: Icon }) => {
+              const active = isActive(href);
+              return <Link key={href} to={href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
+                <Icon className="size-[17px]" strokeWidth={1.8} aria-hidden />{label}
+              </Link>;
+            })}
           </div>
         )}
       </section>

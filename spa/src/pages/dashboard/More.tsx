@@ -1,4 +1,4 @@
-import { ArrowRight, Plug, Settings2, UserRound } from "lucide-react";
+import { ArrowRight, Settings2, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PageHeading } from "@/components/dashboard/empty-state";
 import { dashboardNavGroups } from "@/components/dashboard/dashboard-nav";
@@ -6,35 +6,7 @@ import { useAuth } from "@/lib/auth";
 
 export function DashboardMore() {
   const { user } = useAuth();
-  const showEvents = user?.accountType === "creator" || !!user?.isStaff;
-  const groups = dashboardNavGroups
-    .filter((group) => !group.creatorOnly || showEvents)
-    .map((group) => {
-      if (group.label === "Your work") {
-        return { ...group, items: group.items.filter((item) => item.href !== "/dashboard/designs") };
-      }
-      if (group.label === "Creator tools") {
-        return {
-          ...group,
-          label: "Campaigns",
-          items: group.items
-            .filter((item) => item.href !== "/dashboard/integrations")
-            .map((item) => item.href === "/dashboard/poster-templates" ? { ...item, label: "Templates" } : item),
-        };
-      }
-      if (group.label === "Account") {
-        return {
-          ...group,
-          label: "Settings",
-          items: [
-            ...group.items.map((item) => ({ ...item, label: "Account" })),
-            { href: "/dashboard/integrations", label: "API Integrations", icon: Plug },
-          ],
-        };
-      }
-      return group;
-    })
-    .filter((group) => group.items.length > 0);
+  const groups = dashboardNavGroups;
 
   return (
     <div className="grid gap-8">

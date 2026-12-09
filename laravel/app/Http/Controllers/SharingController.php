@@ -78,18 +78,25 @@ class SharingController extends Controller
         $email = mb_strtolower($request->user()->email);
         $now = now();
 
-        $templateIds = TemplateShare::query()
+        $shares = TemplateShare::query()
             ->where('email', $email)
             ->whereNull('revoked_at')
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', $now))
-            ->pluck('template_id');
+            ->get()
+            ->keyBy('template_id');
 
-        $templates = Template::query()->whereIn('id', $templateIds)->with('category:id,slug,name')->get();
+        $templates = Template::query()->whereIn('id', $shares->keys())->with('category:id,slug,name')->get();
 
-        return response()->json($templates->map(fn (Template $t) => [
-            ...$t->cardArray(),
-            'permission' => $this->access->sharePermission($email, $t->id),
-        ])->all());
+        return response()->json($templates->map(function (Template $t) use ($email, $shares) {
+            $share = $shares->get($t->id);
+
+            return [
+                ...$t->cardArray(),
+                'permission' => $this->access->sharePermission($email, $t->id),
+                'shareCreatedAt' => $share?->created_at?->toIso8601String(),
+                'shareExpiresAt' => $share?->expires_at?->toIso8601String(),
+            ];
+        })->all());
     }
 
     public function show(Request $request, string $slug): JsonResponse
