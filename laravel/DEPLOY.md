@@ -66,12 +66,15 @@ Seeded logins: `admin@pryntkit.com` / `ChangeMe!2026` (super admin),
    ```
    MAIL_MAILER=smtp
    MAIL_SCHEME=smtps
-   MAIL_HOST=pryntkit.zuridoc.com
+   APP_URL=https://pryntkit.co.ke
+   FRONTEND_URL=https://pryntkit.co.ke
+   MAIL_HOST=cs1.hpcnoc.com
    MAIL_PORT=465
-   MAIL_USERNAME=no-reply@pryntkit.zuridoc.com
+   MAIL_USERNAME=no-reply@pryntkit.co.ke
    MAIL_PASSWORD=your-mailbox-password
-   MAIL_FROM_ADDRESS=no-reply@pryntkit.zuridoc.com
+   MAIL_FROM_ADDRESS=no-reply@pryntkit.co.ke
    MAIL_FROM_NAME="PryntKit"
+   MAIL_SUPPORT_ADDRESS=support@pryntkit.co.ke
    QUEUE_CONNECTION=database
    ```
    Port 465 uses implicit TLS. Do not leave `MAIL_MAILER=log` in production. Then run `php artisan config:clear` and `php artisan migrate --force` from the Laravel directory. Check delivery without Tinker using `php artisan mail:test your-address@example.com`.

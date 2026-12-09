@@ -74,6 +74,7 @@ export function AuthSplit({
 function BrandPanel({ heading, message }: { heading: string; message: string }) {
   return (
     <div className="relative hidden overflow-hidden bg-[#2f6fe4] lg:block">
+      <img src="/images/main-logo-light.svg" alt="PryntKit" className="absolute top-8 left-8 z-10 h-10 w-auto max-w-[180px] object-contain" />
       {/* Layered angled shapes in brand blues */}
       <div aria-hidden className="absolute -top-24 left-[-10%] h-72 w-[130%] -rotate-[8deg] rounded-[3rem] bg-[#0b1b3f]/55" />
       <div aria-hidden className="absolute top-24 -right-20 h-64 w-80 rotate-[8deg] rounded-[3rem] bg-white/10" />

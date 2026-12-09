@@ -19,8 +19,7 @@ export function Logo({ className }: { className?: string }) {
       aria-label="PryntKit home"
       className={`flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground ${className ?? ""}`}
     >
-      <LogoMark />
-      PryntKit
+      <img src="/images/main-logo.svg" alt="" className="h-8 w-auto max-w-[150px] object-contain" />
     </Link>
   );
 }
