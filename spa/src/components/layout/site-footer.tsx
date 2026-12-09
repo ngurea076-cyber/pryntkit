@@ -40,7 +40,7 @@ export function SiteFooter() {
             <img src="/images/main-logo-light.svg" alt="PryntKit" className="h-9 w-auto max-w-[170px] object-contain" />
           </Link>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-slate-200">Design templates for businesses, events, and the moments worth sharing.</p>
-          <Link to="/about" className="mt-2 inline-flex text-sm font-medium text-white underline decoration-[#EE008E] underline-offset-4 hover:text-[#ffb2dc]">About PryntKit</Link>
+          <a href="mailto:support@pryntkit.co.ke" className="mt-2 inline-flex text-sm font-medium text-white underline decoration-[#EE008E] underline-offset-4 hover:text-[#ffb2dc]">support@pryntkit.co.ke</a>
           <div className="mt-5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">Follow us</p>
             <div aria-label="Social media" className="mt-3 flex gap-2">
@@ -61,7 +61,6 @@ export function SiteFooter() {
 
         <FooterColumn title="Resources">
           {resources.map((item) => <FooterLink key={item.href} href={item.href}>{item.label}</FooterLink>)}
-          <li><a href="mailto:support@pryntkit.co.ke" className="text-[13px] text-slate-200 transition-colors hover:text-white">support@pryntkit.co.ke</a></li>
         </FooterColumn>
       </div>
 
