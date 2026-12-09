@@ -25,11 +25,14 @@ export function PurchaseBox({
   id,
   verb,
   accessNote,
+  continueTo,
 }: {
   kind: "template" | "bundle";
   id: string;
   verb: string;
   accessNote: string;
+  /** Internal route to open after the payment is confirmed. */
+  continueTo?: string;
 }) {
   const navigate = useNavigate();
   const pathname = useLocation().pathname;
@@ -56,7 +59,7 @@ export function PurchaseBox({
       try {
         const { authorizationUrl } = await apiFetch<{ authorizationUrl: string }>(endpoint as `/${string}`, {
           method: "POST",
-          body: JSON.stringify({ ...(q?.campaign?.code ? { code: q.campaign.code } : {}), next: pathname }),
+          body: JSON.stringify({ ...(q?.campaign?.code ? { code: q.campaign.code } : {}), next: continueTo ?? pathname }),
         });
         window.location.assign(authorizationUrl);
       } catch (e) {

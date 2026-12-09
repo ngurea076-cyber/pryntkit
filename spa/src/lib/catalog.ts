@@ -113,19 +113,21 @@ export async function listTemplates(params: URLSearchParams): Promise<TemplateLi
 }
 
 export async function getTemplate(slug: string): Promise<TemplateDetail> {
-  const r = await api.get<any>(`/templates/${encodeURIComponent(slug)}`);
-  return {
-    ...mapCard(r),
-    description: r.description ?? "",
-    seoTitle: r.seoTitle ?? null,
-    seoDescription: r.seoDescription ?? null,
-    seoKeywords: r.seoKeywords ?? null,
-    customizable: true,
-    tags: r.tags ?? [],
-    publishedAt: r.publishedAt ?? null,
-    related: [],
-    version: r.version ?? null,
-  };
+  return publicCache(`catalog:template:${slug}`, async () => {
+    const r = await api.get<any>(`/templates/${encodeURIComponent(slug)}`);
+    return {
+      ...mapCard(r),
+      description: r.description ?? "",
+      seoTitle: r.seoTitle ?? null,
+      seoDescription: r.seoDescription ?? null,
+      seoKeywords: r.seoKeywords ?? null,
+      customizable: true,
+      tags: r.tags ?? [],
+      publishedAt: r.publishedAt ?? null,
+      related: [],
+      version: r.version ?? null,
+    };
+  }, 60_000);
 }
 
 const kes = new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 });

@@ -139,8 +139,8 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
     [resolved, page],
   );
   const allPreviewSvgs = useMemo(
-    () => resolved.pages.map((_, pageIndex) => renderSvg(resolved, { page: pageIndex, imageResolver: imageUrl })),
-    [resolved],
+    () => previewOpen ? resolved.pages.map((_, pageIndex) => renderSvg(resolved, { page: pageIndex, imageResolver: imageUrl })) : [],
+    [previewOpen, resolved],
   );
 
   const clientErrors = useMemo(() => validateValues(design.fields, values).errors, [design.fields, values]);

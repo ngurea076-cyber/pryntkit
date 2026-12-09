@@ -29,7 +29,7 @@ class CatalogController extends Controller
             'description' => $c->description,
             'templateCount' => (int) $c->template_count,
             'coverUrl' => null,
-        ])->all());
+        ])->all())->header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     }
 
     /** Browse published templates with filters, search, sort and pagination. */
@@ -106,7 +106,7 @@ class CatalogController extends Controller
                 'total' => $page->total(),
                 'lastPage' => $page->lastPage(),
             ],
-        ]);
+        ])->header('Cache-Control', 'public, max-age=15, stale-while-revalidate=120');
     }
 
     /** Type-ahead suggestions for the search box. */
@@ -136,7 +136,8 @@ class CatalogController extends Controller
             ->orderByDesc('published_at')
             ->limit($limit)->get();
 
-        return response()->json($templates->map(fn (Template $t) => $this->card($t))->all());
+        return response()->json($templates->map(fn (Template $t) => $this->card($t))->all())
+            ->header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     }
 
     /** One published template with its editable fields and document. */
@@ -167,14 +168,15 @@ class CatalogController extends Controller
                 'document' => $version->document,
                 'fields' => $version->fields,
             ] : null,
-        ]);
+        ])->header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     }
 
     public function bundles(): JsonResponse
     {
         $bundles = TemplateBundle::query()->where('status', 'PUBLISHED')->orderByDesc('created_at')->get();
 
-        return response()->json(['data' => $bundles->map(fn (TemplateBundle $b) => $this->fullBundle($b))->all()]);
+        return response()->json(['data' => $bundles->map(fn (TemplateBundle $b) => $this->fullBundle($b))->all()])
+            ->header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     }
 
     public function bundle(string $slug): JsonResponse
@@ -182,7 +184,8 @@ class CatalogController extends Controller
         $bundle = TemplateBundle::query()->where('status', 'PUBLISHED')->where('slug', $slug)->first();
         abort_if(! $bundle, 404, 'Bundle not found');
 
-        return response()->json($this->fullBundle($bundle));
+        return response()->json($this->fullBundle($bundle))
+            ->header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     }
 
     /** Bundle with its template cards and the saving vs buying each separately. */
@@ -243,7 +246,7 @@ class CatalogController extends Controller
             ],
             'document' => $template->currentVersion->document,
             'fields' => $template->currentVersion->fields,
-        ]);
+        ])->header('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     }
 
     /** Resolve a public template ID to its readable URL for old/shared edit links. */

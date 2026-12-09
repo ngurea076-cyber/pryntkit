@@ -1,11 +1,13 @@
-import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from "react";
+import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { OrganizerBuilder } from "@/components/builder/organizer-builder";
 import { type BuilderData, TemplateBuilder } from "@/components/builder/template-builder";
 import { Editor, type EditorDesign } from "@/components/editor/editor";
 import { ClaimGuestDraft, GuestEditor, type GuestTemplate } from "@/components/editor/guest-editor";
-import { api, ApiError } from "@/lib/api";
+import { api, apiFetch, ApiError } from "@/lib/api";
+import { getTemplate } from "@/lib/catalog";
+import { publicCache } from "@/lib/public-cache";
 import { useAuth } from "@/lib/auth";
 
 function Loading({ label = "Loading…" }: { label?: string }) {
@@ -54,13 +56,16 @@ function isCompleteEditorDesign(design: EditorDesign): boolean {
 }
 
 /** Loads JSON from the API, sending signed-out visitors to sign in (and back here afterwards). */
-function useApiData<T>(path: string | null) {
+function useApiData<T>(path: string | null, publicTtlMs = 0) {
   const [state, setState] = useState<{ data?: T; error?: ApiError | Error }>({});
   useEffect(() => {
     if (!path) return;
     let live = true;
     setState({});
-    api.get<T>(path).then((data) => live && setState({ data }), (error) => live && setState({ error }));
+    const request = publicTtlMs > 0
+      ? publicCache(`public-api:${path}`, () => api.get<T>(path), publicTtlMs)
+      : api.get<T>(path);
+    request.then((data) => live && setState({ data }), (error) => live && setState({ error }));
     return () => {
       live = false;
     };
@@ -126,13 +131,32 @@ export function GuestEditPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { user, loading } = useAuth();
-  const { data, error } = useApiData<GuestTemplate>(slug ? `/templates/${encodeURIComponent(slug)}/editor` : null);
+  const { data, error } = useApiData<GuestTemplate>(slug ? `/templates/${encodeURIComponent(slug)}/editor` : null, 60_000);
+  const premiumStart = useRef<string | null>(null);
+  const [startingPremium, setStartingPremium] = useState(false);
 
   useEffect(() => {
-    if (error instanceof ApiError && error.status === 403) navigate(`/templates/${slug}`, { replace: true });
-  }, [error, navigate, slug]);
+    if (loading) return;
+    if (!(error instanceof ApiError) || error.status !== 403 || !slug) return;
+    if (!user) {
+      navigate(`/templates/${slug}`, { replace: true });
+      return;
+    }
+    const key = `${user.id}:${slug}`;
+    if (premiumStart.current === key) return;
+    premiumStart.current = key;
+    setStartingPremium(true);
+    getTemplate(slug)
+      .then((template) => apiFetch<{ id: string }>("/designs", {
+        method: "POST",
+        body: JSON.stringify({ templateId: template.id }),
+      }))
+      .then(({ id }) => navigate(`/designs/${id}`, { replace: true }))
+      .catch(() => navigate(`/templates/${slug}`, { replace: true }));
+  }, [error, loading, navigate, slug, user]);
 
-  if (loading || (!data && !error)) return <Loading label="Loading editor…" />;
+  if (loading || startingPremium || (!data && !error)) return <Loading label={startingPremium ? "Opening your purchased template…" : "Loading editor…"} />;
+  if (error instanceof ApiError && error.status === 403) return <Loading label={user ? "Opening your purchased template…" : "Opening template page…"} />;
   if (error) return <Problem message={error instanceof ApiError && error.status === 404 ? "This template isn't available." : error.message} />;
   if (user) return <ClaimGuestDraft templateId={data!.template.id} slug={data!.template.slug} fields={data!.fields} />;
   return <GuestEditor data={data!} />;

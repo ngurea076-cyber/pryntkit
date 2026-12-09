@@ -89,6 +89,7 @@ export function TemplatePurchasePanel({ template: t, signedIn }: { template: Tem
         id={t.id}
         verb={`${acc?.expiresAt ? "Renew" : "Buy"} ${t.accessDays}-day access`}
         accessNote={`Regular price ${formatPrice(t)}`}
+        continueTo={`/templates/${t.slug}/edit`}
       />
     </div>
   );
