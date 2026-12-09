@@ -21,9 +21,6 @@ const Purchases = lazy(() => import("./pages/dashboard/Purchases").then((m) => (
 const Payments = lazy(() => import("./pages/dashboard/Payments").then((m) => ({ default: m.Payments })));
 const Settings = lazy(() => import("./pages/dashboard/Settings").then((m) => ({ default: m.Settings })));
 const DashboardMore = lazy(() => import("./pages/dashboard/More").then((m) => ({ default: m.DashboardMore })));
-const PrintOrders = lazy(() => import("./pages/dashboard/PrintOrders").then((m) => ({ default: m.PrintOrders })));
-const Integrations = lazy(() => import("./pages/dashboard/CreatorPages").then((m) => ({ default: m.Integrations })));
-const PosterTemplates = lazy(() => import("./pages/dashboard/PosterTemplates").then((m) => ({ default: m.PosterTemplates })));
 const Blog = lazy(() => import("./pages/Blog").then((m) => ({ default: m.Blog })));
 const BlogPost = lazy(() => import("./pages/Blog").then((m) => ({ default: m.BlogPost })));
 const Bundles = lazy(() => import("./pages/Bundles").then((m) => ({ default: m.Bundles })));
@@ -44,7 +41,6 @@ const DesignEditorPage = lazy(() => import("./pages/DesignPages").then((m) => ({
 const DesignStudioPage = lazy(() => import("./pages/DesignPages").then((m) => ({ default: m.DesignStudioPage })));
 const GuestEditPage = lazy(() => import("./pages/DesignPages").then((m) => ({ default: m.GuestEditPage })));
 const EditorRedirect = lazy(() => import("./pages/EditorRedirect").then((m) => ({ default: m.EditorRedirect })));
-const DashboardEvents = lazy(() => import("./pages/dashboard/Events").then((m) => ({ default: m.DashboardEvents })));
 const EventPage = lazy(() => import("./pages/EventPage").then((m) => ({ default: m.EventPage })));
 const CheckoutCallback = lazy(() => import("./pages/CheckoutCallback").then((m) => ({ default: m.CheckoutCallback })));
 import { Section } from "./components/ui";
@@ -118,11 +114,11 @@ export default function App() {
               <Route path="collections/:id" element={<Navigate to="/bundles" replace />} />
               <Route path="recently-viewed" element={<RecentlyViewed />} />
               <Route path="purchases" element={<Purchases />} />
-              <Route path="print-orders" element={<PrintOrders />} />
+              <Route path="print-orders" element={<Navigate to="/dashboard/purchases" replace />} />
               <Route path="payments" element={<Payments />} />
-              <Route path="events" element={<DashboardEvents />} />
-              <Route path="poster-templates" element={<PosterTemplates />} />
-              <Route path="integrations" element={<Integrations />} />
+              <Route path="events" element={<Navigate to="/dashboard/designs" replace />} />
+              <Route path="poster-templates" element={<Navigate to="/dashboard/designs" replace />} />
+              <Route path="integrations" element={<Navigate to="/dashboard/settings" replace />} />
               <Route path="settings" element={<Settings />} />
               <Route path="more" element={<DashboardMore />} />
               <Route path="support" element={<Navigate to="/dashboard/settings#support" replace />} />

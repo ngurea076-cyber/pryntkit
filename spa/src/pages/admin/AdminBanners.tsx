@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../../lib/api";
+import { prepareImageUpload } from "../../lib/image-upload";
 import { Button, Card, Input, Spinner } from "../../components/ui";
 import { AdminHeading, errorText, Field, Modal, useResource } from "./shared";
 
@@ -45,6 +46,8 @@ export function AdminBanners() {
   const { data, loading, reload } = useResource<Banner[]>("/admin/banners", []);
   const [editing, setEditing] = useState<Partial<Banner> | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [imageUploading, setImageUploading] = useState(false);
+  const imageInput = useRef<HTMLInputElement>(null);
   const isDashboard = editing?.placement === "DASHBOARD";
 
   function newBanner() {
@@ -81,6 +84,31 @@ export function AdminBanners() {
     }
   }
 
+  async function uploadBannerImage(file: File) {
+    setImageUploading(true);
+    setError(null);
+    try {
+      const optimized = await prepareImageUpload(file, { maxDimension: 2400, targetBytes: 1_500_000, maxUploadBytes: 10 * 1024 * 1024 });
+      const signed = await api.get<{ enabled: boolean; id: string; cloudName: string; apiKey: string; timestamp: number; publicId: string; signature: string }>("/admin/banners/images/sign");
+      if (!signed.enabled) throw new Error("Cloudinary is not configured.");
+      const payload = new FormData();
+      payload.append("file", optimized);
+      payload.append("public_id", signed.publicId);
+      payload.append("timestamp", String(signed.timestamp));
+      payload.append("api_key", signed.apiKey);
+      payload.append("signature", signed.signature);
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(signed.cloudName)}/image/upload`, { method: "POST", body: payload });
+      const uploaded = await response.json() as { public_id?: string; version?: number; signature?: string; width?: number; height?: number; bytes?: number; format?: string; error?: { message?: string } };
+      if (!response.ok || !uploaded.public_id || !uploaded.version || !uploaded.signature || !uploaded.format) throw new Error(uploaded.error?.message || "The banner image upload failed.");
+      const saved = await api.post<{ url: string }>("/admin/banners/images/register", { id: signed.id, public_id: uploaded.public_id, version: uploaded.version, signature: uploaded.signature, width: uploaded.width, height: uploaded.height, bytes: uploaded.bytes, format: uploaded.format });
+      setEditing((current) => current ? { ...current, imageUrl: saved.url } : current);
+    } catch (uploadError) {
+      setError(errorText(uploadError));
+    } finally {
+      setImageUploading(false);
+    }
+  }
+
   if (loading) return <Spinner />;
 
   return (
@@ -112,8 +140,10 @@ export function AdminBanners() {
             </Field>
             <Field label="Title"><Input value={editing.title ?? ""} onChange={(e) => setEditing({ ...editing, title: e.target.value })} /></Field>
             <Field label="Description"><Input value={editing.body ?? ""} onChange={(e) => setEditing({ ...editing, body: e.target.value })} /></Field>
-            <Field label={isDashboard ? "Banner image URL" : "Image URL (optional)"}>
-              <Input type="url" placeholder="https://…" value={editing.imageUrl ?? ""} onChange={(e) => setEditing({ ...editing, imageUrl: e.target.value })} />
+            <Field label={isDashboard ? "Banner image" : "Image (optional)"}>
+              <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadBannerImage(file); event.target.value = ""; }} />
+              <Button type="button" variant="outline" disabled={imageUploading} onClick={() => imageInput.current?.click()}>{imageUploading ? "Uploading image…" : editing.imageUrl ? "Replace image from device" : "Choose image from device"}</Button>
+              {editing.imageUrl && <Button type="button" variant="ghost" onClick={() => setEditing({ ...editing, imageUrl: "" })}>Remove image</Button>}
               {editing.imageUrl && <img src={editing.imageUrl} alt="Banner preview" className="mt-2 max-h-40 w-full rounded-xl object-cover" />}
               <p className="mt-1 text-xs text-muted-foreground">Recommended: 1600 × 600 px (8:3 landscape). Keep key text near the centre so it stays visible on mobile crops.</p>
             </Field>
@@ -153,7 +183,7 @@ export function AdminBanners() {
 
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editing.isActive ?? true} onChange={(e) => setEditing({ ...editing, isActive: e.target.checked })} /> Active</label>
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button><Button onClick={save}>Save</Button></div>
+            <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button><Button disabled={imageUploading} onClick={save}>Save</Button></div>
           </div>
         </Modal>
       )}

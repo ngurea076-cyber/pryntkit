@@ -1,13 +1,9 @@
 import {
-  CalendarDays,
   ChevronDown,
   ChevronRight,
   FolderOpen,
-  LayoutTemplate,
   MoreHorizontal,
   Plus,
-  Plug,
-  Printer,
   Settings2,
   ShoppingBag,
   UserRound,
@@ -22,25 +18,12 @@ type DashboardGroup = { label: string; items: DashboardItem[] };
 
 export const dashboardNavGroups: DashboardGroup[] = [
   {
-    label: "Campaigns",
-    items: [
-      { href: "/dashboard/events", label: "Event posters", icon: CalendarDays },
-      { href: "/dashboard/poster-templates", label: "Templates", icon: LayoutTemplate },
-    ],
-  },
-  {
     label: "My purchases",
-    items: [
-      { href: "/dashboard/purchases", label: "Purchase history", icon: ShoppingBag },
-      { href: "/dashboard/print-orders", label: "Print orders", icon: Printer },
-    ],
+    items: [{ href: "/dashboard/purchases", label: "Purchase history", icon: ShoppingBag }],
   },
   {
     label: "Settings",
-    items: [
-      { href: "/dashboard/settings", label: "Account", icon: UserRound },
-      { href: "/dashboard/integrations", label: "API Integrations", icon: Plug },
-    ],
+    items: [{ href: "/dashboard/settings", label: "Account", icon: UserRound }],
   },
 ];
 
@@ -65,29 +48,18 @@ export function DashboardNav() {
       </Link>
 
       <section className="grid gap-1">
-        <h2 className="px-3 pb-1 text-[10px] font-semibold tracking-[0.1em] text-muted-foreground/70 uppercase">Campaigns</h2>
-        {dashboardNavGroups[0].items.map(({ href, label, icon: Icon }) => {
-          const active = isActive(href);
-          return <Link key={href} to={href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
-            <Icon className="size-[17px]" strokeWidth={1.8} aria-hidden />
-            {label}
-          </Link>;
-        })}
-      </section>
-
-      <section className="grid gap-1">
         <button
           type="button"
           aria-expanded={purchasesOpen}
           onClick={() => setPurchasesOpen((open) => !open)}
-          className={cn(itemClass(purchasesOpen || isActive("/dashboard/purchases") || isActive("/dashboard/print-orders")), "w-full justify-between")}
+          className={cn(itemClass(purchasesOpen || isActive("/dashboard/purchases")), "w-full justify-between")}
         >
           <span className="flex items-center gap-3"><ShoppingBag className="size-[17px]" strokeWidth={1.8} aria-hidden />My purchases</span>
           {purchasesOpen ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
         </button>
         {purchasesOpen && (
           <div className="ml-4 grid gap-1 border-l border-border/70 pl-2">
-            {dashboardNavGroups[1].items.map(({ href, label, icon: Icon }) => {
+            {dashboardNavGroups[0].items.map(({ href, label, icon: Icon }) => {
               const active = isActive(href);
               return <Link key={href} to={href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
                 <Icon className="size-[17px]" strokeWidth={1.8} aria-hidden />{label}
@@ -102,14 +74,14 @@ export function DashboardNav() {
           type="button"
           aria-expanded={settingsOpen}
           onClick={() => setSettingsOpen((open) => !open)}
-          className={cn(itemClass(settingsOpen || isActive("/dashboard/settings") || isActive("/dashboard/integrations")), "w-full justify-between")}
+          className={cn(itemClass(settingsOpen || isActive("/dashboard/settings")), "w-full justify-between")}
         >
           <span className="flex items-center gap-3"><Settings2 className="size-[17px]" strokeWidth={1.8} aria-hidden />Settings</span>
           {settingsOpen ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
         </button>
         {settingsOpen && (
           <div className="ml-4 grid gap-1 border-l border-border/70 pl-2">
-            {dashboardNavGroups[2].items.map(({ href, label, icon: Icon }) => {
+            {dashboardNavGroups[1].items.map(({ href, label, icon: Icon }) => {
               const active = isActive(href);
               return <Link key={href} to={href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
                 <Icon className="size-[17px]" strokeWidth={1.8} aria-hidden />{label}

@@ -108,6 +108,8 @@ export async function getEntitlements(): Promise<EntitlementRow[]> {
 
 export interface DesignSummary {
   id: string;
+  templateId: string;
+  expiryLabel?: string;
   title: string;
   updatedAt: string;
   template: { slug: string; title: string; access: "free" | "premium"; sizeLabel: string } | null;
@@ -119,6 +121,7 @@ export async function getDesigns(): Promise<DesignSummary[]> {
   const rows = Array.isArray(res) ? res : (res.data ?? []);
   return rows.map((d: any) => ({
     id: d.id,
+      templateId: d.templateId ?? d.template_id ?? "",
     title: d.title,
     updatedAt: d.updatedAt ?? d.updated_at ?? "",
     template: d.template

@@ -193,6 +193,7 @@ class DesignController extends Controller
     {
         return [
             'id' => $design->id,
+            'templateId' => $design->template_id,
             'title' => $design->title,
             'revision' => $design->revision,
             'updatedAt' => $design->updated_at?->toIso8601String(),

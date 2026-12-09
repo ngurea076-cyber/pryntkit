@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\SiteBanner;
 use App\Models\SiteSetting;
 use App\Support\SiteSettings;
+use App\Services\CloudinaryStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -280,6 +281,25 @@ class ContentController extends Controller
         ]);
 
         return response()->json(['ok' => true], 202);
+    }
+
+    public function bannerImageSign(CloudinaryStorage $cloudinary): JsonResponse
+    {
+        abort_unless($cloudinary->enabled(), 503, 'Cloudinary is not configured.');
+        $id = (string) Str::uuid();
+        return response()->json(['id' => $id] + $cloudinary->credentials('banner-images', $id));
+    }
+
+    public function registerBannerImage(Request $request, CloudinaryStorage $cloudinary): JsonResponse
+    {
+        $data = $request->validate([
+            'id' => ['required', 'uuid'], 'public_id' => ['required', 'string'], 'version' => ['required', 'integer'],
+            'signature' => ['required', 'string'], 'width' => ['required', 'integer', 'min:1', 'max:20000'],
+            'height' => ['required', 'integer', 'min:1', 'max:20000'], 'bytes' => ['required', 'integer', 'min:1', 'max:10485760'],
+            'format' => ['required', 'in:jpg,jpeg,png,webp'],
+        ]);
+        $uploaded = $cloudinary->uploaded($data, $data['id'], 'banner-images');
+        return response()->json(['url' => $uploaded['url']]);
     }
 
     public function createBanner(Request $request): JsonResponse

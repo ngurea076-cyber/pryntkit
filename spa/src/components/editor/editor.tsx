@@ -12,7 +12,7 @@ import { exportDocx, exportPdf, exportRaster, imageUrl, saveBlob } from "@/lib/e
 import { Button } from "@pryntkit/ui/components/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pryntkit/ui/components/dialog";
 import { cn } from "@pryntkit/ui/lib/utils";
-import { AlertTriangle, Check, ChevronLeft, Download, Info, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronLeft, Download, Info, LayoutGrid, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
@@ -43,6 +43,19 @@ const FORMAT_CHOICES = [
 
 const exportSizeKey = (size: ExportSize) => `${size.label}|${size.width}|${size.height}|${size.unit}`;
 
+function parsePageSelection(value: string, pageCount: number): { pages: number[]; error: string | null } {
+  if (!value.trim()) return { pages: [], error: "Enter at least one page number." };
+  const pages = new Set<number>();
+  for (const part of value.split(",")) {
+    const match = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(part.trim());
+    if (!match) return { pages: [], error: "Use page numbers and ranges like 1-3, 5." };
+    const first = Number(match[1]);
+    const last = Number(match[2] ?? match[1]);
+    if (first < 1 || last < first || last > pageCount) return { pages: [], error: "Choose pages between 1 and " + pageCount + "." };
+    for (let page = first; page <= last; page += 1) pages.add(page - 1);
+  }
+  return { pages: [...pages].sort((a, b) => a - b), error: null };
+}
 /** Guest editing (free templates, signed out): the draft lives in this browser until sign-in. */
 export interface GuestMode {
   /** Session cache key for guest autosaves. */
@@ -103,8 +116,11 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
     height: design.document.physical.height,
     unit: design.document.physical.unit,
   }));
-  const [selectedPageIndices, setSelectedPageIndices] = useState<number[]>(() => design.document.pages.map((_, index) => index));
-  const [previewScroll, setPreviewScroll] = useState<"vertical" | "horizontal">("vertical");
+  const [downloadAllPages, setDownloadAllPages] = useState(true);
+  const [specificPageText, setSpecificPageText] = useState("1");
+  const pageSelection = useMemo(() => parsePageSelection(specificPageText, design.document.pages.length), [specificPageText, design.document.pages.length]);
+  const selectedPageIndices = downloadAllPages ? design.document.pages.map((_, index) => index) : pageSelection.pages;
+  const [pageByPagePreview, setPageByPagePreview] = useState(false);
   useEffect(() => {
     setSelectedFormats((current) => {
       const next = current.filter((format) => availableFormats.some((choice) => choice.id === format));
@@ -281,7 +297,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
           for (let pageIndex = 0; pageIndex < exportDocument.pages.length; pageIndex++) {
             const dpi = exportDocument.physical.unit === "mm" ? 300 : undefined;
             const blob = await exportRaster(exportDocument, { page: pageIndex, dpi, format: "png" });
-            saveBlob(blob, `${base}-${sizeSuffix}${exportDocument.pages.length > 1 ? `-page-${pageIndex + 1}` : ""}.png`);
+            saveBlob(blob, `${base}-${sizeSuffix}${exportDocument.pages.length > 1 ? `-page-${selectedPageIndices[pageIndex]! + 1}` : ""}.png`);
           }
         } else if (format === "DOCX") {
           saveBlob(await exportDocx(exportDocument, design.title), `${base}-${sizeSuffix}.docx`);
@@ -456,10 +472,10 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
             <DialogTitle>Design preview</DialogTitle>
             <DialogDescription>{allPreviewSvgs.length > 1 ? `Scroll to review all ${allPreviewSvgs.length} pages.` : "Review your design before downloading."}</DialogDescription>
           </DialogHeader>
-          {allPreviewSvgs.length > 1 && <div className="flex items-center gap-2 text-sm"><span className="text-muted-foreground">Scroll direction</span><Button type="button" size="sm" variant={previewScroll === "vertical" ? "default" : "secondary"} onClick={() => setPreviewScroll("vertical")}>Vertical</Button><Button type="button" size="sm" variant={previewScroll === "horizontal" ? "default" : "secondary"} onClick={() => setPreviewScroll("horizontal")}>Horizontal</Button></div>}
-          <div className={cn("flex max-h-[72svh] gap-5 overflow-auto rounded-lg bg-surface p-3 sm:p-5", previewScroll === "horizontal" ? "flex-row snap-x snap-mandatory" : "flex-col snap-y snap-mandatory")}>
+          {allPreviewSvgs.length > 1 && <button type="button" role="switch" aria-checked={pageByPagePreview} aria-label="Show one page at a time" title="Show one page at a time" onClick={() => setPageByPagePreview((enabled) => !enabled)} className="inline-flex w-fit items-center gap-2 rounded-full p-1 text-muted-foreground transition hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><LayoutGrid className="ml-1 size-4" aria-hidden /><span className={cn("relative h-6 w-11 rounded-full transition-colors", pageByPagePreview ? "bg-primary" : "bg-muted-foreground/35")}><span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform", pageByPagePreview ? "translate-x-[22px]" : "translate-x-0.5")} /></span></button>}
+          <div className={cn("max-h-[72svh] gap-5 overflow-auto rounded-lg bg-surface p-3 sm:p-5", pageByPagePreview ? "flex snap-x snap-mandatory overflow-y-hidden" : "grid overflow-x-hidden")}>
             {allPreviewSvgs.map((svg, index) => (
-              <div key={design.document.pages[index]?.id ?? index} className="grid gap-2">
+              <div key={design.document.pages[index]?.id ?? index} className={cn("grid w-full gap-2", pageByPagePreview && "min-w-full shrink-0 snap-center")}>
                 {allPreviewSvgs.length > 1 && <p className="text-xs text-muted-foreground">{design.document.pages[index]?.name ?? `Page ${index + 1}`}</p>}
                 <div className="flex justify-center [&>svg]:h-auto [&>svg]:w-full [&>svg]:max-w-full [&>svg]:shadow-lg" dangerouslySetInnerHTML={{ __html: svg }} />
               </div>
@@ -491,7 +507,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
             <DialogDescription>Choose pages, a size and one or more file formats for this design.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-5 py-2">
-            {design.document.pages.length > 1 && <fieldset className="grid gap-2"><legend className="mb-1 text-sm font-medium">Pages to download</legend><label className="flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"><input type="radio" name="download-pages" checked={selectedPageIndices.length === design.document.pages.length} onChange={() => setSelectedPageIndices(design.document.pages.map((_, index) => index))} />All pages</label><label className="flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"><input type="radio" name="download-pages" checked={selectedPageIndices.length !== design.document.pages.length} onChange={() => setSelectedPageIndices((current) => current.length === design.document.pages.length ? [0] : current)} />Select specific pages</label>{selectedPageIndices.length !== design.document.pages.length && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{design.document.pages.map((designPage, index) => <label key={designPage.id} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><input type="checkbox" checked={selectedPageIndices.includes(index)} onChange={(event) => setSelectedPageIndices((current) => event.target.checked ? [...current, index].sort((a, b) => a - b) : current.filter((pageIndex) => pageIndex !== index))} />{designPage.name || `Page ${index + 1}`}</label>)}</div>}{selectedPageIndices.length === 0 && <p className="text-xs text-destructive">Select at least one page.</p>}</fieldset>}
+            {design.document.pages.length > 1 && <fieldset className="grid gap-2"><legend className="mb-1 text-sm font-medium">Pages to download</legend><label className="flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"><input type="radio" name="download-pages" checked={downloadAllPages} onChange={() => setDownloadAllPages(true)} />All pages</label><label className="flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"><input type="radio" name="download-pages" checked={!downloadAllPages} onChange={() => setDownloadAllPages(false)} />Select specific pages</label>{!downloadAllPages && <label className="grid gap-1.5 text-sm"><span className="font-medium">Page numbers</span><input type="text" value={specificPageText} onChange={(event) => setSpecificPageText(event.target.value)} placeholder="1-3, 5" aria-invalid={!!pageSelection.error} className="h-10 rounded-lg border bg-background px-3 aria-[invalid=true]:border-destructive" /><span className="text-xs text-muted-foreground">Examples: 1-3, 1,3 or 1-4,7. This design has {design.document.pages.length} pages.</span>{pageSelection.error && <span role="alert" className="text-xs text-destructive">{pageSelection.error}</span>}</label>}</fieldset>}
             <label className="grid gap-1.5 text-sm">
               <span className="font-medium">Design size</span>
               <select className="h-10 rounded-lg border bg-background px-3" value={selectedSizeKey} disabled={availableSizes.length <= 1} onChange={(event) => setSelectedSizeKey(event.target.value)}>
@@ -511,7 +527,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
           </div>
           <DialogFooter>
             <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-            <Button disabled={!selectedFormats.length || !selectedPageIndices.length || exporting} onClick={() => void downloadSelected()}>{exporting ? "Preparing…" : "Download"}</Button>
+            <Button disabled={!selectedFormats.length || !selectedPageIndices.length || (!downloadAllPages && !!pageSelection.error) || exporting} onClick={() => void downloadSelected()}>{exporting ? "Preparing…" : "Download"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

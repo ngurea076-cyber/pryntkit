@@ -1,5 +1,6 @@
 import { Button } from "@pryntkit/ui/components/button";
 import { Input } from "@pryntkit/ui/components/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pryntkit/ui/components/dialog";
 import { Bell, Check, Clock3, Copy, Gift, Printer, Search, Share2, Trash2, Trophy } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -176,7 +177,7 @@ function DesignCards({
   duplicatingId,
 }: {
   designs: DesignSummary[];
-  onDelete: (id: string) => void;
+  onDelete: (design: DesignSummary) => void;
   onDuplicate: (design: DesignSummary) => void;
   deletingId: string | null;
   duplicatingId: string | null;
@@ -184,34 +185,39 @@ function DesignCards({
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
       {designs.map((design) => (
-        <li key={design.id} className="relative">
-          <Link to={`/designs/${design.id}`} className="group block overflow-hidden rounded-2xl border border-[#e8eaf2] bg-white transition-shadow hover:shadow-card">
+        <li key={design.id} className="group relative overflow-hidden rounded-2xl border border-[#e8eaf2] bg-white transition-shadow hover:shadow-card">
+          <Link to={`/designs/${design.id}`} className="block">
             <div className="flex aspect-[4/4.8] items-center justify-center overflow-hidden bg-[#f0f2f8] p-4 sm:p-6">
-            <img src={design.previewUrl} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full object-contain shadow-sm transition-transform duration-300 group-hover:scale-[1.025]" />
+              <img src={design.previewUrl} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full object-contain shadow-sm transition-transform duration-300 group-hover:scale-[1.025]" />
             </div>
-            <div className="px-3.5 py-3 sm:px-4">
+          </Link>
+          {design.expiryLabel && <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-[10px] font-semibold text-slate-700 shadow-sm"><Clock3 className="size-3" aria-hidden />{design.expiryLabel}</span>}
+          <div className="flex min-w-0 items-start gap-2 px-3.5 py-3 sm:px-4">
+            <div className="min-w-0 flex-1">
+              <Link to={`/designs/${design.id}`} className="block min-w-0">
               <p className="truncate text-sm font-medium group-hover:text-primary">{design.title}</p>
+              </Link>
               <p className="mt-1 truncate text-xs text-muted-foreground">
                 {design.template?.title ?? "Design"}{design.updatedAt ? ` · edited ${dateFormat.format(new Date(design.updatedAt))}` : ""}
               </p>
             </div>
-          </Link>
           <button
             type="button"
             aria-label={`Duplicate ${design.title}`}
             title={design.template?.access === "premium" ? "Duplicate (new purchase required)" : "Duplicate design"}
             disabled={duplicatingId === design.id}
             onClick={(event) => { event.preventDefault(); event.stopPropagation(); onDuplicate(design); }}
-            className="absolute top-2 left-2 z-10 grid size-8 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50"
+            className="grid size-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50"
           >
             <Copy className="size-4" aria-hidden />
           </button>
+          </div>
           <button
             type="button"
             aria-label={`Delete ${design.title}`}
             title="Delete saved design"
             disabled={deletingId === design.id}
-            onClick={(event) => { event.preventDefault(); event.stopPropagation(); onDelete(design.id); }}
+            onClick={(event) => { event.preventDefault(); event.stopPropagation(); onDelete(design); }}
             className="absolute top-2 right-2 z-10 grid size-8 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-600 shadow-sm transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
           >
             <Trash2 className="size-4" aria-hidden />
@@ -229,7 +235,9 @@ export function Designs() {
   const [query, setQuery] = useState("");
   const [searchText, setSearchText] = useState("");
   const [designs, setDesigns] = useState<DesignSummary[] | null>(null);
+  const [entitlements, setEntitlements] = useState<EntitlementRow[]>([]);
   const [deletingDesignId, setDeletingDesignId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DesignSummary | null>(null);
   const [duplicatingDesignId, setDuplicatingDesignId] = useState<string | null>(null);
   const [designDeleteError, setDesignDeleteError] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<TemplateCard[] | null>(null);
@@ -251,7 +259,10 @@ export function Designs() {
       api.get<PrintOrderNotification[]>("/me/print-orders").catch(() => []),
       isOrganizer ? api.get<CampaignNotification[]>("/organizer/campaigns").catch(() => []) : Promise.resolve([]),
     ]).then(([entitlements, shared, offers, printOrders, campaigns]) => {
-      if (active) setNotifications(createNotifications(entitlements, shared, offers, printOrders, campaigns));
+      if (active) {
+        setEntitlements(entitlements);
+        setNotifications(createNotifications(entitlements, shared, offers, printOrders, campaigns));
+      }
     }).finally(() => { if (active) setNotificationsLoading(false); });
     return () => { active = false; };
   }, [showNotifications, user]);
@@ -278,6 +289,20 @@ export function Designs() {
 
   const search = normalized(query);
   const designRows = useMemo(() => (designs ?? []).filter((item) => matchesQuery(search, item.title, item.template?.title)), [designs, search]);
+  const designRowsWithExpiry = useMemo(() => {
+    const expiresByTemplate = new Map<string, number>();
+    for (const entitlement of entitlements) {
+      const expiresAt = new Date(entitlement.expiresAt).getTime();
+      if (entitlement.active && expiresAt > Date.now()) expiresByTemplate.set(entitlement.templateId, Math.max(expiresByTemplate.get(entitlement.templateId) ?? 0, expiresAt));
+    }
+    return designRows.map((design) => {
+      const expiresAt = design.templateId ? expiresByTemplate.get(design.templateId) : undefined;
+      if (!expiresAt) return design;
+      const remaining = expiresAt - Date.now();
+      const expiryLabel = remaining >= 24 * 60 * 60 * 1000 ? `${Math.ceil(remaining / 86400000)}d left` : remaining >= 3600000 ? `${Math.ceil(remaining / 3600000)}h left` : `${Math.max(1, Math.ceil(remaining / 60000))}m left`;
+      return { ...design, expiryLabel };
+    });
+  }, [designRows, entitlements]);
   const favoriteRows = useMemo(() => (favorites ?? []).filter((item) => matchesQuery(search, item.title, item.category.name)), [favorites, search]);
   const sharedRows = useMemo(() => (shared?.data ?? []).filter((item) => matchesQuery(search, item.title, item.category.name)), [shared, search]);
   const bundleRows = useMemo(() => bundles.filter((item) => matchesQuery(search, item.title, item.description)), [bundles, search]);
@@ -293,14 +318,16 @@ export function Designs() {
     />
   );
 
-  async function deleteDesign(id: string) {
-    const design = designs?.find((item) => item.id === id);
-    if (!design || !window.confirm(`Delete “${design.title}” from My designs? This cannot be undone.`)) return;
+  async function deleteDesign() {
+    const design = deleteTarget;
+    if (!design) return;
+    const id = design.id;
     setDeletingDesignId(id);
     setDesignDeleteError(null);
     try {
       await api.del(`/designs/${id}`);
       setDesigns((current) => current?.filter((item) => item.id !== id) ?? []);
+      setDeleteTarget(null);
     } catch {
       setDesignDeleteError("This design could not be deleted. Please try again.");
     } finally {
@@ -404,7 +431,7 @@ export function Designs() {
         {loading ? (
           tab === "all" ? <DesignCardSkeletons count={8} /> : <TemplateCardSkeletons count={8} />
         ) : tab === "all" ? (
-          designRows.length ? <><DesignCards designs={designRows} onDelete={deleteDesign} onDuplicate={duplicateDesign} deletingId={deletingDesignId} duplicatingId={duplicatingDesignId} />{designDeleteError && <p role="alert" className="text-sm text-destructive">{designDeleteError}</p>}</> : emptyState("No designs yet", "Customize a template and your saved designs will appear here.")
+          designRows.length ? <><DesignCards designs={designRowsWithExpiry} onDelete={setDeleteTarget} onDuplicate={duplicateDesign} deletingId={deletingDesignId} duplicatingId={duplicatingDesignId} />{designDeleteError && <p role="alert" className="text-sm text-destructive">{designDeleteError}</p>}</> : emptyState("No designs yet", "Customize a template and your saved designs will appear here.")
         ) : tab === "favorites" ? (
           favoriteRows.length ? <TemplateGrid templates={favoriteRows} favoriteIds={favoriteIds} /> : emptyState("No favorites yet", "Save templates with the heart button to find them here.")
         ) : shared?.verificationRequired ? (
@@ -426,6 +453,19 @@ export function Designs() {
           </ul>
         ) : <p className="rounded-2xl border border-dashed border-[#dfe3ee] bg-white px-5 py-7 text-sm text-muted-foreground">No bundles are available right now.</p>}
       </section>
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open && !deletingDesignId) { setDeleteTarget(null); setDesignDeleteError(null); } }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete saved design?</DialogTitle>
+            <DialogDescription>This will permanently delete “{deleteTarget?.title}” from My designs. This action cannot be undone.</DialogDescription>
+          </DialogHeader>
+          {designDeleteError && <p role="alert" className="text-sm text-destructive">{designDeleteError}</p>}
+          <DialogFooter>
+            <Button type="button" variant="secondary" disabled={!!deletingDesignId} onClick={() => setDeleteTarget(null)}>Cancel</Button>
+            <Button type="button" variant="destructive" disabled={!!deletingDesignId} onClick={() => void deleteDesign()}>{deletingDesignId ? "Deleting…" : "Delete design"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
