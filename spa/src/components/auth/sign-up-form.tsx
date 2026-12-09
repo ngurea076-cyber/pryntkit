@@ -1,12 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CalendarDays, Check, Circle, Lock, Mail, Palette, User } from "lucide-react";
+import { Check, Circle, Lock, Mail, User } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import type { z } from "zod";
 import { cn } from "@pryntkit/ui/lib/utils";
 import { AuthActions } from "@/components/auth/auth-split";
-import { ACCOUNT_TYPE_OPTIONS, type AccountType } from "@/components/auth/account-type-picker";
 import { GoogleIconButton } from "@/components/auth/google-button";
 import { LineField } from "@/components/auth/line-field";
 import { ApiError } from "@/lib/api";
@@ -15,11 +14,8 @@ import { MIN_PASSWORD_LENGTH, signUpSchema } from "@/lib/validation/auth";
 
 type Values = z.infer<typeof signUpSchema>;
 
-const ICONS = { personal: Palette, creator: CalendarDays } as const;
-
 /** `next`: where to continue after the account exists (e.g. back to a guest design). */
 export function SignUpForm({ next, google = false }: { next?: string; google?: boolean }) {
-  const [accountType, setAccountType] = useState<AccountType>("personal");
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const navigate = useNavigate();
   const { register: registerUser } = useAuth();
@@ -37,7 +33,7 @@ export function SignUpForm({ next, google = false }: { next?: string; google?: b
   async function onSubmit(values: Values) {
     setServerError(null);
     try {
-      await registerUser({ name: values.name, email: values.email, password: values.password, account_type: accountType, marketing_opt_in: marketingOptIn });
+      await registerUser({ name: values.name, email: values.email, password: values.password, account_type: "personal", marketing_opt_in: marketingOptIn });
       navigate(next ?? "/dashboard");
     } catch (e) {
       const duplicate = e instanceof ApiError && !!e.errors?.email?.some((m) => /taken|exists|already/i.test(m));
@@ -53,32 +49,6 @@ export function SignUpForm({ next, google = false }: { next?: string; google?: b
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-5" noValidate>
-      {/* Account type: compact segmented control */}
-      <div className="grid gap-2">
-        <div role="radiogroup" aria-label="Account type" className="grid grid-cols-2 gap-1 rounded-full bg-secondary p-1">
-          {ACCOUNT_TYPE_OPTIONS.map((o) => {
-            const Icon = ICONS[o.id];
-            const active = accountType === o.id;
-            return (
-              <button
-                key={o.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setAccountType(o.id)}
-                className={cn(
-                  "flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium transition-colors",
-                  active ? "bg-white text-primary shadow-sm" : "text-secondary-foreground/70 hover:text-secondary-foreground",
-                )}
-              >
-                <Icon className="size-4" aria-hidden /> {o.title}
-              </button>
-            );
-          })}
-        </div>
-        <p className="px-2 text-xs text-muted-foreground">{ACCOUNT_TYPE_OPTIONS.find((o) => o.id === accountType)?.body}</p>
-      </div>
-
       {serverError && (
         <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{serverError}</p>
       )}
@@ -98,7 +68,7 @@ export function SignUpForm({ next, google = false }: { next?: string; google?: b
         <span>Email me occasional PryntKit offers and new template announcements. I can unsubscribe at any time.</span>
       </label>
 
-      <AuthActions label="Sign Up" loading={isSubmitting} google={google && <GoogleIconButton next={next ?? "/dashboard"} accountType={accountType} />} />
+      <AuthActions label="Sign Up" loading={isSubmitting} google={google && <GoogleIconButton next={next ?? "/dashboard"} />} />
     </form>
   );
 }

@@ -35,7 +35,7 @@ export interface EditorDesign {
 
 interface ExportSize { label: string; width: number; height: number; unit: "mm" | "px" }
 const FORMAT_CHOICES = [
-  { id: "PDF", label: "Print-ready PDF", help: "PDF at the selected size, ready for print." },
+  { id: "PDF", label: "PDF without bleed", help: "Standard PDF at the selected size, without bleed or crop marks." },
   { id: "PDF_BLEED", label: "PDF with bleed", help: "Includes bleed and crop marks for the print shop." },
   { id: "PNG", label: "PNG for social media", help: "High-resolution PNG image for sharing." },
   { id: "DOCX", label: "Word document", help: "Opens in Microsoft Word with each design page included." },
@@ -74,7 +74,15 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
   const availableFormats = useMemo(() => {
     const choices = FORMAT_CHOICES.filter((format) => design.document.physical.unit === "mm" || !format.id.startsWith("PDF"));
     const configured = design.template.availableFormats?.filter((format) => choices.some((choice) => choice.id === format));
-    return configured?.length ? choices.filter((choice) => configured.includes(choice.id)) : choices.filter((choice) => choice.id === (design.document.physical.unit === "mm" ? "PDF_BLEED" : "PNG") || choice.id === "PNG");
+    const selected = configured?.length
+      ? choices.filter((choice) => configured.includes(choice.id))
+      : choices.filter((choice) => choice.id === (design.document.physical.unit === "mm" ? "PDF_BLEED" : "PNG") || choice.id === "PNG");
+    // Always offer a standard PDF for print-size designs, even when an older template only configured bleed PDF.
+    if (design.document.physical.unit === "mm" && !selected.some((choice) => choice.id === "PDF")) {
+      const pdf = choices.find((choice) => choice.id === "PDF");
+      if (pdf) selected.unshift(pdf);
+    }
+    return selected;
   }, [design.template.availableFormats, design.document.physical.unit]);
   const availableSizes = useMemo<ExportSize[]>(() => design.template.availableSizes?.length ? design.template.availableSizes : [{
     label: design.template.sizeLabel,

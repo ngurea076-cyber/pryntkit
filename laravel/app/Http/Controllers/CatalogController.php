@@ -51,16 +51,19 @@ class CatalogController extends Controller
         $query = Template::query()->published()->with('category:id,slug,name');
 
         if (! empty($data['category'])) {
-            $query->whereHas('category', fn ($q) => $q->where('slug', $data['category']));
+            $categories = array_values(array_unique(array_filter(array_map('trim', explode(',', $data['category'])))));
+            $query->whereHas('category', fn ($q) => $q->whereIn('slug', $categories));
         }
         if (! empty($data['size'])) {
-            $query->where('size_label', $data['size']);
+            $sizes = array_values(array_unique(array_filter(array_map('trim', explode(',', $data['size'])))));
+            $query->whereIn('size_label', $sizes);
         }
         if (! empty($data['access'])) {
             $query->where('access', strtoupper($data['access']));   // accepts free/premium or FREE/PREMIUM
         }
         if (! empty($data['orientation'])) {
-            $query->where('orientation', strtoupper($data['orientation']));
+            $orientations = array_map('strtoupper', array_values(array_unique(array_filter(array_map('trim', explode(',', $data['orientation']))))));
+            $query->whereIn('orientation', $orientations);
         }
         if (isset($data['minPrice']) && $data['minPrice'] !== null && $data['minPrice'] !== '') {
             $query->where('price_cents', '>=', (int) round($data['minPrice'] * 100));

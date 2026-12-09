@@ -66,14 +66,15 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
   }
 
   const current = (key: string) => searchParams.get(key) ?? "";
+  const currentList = (key: string) => current(key).split(",").map((value) => value.trim()).filter(Boolean);
   const price = current("minPrice") || current("maxPrice") ? `${current("minPrice")}-${current("maxPrice")}` : "";
   const labelOf = (options: Option[], value: string) => options.find((o) => o.value === value)?.label.replace(/\s*\(\d+\)$/, "") ?? value;
 
   // Active detail filters, shown as removable chips.
   const chips: { key: string; label: string; clear: Record<string, string> }[] = [];
-  if (current("category")) chips.push({ key: "category", label: labelOf(categories, current("category")), clear: { category: "" } });
-  if (current("size")) chips.push({ key: "size", label: labelOf(sizes, current("size")), clear: { size: "" } });
-  if (current("orientation")) chips.push({ key: "orientation", label: labelOf(orientationOptions, current("orientation")), clear: { orientation: "" } });
+  for (const value of currentList("category")) chips.push({ key: `category:${value}`, label: labelOf(categories, value), clear: { category: currentList("category").filter((item) => item !== value).join(",") } });
+  for (const value of currentList("size")) chips.push({ key: `size:${value}`, label: labelOf(sizes, value), clear: { size: currentList("size").filter((item) => item !== value).join(",") } });
+  for (const value of currentList("orientation")) chips.push({ key: `orientation:${value}`, label: labelOf(orientationOptions, value), clear: { orientation: currentList("orientation").filter((item) => item !== value).join(",") } });
   if (price) chips.push({ key: "price", label: labelOf(priceOptions, price), clear: { minPrice: "", maxPrice: "" } });
   const hasAny = chips.length > 0 || searchParams.has("q") || searchParams.has("access");
 
@@ -108,10 +109,9 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
           onChange={(v) => update({ sort: v === "featured" ? "" : v })}
         />
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" aria-label="Trending searches">
-        <span className="font-medium text-foreground">Trending:</span>
+      <div className="flex min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto whitespace-nowrap text-xs text-muted-foreground" aria-label="Suggested searches">
         {["Bingwa Sokoni", "Paybill sticker", "Christmas business card"].map((keyword) => (
-          <button key={keyword} type="button" onClick={() => update({ q: keyword })} className="rounded-full border bg-white px-3 py-1.5 transition-colors hover:border-primary/40 hover:text-primary">
+          <button key={keyword} type="button" onClick={() => update({ q: keyword })} className="shrink-0 snap-start rounded-full border bg-white px-3 py-1.5 transition-colors hover:border-primary/40 hover:text-primary">
             {keyword}
           </button>
         ))}
@@ -122,9 +122,9 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
         <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Filter templates</DialogTitle>
-            <DialogDescription>Choose a category, size, layout, or price range.</DialogDescription>
+          <DialogDescription>Choose one or more categories, sizes, layouts, and a price range.</DialogDescription>
           </DialogHeader>
-        <div className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2">
           <FilterSelect
             label="Sort"
             className="sm:hidden"
@@ -132,14 +132,9 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
             options={sortOptions}
             onChange={(v) => update({ sort: v === "featured" ? "" : v })}
           />
-          <FilterSelect
-            label="Category"
-            value={current("category")}
-            options={[{ value: "", label: "All" }, ...categories]}
-            onChange={(v) => update({ category: v })}
-          />
-          <FilterSelect label="Size" value={current("size")} options={[{ value: "", label: "Any" }, ...sizes]} onChange={(v) => update({ size: v })} />
-          <FilterSelect label="Orientation" value={current("orientation")} options={orientationOptions} onChange={(v) => update({ orientation: v })} />
+          <MultiFilter label="Categories" options={categories} selected={currentList("category")} onChange={(values) => update({ category: values.join(",") })} />
+          <MultiFilter label="Sizes" options={sizes} selected={currentList("size")} onChange={(values) => update({ size: values.join(",") })} />
+          <MultiFilter label="Orientation" options={orientationOptions.filter((option) => option.value)} selected={currentList("orientation")} onChange={(values) => update({ orientation: values.join(",") })} />
           <FilterSelect
             label="Price"
             value={price}
@@ -209,5 +204,26 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
         </div>
       )}
     </div>
+  );
+}
+
+function MultiFilter({ label, options, selected, onChange }: { label: string; options: Option[]; selected: string[]; onChange: (values: string[]) => void }) {
+  return (
+    <fieldset className="grid min-w-0 gap-2 rounded-md border p-3">
+      <legend className="px-1 text-sm font-medium">{label}</legend>
+      <div className="grid max-h-40 gap-1 overflow-y-auto">
+        {options.map((option) => (
+          <label key={option.value} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-secondary">
+            <input
+              type="checkbox"
+              checked={selected.includes(option.value)}
+              onChange={(event) => onChange(event.target.checked ? [...selected, option.value] : selected.filter((value) => value !== option.value))}
+            />
+            <span className="truncate">{option.label.replace(/\s*\(\d+\)$/, "")}</span>
+          </label>
+        ))}
+        {options.length === 0 && <span className="px-2 py-1 text-xs text-muted-foreground">No options available.</span>}
+      </div>
+    </fieldset>
   );
 }

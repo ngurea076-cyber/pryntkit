@@ -44,7 +44,7 @@ export interface BuilderData {
 
 interface ExportSize { label: string; width: number; height: number; unit: "mm" | "px" }
 const EXPORT_FORMATS = [
-  { id: "PDF", label: "Print-ready PDF", hint: "Exact size for printing." },
+  { id: "PDF", label: "PDF without bleed", hint: "Standard PDF without extra bleed or crop marks." },
   { id: "PDF_BLEED", label: "PDF with bleed", hint: "Adds bleed and crop marks for print shops." },
   { id: "PNG", label: "PNG for social media", hint: "High-resolution image for sharing." },
   { id: "DOCX", label: "Word document", hint: "Word file containing each finished page." },
@@ -111,7 +111,9 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
     priceKes: Math.round(data.template.priceCents / 100),
     allowGuestDownload: data.template.allowGuestDownload,
     accessDays: data.template.accessDays || 7,
-    availableFormats: data.template.availableFormats ?? (data.document.physical.unit === "mm" ? ["PDF_BLEED", "PNG"] : ["PNG"]),
+    availableFormats: data.document.physical.unit === "mm"
+      ? [...new Set([...(data.template.availableFormats ?? ["PDF_BLEED", "PNG"]), "PDF"])]
+      : data.template.availableFormats ?? ["PNG"],
     availableSizes: data.template.availableSizes?.length ? data.template.availableSizes : [{
       label: data.template.sizeLabel,
       width: data.document.physical.width,
