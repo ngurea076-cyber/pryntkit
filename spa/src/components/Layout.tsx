@@ -11,6 +11,7 @@ import { ScrollToHash } from "./layout/scroll-to-hash";
 import { SiteFooter } from "./layout/site-footer";
 import { AnnouncementBar } from "./marketing/banners";
 import { MobileDashboardNav } from "@/components/dashboard/dashboard-nav";
+import { SeoHead } from "@/components/layout/seo-head";
 
 export function Layout() {
   const { user } = useAuth();
@@ -40,6 +41,7 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <SeoHead />
       <HeaderBar
         user={headerUser}
         categories={showCatalogNav ? categories : []}

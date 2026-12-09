@@ -1,2 +1,17 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /designs
+Disallow: /builder
+Disallow: /design-studio
+Disallow: /shared/
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /checkout/
+Disallow: /templates/*/edit
+Disallow: /api/
+Disallow: /sanctum/
+Sitemap: https://pryntkit.co.ke/sitemap.xml

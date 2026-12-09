@@ -49,6 +49,8 @@ export function Templates() {
   }, [params, user]);
 
   const q = params.get("q");
+  const categorySlug = params.get("category");
+  const selectedCategory = categorySlug?.includes(",") ? null : categories.find((category) => category.slug === categorySlug);
   const pagination = result?.pagination ?? { page: 1, totalPages: 1, total: 0, pageSize: 24 };
   const { page, totalPages, total } = pagination;
 
@@ -63,8 +65,8 @@ export function Templates() {
   return (
     <div className="mx-auto grid max-w-[1440px] gap-8 px-4 py-12 sm:px-8">
       <div className="grid gap-4">
-        <h1 className="text-[32px] font-medium">{q ? <>Results for “{q}”</> : "All design templates"}</h1>
-        {!q && <p className="max-w-2xl text-muted-foreground">Choose a design, customize it, then download print-ready files or order it to print.</p>}
+        <h1 className="text-[32px] font-medium">{q ? <>Results for “{q}”</> : selectedCategory ? `${selectedCategory.name} templates` : "All design templates"}</h1>
+        {!q && <p className="max-w-2xl text-muted-foreground">{selectedCategory?.description || (selectedCategory ? `Browse editable ${selectedCategory.name.toLowerCase()} templates. Customize your design online, then download print-ready files.` : "Choose a design, customize it, then download print-ready files or order to print.")}</p>}
       </div>
 
       {strips.map((b) => (
