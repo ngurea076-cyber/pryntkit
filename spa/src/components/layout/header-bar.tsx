@@ -55,7 +55,7 @@ const browseLinks = [
 ] as const;
 
 const navItem =
-  "rounded-full px-4 py-2 text-[15px] text-muted-foreground transition-colors duration-200 hover:text-primary-text focus-visible:text-primary-text outline-none";
+  "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-4 py-2 text-[15px] text-muted-foreground transition-colors duration-200 hover:text-primary-text focus-visible:text-primary-text outline-none";
 const mobileItem =
   "flex items-center justify-between rounded-xl px-3 py-3 font-medium transition-colors hover:bg-secondary hover:text-primary-text";
 const iconItem =

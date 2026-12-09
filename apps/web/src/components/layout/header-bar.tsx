@@ -59,7 +59,7 @@ const browseLinks = [
 ] as const;
 
 const navItem =
-  "rounded-full px-4 py-2 text-[15px] text-muted-foreground transition-colors duration-200 hover:text-primary focus-visible:text-primary outline-none";
+  "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-4 py-2 text-[15px] text-muted-foreground transition-colors duration-200 hover:text-primary focus-visible:text-primary outline-none";
 const mobileItem =
   "flex items-center justify-between rounded-xl px-3 py-3 font-medium transition-colors hover:bg-secondary hover:text-primary";
 const iconItem =
@@ -170,14 +170,14 @@ export function HeaderBar({
           )}
           <Link
             href="/templates"
-            className="ml-2 hidden h-12 items-center rounded-full bg-primary px-7 text-[15px] font-medium text-primary-foreground shadow-[0_8px_20px_-8px_rgb(11_79_217/0.7)] transition-colors hover:bg-primary-hover lg:inline-flex"
+            className="ml-2 hidden h-12 items-center rounded-full bg-primary px-7 text-[15px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover lg:inline-flex"
           >
             Start creating
           </Link>
           <button
             type="button"
             aria-label="Open menu"
-            className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_20px_-8px_rgb(11_79_217/0.7)] transition-colors hover:bg-primary-hover lg:hidden"
+            className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover lg:hidden"
             onClick={() => setMenuOpen(true)}
           >
             <Menu className="size-5" />
