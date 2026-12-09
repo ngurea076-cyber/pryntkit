@@ -108,7 +108,7 @@ export function SharedTemplate() {
   }
 
   if (state.kind === "missing" || state.kind === "error") {
-    return <div className="mx-auto max-w-lg px-4 py-24 text-center"><h1 className="text-xl font-medium">This invitation is unavailable</h1><p className="mt-2 text-sm text-muted-foreground">It may have expired, been revoked, or been sent to a different account.</p><Link to="/dashboard/designs" className="mt-4 inline-block text-sm text-primary">Go to My designs</Link></div>;
+    return <div className="mx-auto max-w-lg px-4 py-24 text-center"><h1 className="text-xl font-medium">This invitation is unavailable</h1><p className="mt-2 text-sm text-muted-foreground">It may have expired, been revoked, or been sent to a different account.</p><Link to="/dashboard/designs" className="mt-4 inline-block text-sm text-primary-text">Go to My designs</Link></div>;
   }
 
   if (!state.data.canUse && state.data.permission === "USE" && state.data.access.toUpperCase() === "PREMIUM") {
@@ -132,7 +132,7 @@ export function SharedTemplate() {
   }
 
   if (!state.data.canUse) {
-    return <div className="mx-auto max-w-lg px-4 py-24 text-center"><h1 className="text-2xl font-medium">{state.data.title}</h1><p className="mt-3 text-sm text-muted-foreground">You can view this template, but the invitation doesn’t include permission to edit or download it.</p><Link to="/dashboard/shared" className="mt-5 inline-block text-sm text-primary">Back to Shared with me</Link></div>;
+    return <div className="mx-auto max-w-lg px-4 py-24 text-center"><h1 className="text-2xl font-medium">{state.data.title}</h1><p className="mt-3 text-sm text-muted-foreground">You can view this template, but the invitation doesn’t include permission to edit or download it.</p><Link to="/dashboard/shared" className="mt-5 inline-block text-sm text-primary-text">Back to Shared with me</Link></div>;
   }
 
   return <div className="flex min-h-[60vh] items-center justify-center text-sm text-muted-foreground">Opening the editor…</div>;

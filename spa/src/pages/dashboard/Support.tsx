@@ -100,7 +100,7 @@ export function Support() {
 
           <div className="grid gap-2">
             <Label htmlFor="support-image">Attach an image (optional)</Label>
-            <label htmlFor="support-image" className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-primary">
+            <label htmlFor="support-image" className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-primary-text">
               <ImagePlus className="size-4" aria-hidden />
               {attachment ? attachment.name : "Choose JPG, PNG or WebP image"}
             </label>

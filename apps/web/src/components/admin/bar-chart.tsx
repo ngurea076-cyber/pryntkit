@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 
 /** Validated single-series colour (brand royal blue). */
-const SERIES = "#0b4fd9";
+const SERIES = "#04abef";
 const GRID = "#e6ecf5";
 const INK_MUTED = "#6b7280";
 

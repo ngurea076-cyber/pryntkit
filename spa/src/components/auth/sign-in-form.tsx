@@ -45,7 +45,7 @@ export function SignInForm({ next, google = false }: { next: string; google?: bo
       <LineField label="Email address" icon={Mail} type="email" autoComplete="email" error={errors.email} valid={dirtyFields.email && !errors.email} {...register("email")} />
       <div className="grid gap-3">
         <LineField label="Password" icon={Lock} type="password" autoComplete="current-password" error={errors.password} {...register("password")} />
-        <Link to="/forgot-password" className="justify-self-end text-sm font-medium text-primary hover:underline">
+        <Link to="/forgot-password" className="justify-self-end text-sm font-medium text-primary-text hover:underline">
           Forgot password?
         </Link>
       </div>

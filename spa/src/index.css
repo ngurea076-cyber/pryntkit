@@ -6,7 +6,7 @@
 
 /*
  * PryntKit design tokens.
- * Bright and friendly: royal blue on white and soft blue-tinted surfaces. Container corners stay compact.
+ * Bright and friendly: PryntKit cyan (#04ABEF) on white and soft cyan-tinted surfaces. Container corners stay compact.
  * Gradients are reserved for brand moments (hero, call-to-action panels) via the utilities below.
  */
 :root {
@@ -19,10 +19,11 @@
   --popover: #ffffff;
   --popover-foreground: #111827;
 
-  /* Royal blue is the main action colour. */
-  --primary: #0b4fd9;
-  --primary-hover: #0941b5;
+  /* PryntKit cyan is the main action colour. */
+  --primary: #04abef;
+  --primary-hover: #0394d1;
   --primary-foreground: #ffffff;
+  --primary-text: #006b96;
   /* Soft blue — companion actions, chips, hover states. */
   --secondary: #eef3fd;
   --secondary-hover: #e0e9fb;
@@ -30,10 +31,10 @@
   --muted: #f4f7fd;
   --muted-foreground: #6b7280;
 
-  /* Light sky blue — highlights, focus and gradient ends. */
-  --accent: #3d7be8;
+  /* Light cyan — highlights, focus and gradient ends. */
+  --accent: #51bcff;
   --accent-foreground: #ffffff;
-  --sky: #7aa6ee;
+  --sky: #51bcff;
 
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
@@ -43,7 +44,7 @@
 
   --border: #e6ecf5;
   --input: #d5dfee;
-  --ring: #3d7be8;
+  --ring: #04abef;
 
   /* Deep navy for dark panels and badges. */
   --ink: #0b1b3f;
@@ -58,19 +59,20 @@
   --card-foreground: #f1f5fb;
   --popover: #111a2e;
   --popover-foreground: #f1f5fb;
-  --primary: #4d86f0;
-  --primary-hover: #6b9bf3;
+  --primary: #04abef;
+  --primary-hover: #51bcff;
   --primary-foreground: #ffffff;
+  --primary-text: #51bcff;
   --secondary: #1a2540;
   --secondary-hover: #22304f;
   --secondary-foreground: #f1f5fb;
   --muted: #1a2540;
   --muted-foreground: #9aa6bd;
-  --accent: #7aa6ee;
-  --accent-foreground: #0b1220;
+  --accent: #51bcff;
+  --accent-foreground: #ffffff;
   --border: #22304f;
   --input: #2c3b5e;
-  --ring: #7aa6ee;
+  --ring: #51bcff;
   --surface: #111a2e;
 }
 
@@ -85,6 +87,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-text: var(--primary-text);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -149,9 +152,9 @@
 }
 
 @layer utilities {
-  /* Brand gradient: deep royal blue fading to sky (hero and call-to-action panels). */
+  /* Brand gradient from PryntKit cyan to sky blue. */
   .bg-brand-gradient {
-    background-image: linear-gradient(180deg, #0a4cd6 0%, #2f6fe4 45%, #7aa6ee 100%);
+    background-image: linear-gradient(180deg, #04abef 0%, #51bcff 100%);
   }
   .bg-brand-gradient-soft {
     background-image: linear-gradient(180deg, #eef3fd 0%, #ffffff 100%);

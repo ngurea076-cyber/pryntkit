@@ -143,7 +143,7 @@ export function PrintOrders() {
           </div>
           <div className="grid gap-2 sm:col-span-2">
             <Label htmlFor="print-attachment">Attach a reference image (optional)</Label>
-            <label htmlFor="print-attachment" className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-primary">
+            <label htmlFor="print-attachment" className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-primary-text">
               <ImagePlus className="size-4" aria-hidden />{attachment ? attachment.name : "Choose JPG, PNG or WebP"}
             </label>
             <input id="print-attachment" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { void chooseAttachment(event.target.files?.[0]); event.target.value = ""; }} />
@@ -170,7 +170,7 @@ export function PrintOrders() {
                       <p className="font-semibold">{order.designTitle || "Print request"}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{order.reference} · {dateFormat.format(new Date(order.createdAt))}</p>
                     </div>
-                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${order.status === "CANCELLED" ? "bg-rose-50 text-rose-700" : order.status === "COMPLETED" ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700"}`}>
+                    <span className={`rounded-full px-3 py-1 text-xs font-semibold ${order.status === "CANCELLED" ? "bg-rose-50 text-rose-700" : order.status === "COMPLETED" ? "bg-emerald-50 text-emerald-700" : "bg-sky-50 text-sky-800"}`}>
                       {order.status.replaceAll("_", " ").toLowerCase()}
                     </span>
                   </div>
@@ -181,7 +181,7 @@ export function PrintOrders() {
                     <ol className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                       {steps.map((step, index) => (
                         <li key={step.status} className="flex items-center gap-2 text-xs">
-                          <span className={`grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold ${index <= currentStep ? "bg-primary text-white" : "bg-slate-100 text-slate-400"}`}>{index + 1}</span>
+                          <span className={`grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold ${index <= currentStep ? "bg-primary text-primary-foreground" : "bg-slate-100 text-slate-400"}`}>{index + 1}</span>
                           <span className={index <= currentStep ? "font-medium text-foreground" : "text-muted-foreground"}>{step.label}</span>
                         </li>
                       ))}

@@ -63,7 +63,7 @@ export function AdminLayout() {
   return (
     <Section className="grid gap-8 py-8 md:grid-cols-[210px_1fr]">
       <aside className="h-fit">
-        <NavLink to="/admin" end className={({ isActive }) => `mb-4 block text-sm font-medium ${isActive ? "text-primary" : "hover:text-primary"}`}>
+        <NavLink to="/admin" end className={({ isActive }) => `mb-4 block text-sm font-medium ${isActive ? "text-primary-text" : "hover:text-primary-text"}`}>
           Overview
         </NavLink>
         <GroupedNav entries={entries} storageKey="pryntkit-admin-nav" ariaLabel="Admin navigation" rootHref="/admin" />

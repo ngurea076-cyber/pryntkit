@@ -249,7 +249,7 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
                     ["center", "Align centre", AlignCenter],
                     ["right", "Align right", AlignRight],
                   ] as const).map(([value, label, Icon]) => (
-                    <button key={value} type="button" title={label} aria-label={label} aria-pressed={el.align === value} onClick={() => up({ align: value })} className={`inline-flex size-9 items-center justify-center rounded transition-colors ${el.align === value ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                    <button key={value} type="button" title={label} aria-label={label} aria-pressed={el.align === value} onClick={() => up({ align: value })} className={`inline-flex size-9 items-center justify-center rounded transition-colors ${el.align === value ? "bg-background text-primary-text shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
                       <Icon className="size-4" />
                     </button>
                   ))}
@@ -260,10 +260,10 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
                   <option value="bottom">Bottom</option>
                 </select>
                 <div className="flex rounded-md bg-secondary p-0.5" role="group" aria-label="Text style">
-                  <button type="button" title="Bold" aria-label="Bold" aria-pressed={el.fontWeight >= 700} onClick={() => up({ fontWeight: el.fontWeight >= 700 ? 400 : 700 })} className={`inline-flex size-9 items-center justify-center rounded transition-colors ${el.fontWeight >= 700 ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                  <button type="button" title="Bold" aria-label="Bold" aria-pressed={el.fontWeight >= 700} onClick={() => up({ fontWeight: el.fontWeight >= 700 ? 400 : 700 })} className={`inline-flex size-9 items-center justify-center rounded transition-colors ${el.fontWeight >= 700 ? "bg-background text-primary-text shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
                     <Bold className="size-4" />
                   </button>
-                  <button type="button" title="Italic" aria-label="Italic" aria-pressed={el.italic} onClick={() => up({ italic: !el.italic })} className={`inline-flex size-9 items-center justify-center rounded transition-colors ${el.italic ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+                  <button type="button" title="Italic" aria-label="Italic" aria-pressed={el.italic} onClick={() => up({ italic: !el.italic })} className={`inline-flex size-9 items-center justify-center rounded transition-colors ${el.italic ? "bg-background text-primary-text shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
                     <Italic className="size-4" />
                   </button>
                 </div>

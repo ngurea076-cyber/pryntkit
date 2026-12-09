@@ -28,11 +28,11 @@ export function AccountTypePicker({ value, onChange, disabled }: { value: Accoun
             )}
           >
             <span className="flex items-center gap-2 text-sm font-medium">
-              <o.icon className="size-4 text-primary" aria-hidden />
+              <o.icon className="size-4 text-primary-text" aria-hidden />
               {o.title}
             </span>
             <span className="pr-4 text-xs leading-snug text-muted-foreground">{o.body}</span>
-            {active && <Check className="absolute top-3.5 right-3.5 size-4 text-primary" aria-hidden />}
+            {active && <Check className="absolute top-3.5 right-3.5 size-4 text-primary-text" aria-hidden />}
           </button>
         );
       })}

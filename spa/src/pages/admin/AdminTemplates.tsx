@@ -208,7 +208,7 @@ function TemplateTile({ tpl: t, onFeature, onBuilder, onEdit, onPublish, onArchi
           onClick={onFeature}
           title={t.isFeatured ? "Featured — click to unfeature" : "Feature on the homepage"}
           aria-pressed={t.isFeatured}
-          className={`absolute top-2.5 right-2.5 grid size-8 place-items-center rounded-full shadow-sm transition-colors ${t.isFeatured ? "bg-primary text-white" : "bg-white text-muted-foreground hover:text-primary"}`}
+          className={`absolute top-2.5 right-2.5 grid size-8 place-items-center rounded-full shadow-sm transition-colors ${t.isFeatured ? "bg-primary text-primary-foreground" : "bg-white text-muted-foreground hover:text-primary-text"}`}
         >
           <Star className={`size-4 ${t.isFeatured ? "fill-current" : ""}`} />
         </button>
@@ -218,7 +218,7 @@ function TemplateTile({ tpl: t, onFeature, onBuilder, onEdit, onPublish, onArchi
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="grid gap-0.5">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-            <button type="button" onClick={onEdit} title="Template settings" className="truncate text-left hover:text-primary hover:underline">{t.title}</button>
+            <button type="button" onClick={onEdit} title="Template settings" className="truncate text-left hover:text-primary-text hover:underline">{t.title}</button>
             {t.isPrivate && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Private (invite only)" />}
           </h3>
           <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
@@ -229,7 +229,7 @@ function TemplateTile({ tpl: t, onFeature, onBuilder, onEdit, onPublish, onArchi
         </div>
 
         <div className="mt-auto flex flex-wrap gap-1.5">
-          <button type="button" onClick={onBuilder} className={`${action} bg-primary text-white hover:bg-primary-hover`}><Wand2 className="size-3.5" /> Builder</button>
+          <button type="button" onClick={onBuilder} className={`${action} bg-primary text-primary-foreground hover:bg-primary-hover`}><Wand2 className="size-3.5" /> Builder</button>
           {canPublish && <button type="button" onClick={onPublish} className={`${action} bg-success-soft text-success hover:bg-success hover:text-white`}><Rocket className="size-3.5" /> {t.status === "PUBLISHED" ? "Publish changes" : "Publish"}</button>}
           {t.status !== "ARCHIVED" && <button type="button" onClick={onArchive} className={`${action} ml-auto text-muted-foreground hover:bg-secondary hover:text-destructive`} title="Deactivate template"><Archive className="size-3.5" /> Deactivate</button>}
           <button type="button" onClick={onEdit} className={`${action} text-muted-foreground hover:bg-secondary hover:text-foreground`}>Edit</button>

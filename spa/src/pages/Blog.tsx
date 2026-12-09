@@ -27,7 +27,7 @@ export function Blog() {
             <div className="grid gap-4 sm:grid-cols-2">
               {posts.map((p) => (
                 <Link key={p.id} to={`/blog/${p.slug}`} className="rounded-2xl border border-border bg-card p-5 shadow-card hover:shadow-float">
-                  <span className="text-xs font-medium text-primary">{p.category}</span>
+                  <span className="text-xs font-medium text-primary-text">{p.category}</span>
                   <h2 className="mt-1 font-medium">{p.title}</h2>
                   <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{p.excerpt}</p>
                 </Link>
@@ -39,9 +39,9 @@ export function Blog() {
           <Card className="p-4">
             <p className="mb-2 text-sm font-medium">Categories</p>
             <ul className="grid gap-1 text-sm">
-              <li><button onClick={() => setActive("")} className={`hover:text-primary ${active === "" ? "text-primary" : "text-muted-foreground"}`}>All posts</button></li>
+              <li><button onClick={() => setActive("")} className={`hover:text-primary-text ${active === "" ? "text-primary-text" : "text-muted-foreground"}`}>All posts</button></li>
               {categories.map((c) => (
-                <li key={c}><button onClick={() => setActive(c)} className={`hover:text-primary ${active === c ? "text-primary" : "text-muted-foreground"}`}>{c}</button></li>
+                <li key={c}><button onClick={() => setActive(c)} className={`hover:text-primary-text ${active === c ? "text-primary-text" : "text-muted-foreground"}`}>{c}</button></li>
               ))}
             </ul>
           </Card>
@@ -61,13 +61,13 @@ export function BlogPost() {
   }, [slug]);
 
   if (post === null) return <Spinner />;
-  if (post === false) return <Section className="py-16 text-center text-muted-foreground">Post not found. <Link to="/blog" className="text-primary">Back to blog</Link></Section>;
+  if (post === false) return <Section className="py-16 text-center text-muted-foreground">Post not found. <Link to="/blog" className="text-primary-text">Back to blog</Link></Section>;
 
   return (
     <Section className="py-10">
       <article className="mx-auto max-w-2xl">
-        <Link to="/blog" className="text-sm text-primary hover:underline">← Blog</Link>
-        <span className="mt-4 block text-sm font-medium text-primary">{post.category}</span>
+        <Link to="/blog" className="text-sm text-primary-text hover:underline">← Blog</Link>
+        <span className="mt-4 block text-sm font-medium text-primary-text">{post.category}</span>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">{post.title}</h1>
         {post.publishedAt && <p className="mt-2 text-sm text-muted-foreground">{new Date(post.publishedAt).toLocaleDateString()}</p>}
         <div className="prose mt-6 whitespace-pre-wrap text-[15px] leading-relaxed text-foreground/90">{post.body}</div>

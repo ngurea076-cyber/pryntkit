@@ -84,7 +84,7 @@ function ArrowButton({ side, hidden, onClick }: { side: "left" | "right"; hidden
       aria-label={side === "left" ? "Scroll back" : "Scroll for more"}
       tabIndex={hidden ? -1 : 0}
       className={cn(
-        "absolute top-[38%] hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border bg-white text-primary shadow-float transition-opacity hover:bg-secondary sm:flex",
+        "absolute top-[38%] hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border bg-white text-primary-text shadow-float transition-opacity hover:bg-secondary sm:flex",
         side === "left" ? "-left-4" : "-right-4",
         hidden && "pointer-events-none opacity-0",
       )}

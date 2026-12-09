@@ -58,8 +58,8 @@ export function Dashboard() {
           <p className="text-sm text-muted-foreground">Your designs, purchases and account.</p>
         </div>
         <div className="flex gap-4">
-          {(user.accountType === "creator" || user.isStaff) && <Link to="/dashboard/events" className="text-sm font-medium text-primary hover:underline">Event campaigns →</Link>}
-          {user.isStaff && <Link to="/admin" className="text-sm font-medium text-primary hover:underline">Admin panel →</Link>}
+          {(user.accountType === "creator" || user.isStaff) && <Link to="/dashboard/events" className="text-sm font-medium text-primary-text hover:underline">Event campaigns →</Link>}
+          {user.isStaff && <Link to="/admin" className="text-sm font-medium text-primary-text hover:underline">Admin panel →</Link>}
         </div>
       </div>
 
@@ -67,7 +67,7 @@ export function Dashboard() {
       <h2 className="mb-3 text-lg font-medium">My designs</h2>
       {!designs ? <Spinner /> : designs.length === 0 ? (
         <Card className="p-8 text-center text-sm text-muted-foreground">
-          You haven't created any designs yet. <Link to="/templates" className="font-medium text-primary hover:underline">Browse templates</Link>
+          You haven't created any designs yet. <Link to="/templates" className="font-medium text-primary-text hover:underline">Browse templates</Link>
         </Card>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

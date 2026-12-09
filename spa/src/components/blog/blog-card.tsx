@@ -12,10 +12,10 @@ export function BlogCard({ post }: { post: BlogPost }) {
         className="group flex h-full flex-col rounded-[5px] border bg-white p-4 transition-shadow hover:shadow-card sm:p-5"
       >
         <ImageHolder src={post.image} alt={post.title} className="aspect-[4/3] bg-brand-gradient-soft" />
-        <span className="mt-5 w-fit rounded-full bg-secondary px-3 py-1 text-xs font-medium text-primary">{post.category}</span>
+        <span className="mt-5 w-fit rounded-full bg-secondary px-3 py-1 text-xs font-medium text-primary-text">{post.category}</span>
         <h3 className="mt-3 text-lg leading-snug font-medium text-foreground">{post.title}</h3>
         <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{post.excerpt}</p>
-        <span className="mt-auto pt-6 text-[15px] font-medium text-primary group-hover:underline group-hover:underline-offset-4">Read More</span>
+        <span className="mt-auto pt-6 text-[15px] font-medium text-primary-text group-hover:underline group-hover:underline-offset-4">Read More</span>
       </Link>
     </article>
   );

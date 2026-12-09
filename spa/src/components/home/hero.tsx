@@ -81,7 +81,7 @@ export function Hero({ images }: { images: HeroImages }) {
       </div>
 
       <div className="flex justify-center pt-5 sm:hidden">
-        <Link to="/templates" className="inline-flex items-center gap-1 text-sm font-medium text-primary">
+        <Link to="/templates" className="inline-flex items-center gap-1 text-sm font-medium text-primary-text">
           Browse all templates <ArrowRight className="size-4" />
         </Link>
       </div>
@@ -101,7 +101,7 @@ function Bezel({ className, children }: { className?: string; children: React.Re
 function CardHeader({ icon, title }: { icon: React.ReactNode; title: string }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_14px_-6px_rgb(11_79_217/0.8)]">
+      <span className="flex size-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_6px_14px_-6px_rgb(4_171_239/0.8)]">
         {icon}
       </span>
       <span className="text-[15px] text-foreground sm:text-base">{title}</span>
@@ -118,7 +118,7 @@ function StepDot({ icon, active }: { icon: React.ReactNode; active?: boolean }) 
     <span
       className={cn(
         "flex size-8 items-center justify-center rounded-full",
-        active ? "bg-primary text-primary-foreground" : "bg-white text-primary ring-1 ring-border",
+        active ? "bg-primary text-primary-foreground" : "bg-white text-primary-text ring-1 ring-border",
       )}
     >
       {icon}

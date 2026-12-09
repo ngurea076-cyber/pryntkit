@@ -39,7 +39,7 @@ class EditorErrorBoundary extends Component<{ children: ReactNode }, { failed: b
         <div className="mx-auto grid min-h-[55vh] max-w-lg content-center justify-items-center gap-3 px-4 text-center">
           <h1 className="text-xl font-semibold">This design couldn’t be opened</h1>
           <p className="text-sm text-muted-foreground">The design data may be incomplete. Return to the template and try opening it again.</p>
-          <Link to="/dashboard/designs" className="text-sm font-medium text-primary hover:underline">Back to My designs</Link>
+          <Link to="/dashboard/designs" className="text-sm font-medium text-primary-text hover:underline">Back to My designs</Link>
         </div>
       );
     }
@@ -136,7 +136,7 @@ export function DuplicateDesignPage() {
       .then((copy) => navigate(`/designs/${encodeURIComponent(copy.id)}`, { replace: true }))
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "The design could not be duplicated."));
   }, [id, navigate]);
-  if (error) return <div className="mx-auto grid min-h-[50vh] max-w-lg content-center justify-items-center gap-4 px-4 text-center"><p role="alert" className="text-sm text-destructive">{error}</p><Link to="/dashboard/designs" className="text-sm font-medium text-primary">Return to My designs</Link></div>;
+  if (error) return <div className="mx-auto grid min-h-[50vh] max-w-lg content-center justify-items-center gap-4 px-4 text-center"><p role="alert" className="text-sm text-destructive">{error}</p><Link to="/dashboard/designs" className="text-sm font-medium text-primary-text">Return to My designs</Link></div>;
   return <Loading label="Creating your separate copy…" />;
 }
 

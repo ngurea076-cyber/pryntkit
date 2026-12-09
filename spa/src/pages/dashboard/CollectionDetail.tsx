@@ -27,7 +27,7 @@ export function CollectionDetail() {
   if (c === false)
     return (
       <div className="text-sm text-muted-foreground">
-        Collection not found. <Link to="/dashboard/collections" className="text-primary">All collections</Link>
+        Collection not found. <Link to="/dashboard/collections" className="text-primary-text">All collections</Link>
       </div>
     );
 

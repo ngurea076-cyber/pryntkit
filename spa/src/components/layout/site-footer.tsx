@@ -29,7 +29,7 @@ export function SiteFooter() {
             <Link
               key={l.href}
               to={l.href}
-              className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-primary"
+              className="rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-primary-text"
             >
               {l.label}
             </Link>

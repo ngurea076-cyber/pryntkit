@@ -47,7 +47,7 @@ export function TemplateCard({
         </Link>
         <div className="grid min-w-0 flex-1 content-between gap-0 px-3.5 py-2.5 sm:px-4">
           <div className="flex min-w-0 items-start gap-1">
-            <Link to={cardHref} className="min-w-0 flex-1 outline-none focus-visible:text-primary">
+            <Link to={cardHref} className="min-w-0 flex-1 outline-none focus-visible:text-primary-text">
               <h3 className="line-clamp-2 h-9 overflow-hidden text-[13px] font-semibold leading-[18px] text-[#1d2734] sm:text-sm">{template.title}</h3>
             </Link>
             {shareable && <button
@@ -77,7 +77,7 @@ export function TemplateCard({
                   }
                 }
               }}
-              className="-mr-1 grid size-7 shrink-0 place-items-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="-mr-1 grid size-7 shrink-0 place-items-center rounded-full text-slate-500 transition-colors hover:bg-primary/10 hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             ><Share2 className="size-4" aria-hidden /></button>}
           </div>
           <div className="flex min-w-0 items-center justify-between gap-1">

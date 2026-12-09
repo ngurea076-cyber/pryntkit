@@ -30,7 +30,7 @@ export function BundleCard({ bundle: b }: { bundle: Bundle }) {
         </div>
         <div className="mt-5 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-lg leading-snug font-medium group-hover:text-primary">{b.title}</h3>
+            <h3 className="text-lg leading-snug font-medium group-hover:text-primary-text">{b.title}</h3>
             <p className="mt-1 text-xs text-muted-foreground">
               {b.templates.length} templates · {b.accessDays}-day access
             </p>

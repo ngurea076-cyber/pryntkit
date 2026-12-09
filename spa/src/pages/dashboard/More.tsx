@@ -12,7 +12,7 @@ export function DashboardMore() {
     <div className="grid gap-8">
       <PageHeading title="More" description="Your account and everything in your PryntKit workspace." />
       <section className="flex flex-col gap-4 rounded-3xl border border-[#e8eaf2] bg-white p-5 sm:flex-row sm:items-center sm:p-6">
-        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-primary">
+        <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-primary-text">
           {user?.image ? <img src={user.image} alt="" className="size-full object-cover" /> : user?.name ? <span className="text-xl font-semibold">{user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span> : <UserRound className="size-7" aria-hidden />}
         </span>
         <div className="min-w-0 flex-1">
@@ -32,11 +32,11 @@ export function DashboardMore() {
               {group.items.map(({ href, label, icon: Icon }) => (
                 <li key={href}>
                   <Link to={href} className="group flex min-h-16 items-center gap-3 rounded-2xl border border-[#e8eaf2] bg-white px-4 py-3 transition-colors hover:border-primary/25 hover:bg-white hover:shadow-card">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary-text">
                       <Icon className="size-[18px]" strokeWidth={1.8} aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{label}</span>
-                    <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+                    <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary-text" aria-hidden />
                   </Link>
                 </li>
               ))}

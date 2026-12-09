@@ -95,7 +95,7 @@ export function LayersPanel({
         {el.visible === false ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5 opacity-50 group-hover:opacity-100" />}
       </button>
       <button type="button" className={iconBtn} aria-label={el.locked ? "Unlock layer" : "Lock layer"} title={el.locked ? "Unlock layer" : "Lock layer"} onClick={() => onAction(el.id, "lock")}>
-        {el.locked ? <Lock className="size-3.5 text-blue-600" /> : <Unlock className="size-3.5 opacity-50 group-hover:opacity-100" />}
+        {el.locked ? <Lock className="size-3.5 text-primary" /> : <Unlock className="size-3.5 opacity-50 group-hover:opacity-100" />}
       </button>
       <button type="button" className={iconBtn} aria-label="Bring forward" disabled={interactionLocked(el) || i === elements.length - 1} onClick={() => onAction(el.id, "up")}><ArrowUp className="size-3.5" /></button>
       <button type="button" className={iconBtn} aria-label="Send backward" disabled={interactionLocked(el) || i === 0} onClick={() => onAction(el.id, "down")}><ArrowDown className="size-3.5" /></button>
@@ -150,7 +150,7 @@ export function LayersPanel({
                   });
                   if (!hasLockedMembers && selectedIds.some((id) => ids.includes(id))) store.getState().setSelection([]);
                 }}>
-                  {hasLockedMembers ? <Lock className="size-3.5 text-blue-600" /> : <Unlock className="size-3.5 opacity-50 group-hover:opacity-100" />}
+                  {hasLockedMembers ? <Lock className="size-3.5 text-primary" /> : <Unlock className="size-3.5 opacity-50 group-hover:opacity-100" />}
                 </button>
                 <button type="button" className={iconBtn} aria-label="Bring group forward" disabled={hasLockedMembers || top === elements.length - 1} onClick={() => moveGroup(row.groupId, "up")}><ArrowUp className="size-3.5" /></button>
                 <button type="button" className={iconBtn} aria-label="Send group backward" disabled={hasLockedMembers || bottom === 0} onClick={() => moveGroup(row.groupId, "down")}><ArrowDown className="size-3.5" /></button>

@@ -56,7 +56,7 @@ export function Printing() {
             >
               <p className="font-medium">{i.name}</p>
               <p className="text-xs text-muted-foreground">{i.description}</p>
-              <p className="mt-2 text-sm text-primary">from {ksh(Math.min(...i.sizes.map((s) => s.unitPrice)))} each</p>
+              <p className="mt-2 text-sm text-primary-text">from {ksh(Math.min(...i.sizes.map((s) => s.unitPrice)))} each</p>
             </button>
           ))}
         </div>
@@ -75,7 +75,7 @@ export function Printing() {
               <input type="number" min={item?.minQuantity} value={qty} onChange={(e) => setQty(Math.max(1, Number(e.target.value)))} className="rounded-xl border border-border bg-white px-3 py-2" />
               <span className="flex flex-wrap gap-1">
                 {item?.quantities.map((q) => (
-                  <button key={q} onClick={() => setQty(q)} className={`rounded-full px-2 py-0.5 text-xs ${qty === q ? "bg-primary text-white" : "bg-secondary"}`}>{q}</button>
+                  <button key={q} onClick={() => setQty(q)} className={`rounded-full px-2 py-0.5 text-xs ${qty === q ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>{q}</button>
                 ))}
               </span>
             </label>
@@ -95,7 +95,7 @@ export function Printing() {
 
             <a href={whatsapp} target="_blank" rel="noreferrer"><Button className="w-full">Request quote on WhatsApp</Button></a>
             {item?.templateCategory && (
-              <Link to={`/templates?category=${item.templateCategory}`} className="text-center text-xs text-primary hover:underline">Explore our {item.name.toLowerCase()} templates →</Link>
+              <Link to={`/templates?category=${item.templateCategory}`} className="text-center text-xs text-primary-text hover:underline">Explore our {item.name.toLowerCase()} templates →</Link>
             )}
           </div>
         </Card>

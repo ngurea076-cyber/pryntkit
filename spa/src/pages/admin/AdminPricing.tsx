@@ -62,7 +62,7 @@ export function AdminPricing() {
                   <button onClick={() => setItem(i, { sizes: item.sizes.filter((_, xi) => xi !== si) })} className="px-2 text-destructive"><Trash2 className="size-4" /></button>
                 </div>
               ))}
-              <button onClick={() => setItem(i, { sizes: [...item.sizes, { label: "New size", unitPrice: 0 }] })} className="inline-flex w-fit items-center gap-1 text-xs text-primary"><Plus className="size-3" /> Add size</button>
+              <button onClick={() => setItem(i, { sizes: [...item.sizes, { label: "New size", unitPrice: 0 }] })} className="inline-flex w-fit items-center gap-1 text-xs text-primary-text"><Plus className="size-3" /> Add size</button>
             </div>
 
             <div className="mt-3 grid gap-2 sm:grid-cols-3">

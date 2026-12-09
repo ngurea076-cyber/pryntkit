@@ -82,7 +82,7 @@ export function AdminPrintOrders() {
                     <p className="mt-1 text-sm text-muted-foreground">{order.user.name} · {order.user.email}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{order.printSize} · {order.quantity} copies · {dateFormat.format(new Date(order.createdAt))}</p>
                     {order.instructions && <p className="mt-2 whitespace-pre-wrap text-sm">{order.instructions}</p>}
-                    {order.attachmentUrl && <a href={apiUrl(`/admin/print-orders/${order.id}/attachment`)} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-3 text-sm font-medium text-primary hover:underline"><img src={apiUrl(`/admin/print-orders/${order.id}/attachment`)} alt="Print request attachment" className="size-16 rounded-lg border object-cover" />View attached image</a>}
+                    {order.attachmentUrl && <a href={apiUrl(`/admin/print-orders/${order.id}/attachment`)} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-3 text-sm font-medium text-primary-text hover:underline"><img src={apiUrl(`/admin/print-orders/${order.id}/attachment`)} alt="Print request attachment" className="size-16 rounded-lg border object-cover" />View attached image</a>}
                   </div>
                   <span className="h-fit rounded-full bg-secondary px-3 py-1 text-xs font-semibold">{order.status.replaceAll("_", " ").toLowerCase()}</span>
                 </div>

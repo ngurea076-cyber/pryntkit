@@ -75,7 +75,7 @@ export function Home() {
       {posts.length > 0 && (
       <section aria-labelledby="blog-heading" className="mx-auto grid max-w-[1200px] gap-8 px-4 py-10 sm:gap-10 sm:px-8 sm:py-14">
         <h2 id="blog-heading" className="mx-auto max-w-3xl text-center text-[32px] leading-[1.1] font-medium tracking-tight sm:text-5xl lg:text-[64px]">
-          Tips to Make Your Designs <span className="text-primary">Stand Out</span>
+          Tips to Make Your Designs <span className="text-primary-text">Stand Out</span>
         </h2>
         <BlogGrid posts={posts.slice(0, 4)} carousel />
         <div className="flex justify-center">
@@ -111,7 +111,7 @@ export function Home() {
 function SectionHeading({ eyebrow, title, body }: { eyebrow: string; title: string; body?: string }) {
   return (
     <div className="grid justify-items-center gap-3 text-center">
-      <span className="rounded-full bg-secondary px-4 py-1.5 text-xs font-medium text-primary">{eyebrow}</span>
+      <span className="rounded-full bg-secondary px-4 py-1.5 text-xs font-medium text-primary-text">{eyebrow}</span>
       <h2 className="text-3xl font-medium tracking-tight sm:text-[40px]">{title}</h2>
       {body && <p className="max-w-xl text-sm text-muted-foreground sm:text-[15px]">{body}</p>}
     </div>

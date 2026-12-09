@@ -45,13 +45,13 @@ export function FilterSelect({
                 "w-full justify-between border bg-white pr-3 pl-4 hover:border-primary/40 data-[state=open]:border-primary/60",
                 !isDefault && "border-primary/40 bg-secondary/60",
               )
-            : "px-3 hover:text-primary data-[state=open]:text-primary",
+            : "px-3 hover:text-primary-text data-[state=open]:text-primary-text",
           className,
         )}
       >
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span className="shrink-0 text-muted-foreground">{label}:</span>
-          <span className={cn("truncate font-medium", !isDefault && variant === "pill" && "text-primary")}>{selected?.label}</span>
+          <span className={cn("truncate font-medium", !isDefault && variant === "pill" && "text-primary-text")}>{selected?.label}</span>
         </span>
         <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" aria-hidden />
       </DropdownMenu.Trigger>
@@ -70,7 +70,7 @@ export function FilterSelect({
               <DropdownMenu.RadioItem
                 key={o.value || ANY}
                 value={o.value || ANY}
-                className="relative flex cursor-pointer items-center justify-between gap-6 rounded-xl px-3 py-2.5 text-sm outline-none select-none data-[highlighted]:bg-secondary data-[state=checked]:font-medium data-[state=checked]:text-primary"
+                className="relative flex cursor-pointer items-center justify-between gap-6 rounded-xl px-3 py-2.5 text-sm outline-none select-none data-[highlighted]:bg-secondary data-[state=checked]:font-medium data-[state=checked]:text-primary-text"
               >
                 {o.label}
                 <DropdownMenu.ItemIndicator>

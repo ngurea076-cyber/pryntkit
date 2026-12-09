@@ -8,9 +8,8 @@ export function AuthIllustration() {
     <svg viewBox="0 0 440 380" className="h-auto w-full max-w-[440px]" role="img" aria-label="A poster being designed and downloaded">
       <defs>
         <linearGradient id="pk-poster" x1="0" y1="0" x2="0.6" y2="1">
-          <stop offset="0" stopColor="#0b4fd9" />
-          <stop offset="0.55" stopColor="#3d7be8" />
-          <stop offset="1" stopColor="#7aa6ee" />
+          <stop offset="0" stopColor="#04abef" />
+          <stop offset="1" stopColor="#51bcff" />
         </linearGradient>
         <linearGradient id="pk-sun" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#ffd200" />
@@ -28,7 +27,7 @@ export function AuthIllustration() {
       {/* Drifting shapes */}
       <circle className="pk-drift" cx="58" cy="80" r="9" fill="#ffd200" />
       <rect className="pk-drift-alt" x="370" y="60" width="18" height="18" rx="4" fill="#ffffff" opacity="0.7" />
-      <path className="pk-drift" d="M392 300 l14 24 h-28z" fill="#7aa6ee" />
+      <path className="pk-drift" d="M392 300 l14 24 h-28z" fill="#51bcff" />
       <circle className="pk-drift-alt" cx="40" cy="300" r="12" fill="none" stroke="#ffffff" strokeWidth="4" opacity="0.6" />
 
       {/* Poster card */}
@@ -50,7 +49,7 @@ export function AuthIllustration() {
       {/* Colour palette chip */}
       <g className="pk-float-slow" filter="url(#pk-shadow)">
         <rect x="34" y="150" width="96" height="44" rx="22" fill="#ffffff" />
-        <circle cx="58" cy="172" r="10" fill="#0b4fd9" />
+        <circle cx="58" cy="172" r="10" fill="#04abef" />
         <circle cx="82" cy="172" r="10" fill="#ff0080" />
         <circle cx="106" cy="172" r="10" fill="#ffd200" />
       </g>
@@ -59,9 +58,9 @@ export function AuthIllustration() {
       <g className="pk-float-alt" filter="url(#pk-shadow)">
         <rect x="318" y="208" width="92" height="64" rx="20" fill="#ffffff" />
         <g className="pk-bounce">
-          <path d="M348 226 v18 m-8 -8 l8 8 l8 -8" stroke="#0b4fd9" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <path d="M348 226 v18 m-8 -8 l8 8 l8 -8" stroke="#04abef" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </g>
-        <path d="M338 254 h20" stroke="#0b4fd9" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M338 254 h20" stroke="#04abef" strokeWidth="3.5" strokeLinecap="round" />
         <rect x="368" y="230" width="28" height="7" rx="3.5" fill="#c9d4e6" />
         <rect x="368" y="244" width="20" height="7" rx="3.5" fill="#e3f7e8" />
       </g>

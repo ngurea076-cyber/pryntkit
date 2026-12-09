@@ -195,7 +195,7 @@ function DesignCards({
           <div className="flex min-w-0 items-start gap-2 px-3.5 py-3 sm:px-4">
             <div className="min-w-0 flex-1">
               <Link to={`/designs/${design.id}`} className="block min-w-0">
-              <p className="truncate text-sm font-medium group-hover:text-primary">{design.title}</p>
+              <p className="truncate text-sm font-medium group-hover:text-primary-text">{design.title}</p>
               </Link>
               <p className="mt-1 truncate text-xs text-muted-foreground">
                 {design.template?.title ?? "Design"}{design.updatedAt ? ` · edited ${dateFormat.format(new Date(design.updatedAt))}` : ""}
@@ -207,7 +207,7 @@ function DesignCards({
             title={design.template?.access === "premium" ? "Duplicate (new purchase required)" : "Duplicate design"}
             disabled={duplicatingId === design.id}
             onClick={(event) => { event.preventDefault(); event.stopPropagation(); onDuplicate(design); }}
-            className="grid size-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50"
+            className="grid size-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary-text disabled:opacity-50"
           >
             <Copy className="size-4" aria-hidden />
           </button>
@@ -363,7 +363,7 @@ export function Designs() {
         <div className="relative">
           <button type="button" onClick={() => setShowNotifications((shown) => !shown)} aria-label={`Notifications${notifications.length ? `, ${notifications.length} updates` : ""}`} aria-expanded={showNotifications} className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-white text-foreground shadow-sm ring-1 ring-black/5 transition hover:bg-slate-50">
             <Bell className="size-[19px]" strokeWidth={1.8} />
-            {notifications.length > 0 && <span className="absolute -top-1 -right-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-semibold leading-none text-white ring-2 ring-[#f8f9fc]">{notifications.length > 9 ? "9+" : notifications.length}</span>}
+            {notifications.length > 0 && <span className="absolute -top-1 -right-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-semibold leading-none text-primary-foreground ring-2 ring-[#f8f9fc]">{notifications.length > 9 ? "9+" : notifications.length}</span>}
           </button>
           {showNotifications && (
             <div role="dialog" aria-label="Notifications" className="absolute top-12 right-0 z-30 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-100 bg-white shadow-xl">
@@ -385,7 +385,7 @@ export function Designs() {
                     {notifications.slice(0, 30).map(({ id, title, message, href, at, icon: Icon, kind }) => (
                       <li key={id}>
                         <Link to={href} onClick={() => setShowNotifications(false)} className="flex items-start gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-slate-50">
-                          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-primary"><Icon className="size-4" strokeWidth={1.8} aria-hidden /></span>
+                          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-primary-text"><Icon className="size-4" strokeWidth={1.8} aria-hidden /></span>
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center justify-between gap-2">
                               <span className="truncate text-sm font-medium">{title}</span>
@@ -420,7 +420,7 @@ export function Designs() {
       <div className="-mx-4 overflow-x-auto border-b border-border/70 px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
         <div role="tablist" aria-label="Your designs" className="flex w-max gap-6 sm:gap-8">
           {tabs.map((item) => (
-            <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition-colors duration-200 ${tab === item.id ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+            <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`whitespace-nowrap border-b-2 px-1 py-3 text-sm font-medium transition-colors duration-200 ${tab === item.id ? "border-primary text-primary-text" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
               {item.label}
             </button>
           ))}
@@ -445,7 +445,7 @@ export function Designs() {
             <h2 className="text-lg font-semibold tracking-tight">Bundles</h2>
             <p className="mt-1 text-sm text-muted-foreground">Get a set of related templates together.</p>
           </div>
-          <Link to="/bundles" className="text-sm font-medium text-primary hover:underline">View all</Link>
+          <Link to="/bundles" className="text-sm font-medium text-primary-text hover:underline">View all</Link>
         </div>
         {bundleRows.length ? (
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

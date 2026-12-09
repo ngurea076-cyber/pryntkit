@@ -61,7 +61,7 @@ export function ResetPassword() {
             <CheckCircle2 className="size-6 shrink-0" />
             For your security, you've been signed out on other devices.
           </div>
-          <Link to="/sign-in" className="inline-flex h-12 w-fit items-center rounded-full bg-primary px-8 text-[15px] font-semibold text-white hover:bg-primary-hover">
+          <Link to="/sign-in" className="inline-flex h-12 w-fit items-center rounded-full bg-primary px-8 text-[15px] font-semibold text-primary-foreground hover:bg-primary-hover">
             Sign in
           </Link>
         </div>
@@ -71,7 +71,7 @@ export function ResetPassword() {
             <TriangleAlert className="size-5 shrink-0 text-warning" />
             Reset codes expire after 10 minutes and work only once. Request a new code and use the latest email.
           </div>
-          <Link to={retry} className="inline-flex h-12 w-fit items-center rounded-full bg-primary px-8 text-[15px] font-semibold text-white hover:bg-primary-hover">
+          <Link to={retry} className="inline-flex h-12 w-fit items-center rounded-full bg-primary px-8 text-[15px] font-semibold text-primary-foreground hover:bg-primary-hover">
             Request a new code
           </Link>
         </div>

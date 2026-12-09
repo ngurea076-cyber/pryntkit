@@ -45,7 +45,7 @@ const TOOL_ICONS: Record<string, typeof Eraser> = {
 };
 
 function ComingSoon() {
-  return <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-primary">Coming soon</span>;
+  return <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-primary-text">Coming soon</span>;
 }
 
 const browseLinks = [
@@ -58,11 +58,11 @@ const browseLinks = [
 ] as const;
 
 const navItem =
-  "rounded-full px-4 py-2 text-[15px] text-muted-foreground transition-colors duration-200 hover:text-primary focus-visible:text-primary outline-none";
+  "rounded-full px-4 py-2 text-[15px] text-muted-foreground transition-colors duration-200 hover:text-primary-text focus-visible:text-primary-text outline-none";
 const mobileItem =
-  "flex items-center justify-between rounded-xl px-3 py-3 font-medium transition-colors hover:bg-secondary hover:text-primary";
+  "flex items-center justify-between rounded-xl px-3 py-3 font-medium transition-colors hover:bg-secondary hover:text-primary-text";
 const iconItem =
-  "flex size-10 items-center justify-center rounded-full text-foreground transition-colors duration-200 hover:bg-secondary hover:text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40";
+  "flex size-10 items-center justify-center rounded-full text-foreground transition-colors duration-200 hover:bg-secondary hover:text-primary-text outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40";
 
 export function HeaderBar({
   user,
@@ -128,7 +128,7 @@ export function HeaderBar({
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           <button
             type="button"
-            className={cn(navItem, panel === "templates" && "text-primary")}
+            className={cn(navItem, panel === "templates" && "text-primary-text")}
             aria-expanded={panel === "templates"}
             aria-controls="templates-panel"
             onMouseEnter={() => openPanel("templates")}
@@ -138,7 +138,7 @@ export function HeaderBar({
           </button>
           <Link
             to={bundlesLink.href}
-            className={cn(navItem, panel === "bundles" && "text-primary")}
+            className={cn(navItem, panel === "bundles" && "text-primary-text")}
             aria-expanded={panel === "bundles"}
             aria-controls="bundles-panel"
             onMouseEnter={() => openPanel("bundles")}
@@ -149,7 +149,7 @@ export function HeaderBar({
           {tools.length > 0 && (
           <button
             type="button"
-            className={cn(navItem, "inline-flex items-center gap-1", panel === "tools" && "text-primary")}
+            className={cn(navItem, "inline-flex items-center gap-1", panel === "tools" && "text-primary-text")}
             aria-expanded={panel === "tools"}
             aria-controls="tools-panel"
             onMouseEnter={() => openPanel("tools")}
@@ -185,14 +185,14 @@ export function HeaderBar({
           </>}
           <Link
             to="/templates"
-            className="ml-2 hidden h-12 items-center rounded-full bg-primary px-7 text-[15px] font-medium text-primary-foreground shadow-[0_8px_20px_-8px_rgb(11_79_217/0.7)] transition-colors hover:bg-primary-hover lg:inline-flex"
+            className="ml-2 hidden h-12 items-center rounded-full bg-primary px-7 text-[15px] font-medium text-primary-foreground shadow-[0_8px_20px_-8px_rgb(4_171_239/0.7)] transition-colors hover:bg-primary-hover lg:inline-flex"
           >
             Start creating
           </Link>
           <button
             type="button"
             aria-label="Open menu"
-            className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_20px_-8px_rgb(11_79_217/0.7)] transition-colors hover:bg-primary-hover lg:hidden"
+            className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_20px_-8px_rgb(4_171_239/0.7)] transition-colors hover:bg-primary-hover lg:hidden"
             onClick={() => setMenuOpen(true)}
           >
             <Menu className="size-5" />
@@ -234,7 +234,7 @@ export function HeaderBar({
           <ul className="grid content-start gap-3 border-l pl-8 text-sm">
             {browseLinks.map((l) => (
               <li key={l.href}>
-                <Link to={l.href} className="font-medium hover:text-primary">
+                <Link to={l.href} className="font-medium hover:text-primary-text">
                   {l.label}
                 </Link>
               </li>
@@ -263,13 +263,13 @@ export function HeaderBar({
           <div className="grid content-start gap-3 border-l pl-8 text-sm">
             <p className="font-medium">Template bundles</p>
             <p className="text-muted-foreground">Related templates together at one price.</p>
-            <Link to="/bundles" className="font-medium text-primary hover:underline">
+            <Link to="/bundles" className="font-medium text-primary-text hover:underline">
               All bundles
             </Link>
-            <Link to="/offers" className="font-medium hover:text-primary">
+            <Link to="/offers" className="font-medium hover:text-primary-text">
               Offers
             </Link>
-            <Link to="/templates?access=free" className="font-medium hover:text-primary">
+            <Link to="/templates?access=free" className="font-medium hover:text-primary-text">
               Free templates
             </Link>
           </div>
@@ -289,7 +289,7 @@ export function HeaderBar({
           <div className="grid content-start gap-3 border-l pl-8 text-sm">
             <p className="font-medium">Design tools</p>
             <p className="text-muted-foreground">Handy tools to get your photos and files ready for print. More are on the way.</p>
-            <Link to="/contact" className="font-medium text-primary hover:underline">
+            <Link to="/contact" className="font-medium text-primary-text hover:underline">
               Suggest a tool
             </Link>
           </div>
@@ -324,7 +324,7 @@ export function HeaderBar({
                   aria-expanded={mobileToolsOpen}
                   aria-controls="mobile-tools"
                   onClick={() => setMobileToolsOpen((o) => !o)}
-                  className={cn(mobileItem, "w-full", mobileToolsOpen && "text-primary")}
+                  className={cn(mobileItem, "w-full", mobileToolsOpen && "text-primary-text")}
                 >
                   Tools
                   <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", mobileToolsOpen && "rotate-180")} aria-hidden />
@@ -333,7 +333,7 @@ export function HeaderBar({
                   {tools.map((t) => (
                     <li key={t.label}>
                       {t.href ? (
-                        <Link to={t.href} className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm hover:bg-secondary hover:text-primary">
+                        <Link to={t.href} className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm hover:bg-secondary hover:text-primary-text">
                           {t.label}
                         </Link>
                       ) : (
@@ -366,15 +366,15 @@ export function HeaderBar({
               </Link>
               <div className="mt-6 border-t pt-6">
                 {user ? (
-                  <Link to="/dashboard" className="block rounded-xl px-3 py-3 font-medium hover:bg-secondary hover:text-primary">
+                  <Link to="/dashboard" className="block rounded-xl px-3 py-3 font-medium hover:bg-secondary hover:text-primary-text">
                     My dashboard
                   </Link>
                 ) : (
                   <>
-                    <Link to="/sign-in" className="block rounded-xl px-3 py-3 font-medium hover:bg-secondary hover:text-primary">
+                    <Link to="/sign-in" className="block rounded-xl px-3 py-3 font-medium hover:bg-secondary hover:text-primary-text">
                       Sign in
                     </Link>
-                    <Link to="/sign-up" className="block rounded-xl px-3 py-3 font-medium hover:bg-secondary hover:text-primary">
+                    <Link to="/sign-up" className="block rounded-xl px-3 py-3 font-medium hover:bg-secondary hover:text-primary-text">
                       Create account
                     </Link>
                   </>
@@ -394,7 +394,7 @@ function ToolCard({ tool }: { tool: HeaderTool }) {
   const body = (
     <>
       <div className="bg-brand-gradient-soft relative flex aspect-[4/3] items-center justify-center rounded-xl border">
-        <span className="flex size-16 items-center justify-center rounded-full bg-gradient-to-b from-primary to-accent text-white shadow-[0_10px_24px_-10px_rgb(11_79_217/0.9)]">
+        <span className="flex size-16 items-center justify-center rounded-full bg-gradient-to-b from-primary to-accent text-primary-foreground shadow-[0_10px_24px_-10px_rgb(4_171_239/0.9)]">
           <Icon className="size-7" strokeWidth={1.75} />
         </span>
         {!tool.href && (
@@ -432,7 +432,7 @@ function BundleCard({ bundle: b }: { bundle: Bundle }) {
           <div aria-hidden className="relative h-[70%] w-[46%] transition-transform duration-300 group-hover:scale-105">
             <span className="absolute inset-0 translate-x-3 rotate-[10deg] rounded-md bg-sky shadow-sm" />
             <span className="absolute inset-0 translate-x-1.5 rotate-[4deg] rounded-md bg-accent shadow-sm" />
-            <span className="absolute inset-0 grid place-items-center rounded-md bg-primary text-white shadow-md">
+            <span className="absolute inset-0 grid place-items-center rounded-md bg-primary text-primary-foreground shadow-md">
               <span className="text-center leading-tight">
                 <span className="block text-2xl font-semibold">{count}</span>
                 <span className="block text-[10px] tracking-wide uppercase opacity-80">templates</span>
@@ -447,7 +447,7 @@ function BundleCard({ bundle: b }: { bundle: Bundle }) {
         )}
       </div>
       <div className="text-center">
-        <div className="text-sm font-medium group-hover:text-primary">{b.title}</div>
+        <div className="text-sm font-medium group-hover:text-primary-text">{b.title}</div>
         <div className="text-xs text-muted-foreground">
           {count} {count === 1 ? "template" : "templates"} · {b.priceCents > 0 ? formatKsh(b.priceCents) : "Free"}
         </div>

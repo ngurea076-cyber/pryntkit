@@ -32,7 +32,7 @@ export const LineField = forwardRef<HTMLInputElement, LineFieldProps>(function L
           error ? "border-destructive/60" : "border-border focus-within:border-primary",
         )}
       >
-        <Icon className={cn("size-5 shrink-0", error ? "text-destructive" : "text-muted-foreground group-focus-within:text-primary")} aria-hidden />
+        <Icon className={cn("size-5 shrink-0", error ? "text-destructive" : "text-muted-foreground group-focus-within:text-primary-text")} aria-hidden />
         <input
           ref={ref}
           id={id}

@@ -4,7 +4,7 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react
 type Variant = "primary" | "secondary" | "outline" | "ghost";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-white hover:bg-primary-hover shadow-card",
+  primary: "bg-primary text-primary-foreground hover:bg-primary-hover shadow-card",
   secondary: "bg-secondary text-secondary-foreground hover:bg-secondary-hover",
   outline: "border border-border text-foreground hover:bg-secondary",
   ghost: "text-foreground hover:bg-secondary",
@@ -41,7 +41,7 @@ export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone
   const tones = {
     neutral: "bg-secondary text-secondary-foreground",
     free: "bg-success/10 text-success",
-    premium: "bg-primary/10 text-primary",
+    premium: "bg-primary/10 text-primary-text",
   };
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
 }

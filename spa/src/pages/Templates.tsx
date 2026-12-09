@@ -118,7 +118,7 @@ export function Templates() {
           <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-end sm:justify-between sm:text-left">
             <div className="grid gap-2">
               <h2 id="bundles-heading" className="text-3xl font-medium tracking-tight sm:text-4xl">
-                Save with <span className="text-primary">Bundles</span>
+                Save with <span className="text-primary-text">Bundles</span>
               </h2>
               <p className="text-sm text-muted-foreground sm:text-[15px]">Everything for one occasion, for less than buying each template separately.</p>
             </div>

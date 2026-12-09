@@ -49,7 +49,7 @@ export function BundleDetail() {
   if (bundle.isError || !bundle.data)
     return (
       <div className="mx-auto max-w-2xl px-4 py-24 text-center text-muted-foreground">
-        Bundle not found. <Link to="/bundles" className="text-primary">Browse bundles</Link>
+        Bundle not found. <Link to="/bundles" className="text-primary-text">Browse bundles</Link>
       </div>
     );
 

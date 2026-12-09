@@ -629,7 +629,7 @@ function StepProgress({ steps, activeStep }: { steps: number; activeStep: number
             aria-current={index === activeStep ? "step" : undefined}
             className={cn(
               "grid size-9 shrink-0 place-items-center rounded-full border-[3px] bg-background text-sm",
-              index <= activeStep ? "border-primary text-primary" : "border-border text-muted-foreground",
+              index <= activeStep ? "border-primary text-primary-text" : "border-border text-muted-foreground",
             )}
           >
             {index + 1}

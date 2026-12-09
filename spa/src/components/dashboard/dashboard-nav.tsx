@@ -37,7 +37,7 @@ export function DashboardNav() {
     : pathname === href || pathname.startsWith(`${href}/`);
   const itemClass = (active: boolean) => cn(
     "flex h-9 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-colors duration-200",
-    active ? "bg-secondary text-primary" : "text-muted-foreground hover:bg-white hover:text-foreground",
+    active ? "bg-secondary text-primary-text" : "text-muted-foreground hover:bg-white hover:text-foreground",
   );
 
   return (

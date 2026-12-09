@@ -59,7 +59,7 @@ export function TemplateDetail() {
   }, [location.search, loading, navigate, slug, t, user]);
 
   if (t === null || loading) return <div className="mx-auto grid max-w-[1280px] gap-6 px-4 py-8 sm:px-8 lg:grid-cols-2"><Skeleton className="aspect-[4/3] w-full rounded-[5px]" /><div className="grid content-start gap-5"><Skeleton className="h-8 w-4/5" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-40 w-full" /><Skeleton className="h-12 w-full rounded-xl" /></div></div>;
-  if (t === false) return <div className="mx-auto max-w-2xl px-4 py-24 text-center text-muted-foreground">Template not found. <Link to="/templates" className="text-primary">Browse templates</Link></div>;
+  if (t === false) return <div className="mx-auto max-w-2xl px-4 py-24 text-center text-muted-foreground">Template not found. <Link to="/templates" className="text-primary-text">Browse templates</Link></div>;
 
   const session = !!user;
   const specs = [

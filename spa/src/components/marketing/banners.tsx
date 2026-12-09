@@ -26,7 +26,7 @@ export function AnnouncementBar({ banner }: { banner: Banner }) {
       role="region"
       aria-label="Announcement"
       className="flex min-h-9 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-center text-[13px]"
-      style={{ backgroundColor: safeColor(banner.backgroundColor, "#0b4fd9"), color: safeColor(banner.textColor, "#ffffff") }}
+      style={{ backgroundColor: safeColor(banner.backgroundColor, "#04abef"), color: safeColor(banner.textColor, "#071d2b") }}
     >
       <span className="font-medium">{banner.title}</span>
       {banner.body && <span className="opacity-85">{banner.body}</span>}
@@ -38,8 +38,8 @@ export function AnnouncementBar({ banner }: { banner: Banner }) {
 /** Full-width promotional panel (homepage). */
 export function PromoPanel({ banner }: { banner: Banner }) {
   useEffect(() => { trackBannerEvent(banner.id, "impression"); }, [banner.id]);
-  const bg = safeColor(banner.backgroundColor, "#0b4fd9");
-  const fg = safeColor(banner.textColor, "#ffffff");
+  const bg = safeColor(banner.backgroundColor, "#04abef");
+  const fg = safeColor(banner.textColor, "#071d2b");
   return (
     <section className="px-3 pt-4 sm:px-4">
       <div className="relative mx-auto flex min-h-[52svh] max-w-[1440px] flex-col items-center justify-center gap-6 overflow-hidden rounded-[5px] px-6 py-20 text-center" style={{ backgroundColor: bg, color: fg }}>

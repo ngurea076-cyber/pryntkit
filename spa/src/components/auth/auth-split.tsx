@@ -41,14 +41,14 @@ export function AuthSplit({
             <button
               type="button"
               onClick={back}
-              className="grid size-11 place-items-center rounded-full border border-border text-foreground transition-colors hover:border-primary hover:text-primary"
+              className="grid size-11 place-items-center rounded-full border border-border text-foreground transition-colors hover:border-primary hover:text-primary-text"
               aria-label="Go back"
             >
               <ArrowLeft className="size-4" />
             </button>
             <p className="text-sm text-foreground">
               {switchText}{" "}
-              <Link to={switchTo} className="border-b border-primary/40 pb-0.5 font-medium text-primary hover:border-primary">
+              <Link to={switchTo} className="border-b border-primary/40 pb-0.5 font-medium text-primary-text hover:border-primary">
                 {switchLabel}
               </Link>
             </p>
@@ -73,13 +73,13 @@ export function AuthSplit({
 
 function BrandPanel({ heading, message }: { heading: string; message: string }) {
   return (
-    <div className="relative hidden overflow-hidden bg-[#2f6fe4] lg:block">
+    <div className="relative hidden overflow-hidden bg-[#04ABEF] lg:block">
       <img src="/images/main-logo-light.svg" alt="PryntKit" className="absolute top-8 left-8 z-10 h-10 w-auto max-w-[180px] object-contain" />
       {/* Layered angled shapes in brand blues */}
       <div aria-hidden className="absolute -top-24 left-[-10%] h-72 w-[130%] -rotate-[8deg] rounded-[3rem] bg-[#0b1b3f]/55" />
       <div aria-hidden className="absolute top-24 -right-20 h-64 w-80 rotate-[8deg] rounded-[3rem] bg-white/10" />
-      <div aria-hidden className="absolute -bottom-40 -left-24 h-[460px] w-[640px] -rotate-[35deg] rounded-[4rem] bg-[#7aa6ee]" />
-      <div aria-hidden className="absolute -bottom-24 right-[-30%] h-[420px] w-[620px] rotate-[25deg] rounded-[4rem] bg-[#3d7be8]/80" />
+      <div aria-hidden className="absolute -bottom-40 -left-24 h-[460px] w-[640px] -rotate-[35deg] rounded-[4rem] bg-[#51BCFF]" />
+      <div aria-hidden className="absolute -bottom-24 right-[-30%] h-[420px] w-[620px] rotate-[25deg] rounded-[4rem] bg-[#04ABEF]/80" />
       <div aria-hidden className="bg-grid-pattern absolute inset-0 opacity-60" />
 
       <div className="relative flex h-full flex-col items-center justify-center gap-6 px-10 py-10 text-center">
@@ -100,7 +100,7 @@ export function AuthActions({ label, loading, google }: { label: string; loading
       <button
         type="submit"
         disabled={loading}
-        className="group inline-flex h-14 w-full min-w-0 items-center justify-between gap-2 rounded-full bg-primary pr-2 pl-4 text-[15px] font-semibold text-white shadow-[0_12px_30px_-10px_rgb(11_79_217/0.7)] transition-colors hover:bg-primary-hover disabled:opacity-70 sm:gap-4 sm:pl-6"
+        className="group inline-flex h-14 w-full min-w-0 items-center justify-between gap-2 rounded-full bg-primary pr-2 pl-4 text-[15px] font-semibold text-primary-foreground shadow-[0_12px_30px_-10px_rgb(4_171_239/0.45)] transition-colors hover:bg-primary-hover disabled:opacity-70 sm:gap-4 sm:pl-6"
       >
         <span className="min-w-0 flex-1 text-center">{loading ? "Please wait…" : label}</span>
         <span className="grid size-10 place-items-center rounded-full bg-white/20 transition-transform group-hover:translate-x-0.5">

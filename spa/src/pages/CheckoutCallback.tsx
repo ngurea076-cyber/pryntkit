@@ -50,7 +50,7 @@ export function CheckoutCallback() {
           <Button asChild variant="outline"><Link to="/templates">Browse templates</Link></Button>
         </>
       ) : authLoading ? (
-        <><LoaderCircle className="size-8 animate-spin text-primary" aria-hidden /><p className="text-sm text-muted-foreground">Checking your account…</p></>
+        <><LoaderCircle className="size-8 animate-spin text-primary-text" aria-hidden /><p className="text-sm text-muted-foreground">Checking your account…</p></>
       ) : !user ? (
         <>
           <CircleAlert className="size-10 text-muted-foreground" aria-hidden />
@@ -71,7 +71,7 @@ export function CheckoutCallback() {
           <Button asChild variant="outline"><Link to={paymentReconciliationPath({ reference, status: "verification error" })}>Send payment for reconciliation</Link></Button>
         </>
       ) : !result ? (
-        <><LoaderCircle className="size-8 animate-spin text-primary" aria-hidden /><p className="text-sm text-muted-foreground">Verifying your payment securely…</p></>
+        <><LoaderCircle className="size-8 animate-spin text-primary-text" aria-hidden /><p className="text-sm text-muted-foreground">Verifying your payment securely…</p></>
       ) : result.status === "SUCCESS" ? (
         <>
           <CheckCircle2 className="size-12 text-success" aria-hidden />

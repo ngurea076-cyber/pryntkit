@@ -59,13 +59,13 @@ export function ForgotPassword() {
       {sentTo ? (
         <div className="grid gap-6">
           <div className="flex items-start gap-4 rounded-2xl bg-secondary p-5">
-            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-primary shadow-sm"><MailCheck className="size-5" /></span>
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-primary-text shadow-sm"><MailCheck className="size-5" /></span>
             <p className="text-sm leading-relaxed text-secondary-foreground">
               If an account exists for <strong className="font-semibold">{sentTo}</strong>, a reset code is on its way. It expires in 10 minutes.
               Check your spam folder if you don't see it.
             </p>
           </div>
-          <Link to={`/reset-password?email=${encodeURIComponent(sentTo)}`} className="inline-flex h-12 w-fit items-center rounded-full bg-primary px-8 text-[15px] font-semibold text-white hover:bg-primary-hover">
+          <Link to={`/reset-password?email=${encodeURIComponent(sentTo)}`} className="inline-flex h-12 w-fit items-center rounded-full bg-primary px-8 text-[15px] font-semibold text-primary-foreground hover:bg-primary-hover">
             Enter reset code
           </Link>
           {serverError && <p role="alert" className="text-sm text-destructive">{serverError}</p>}
@@ -74,7 +74,7 @@ export function ForgotPassword() {
               type="button"
               disabled={cooldown > 0}
               onClick={() => send(sentTo)}
-              className="font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
+              className="font-medium text-primary-text hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
             >
               {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend email"}
             </button>
@@ -82,7 +82,7 @@ export function ForgotPassword() {
               Use a different email
             </button>
           </div>
-          <Link to="/sign-in" className="inline-flex h-12 w-fit items-center rounded-full bg-primary px-8 text-[15px] font-semibold text-white hover:bg-primary-hover">
+          <Link to="/sign-in" className="inline-flex h-12 w-fit items-center rounded-full bg-primary px-8 text-[15px] font-semibold text-primary-foreground hover:bg-primary-hover">
             Back to sign in
           </Link>
         </div>

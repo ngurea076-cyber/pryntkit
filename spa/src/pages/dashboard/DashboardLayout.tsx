@@ -24,7 +24,7 @@ export function DashboardLayout() {
         <aside className="hidden lg:block">
           <div className="sticky top-28 grid content-start gap-6">
             <div className="flex min-w-0 items-center gap-3 px-2">
-              <div className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-white">
+              <div className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
                 {initials}
               </div>
               <div className="min-w-0">

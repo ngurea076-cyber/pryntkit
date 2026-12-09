@@ -37,7 +37,7 @@ export function AdminMessages() {
             </div>
             <p className="mt-2 text-sm">{m.message}</p>
             {m.attachmentUrl && (
-              <a href={apiUrl(`/admin/contact-messages/${m.id}/attachment`)} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-3 text-sm font-medium text-primary hover:underline">
+              <a href={apiUrl(`/admin/contact-messages/${m.id}/attachment`)} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-3 text-sm font-medium text-primary-text hover:underline">
                 <img src={apiUrl(`/admin/contact-messages/${m.id}/attachment`)} alt="Support attachment" className="size-16 rounded-lg border object-cover" />
                 View attached image
               </a>

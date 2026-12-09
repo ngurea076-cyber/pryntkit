@@ -90,7 +90,7 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
           onClick={() => setOpen(true)}
           className={cn(
             "inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
-            chips.length ? "border-primary/40 bg-secondary/60 text-primary" : "bg-white hover:border-primary/40 hover:text-primary",
+            chips.length ? "border-primary/40 bg-secondary/60 text-primary-text" : "bg-white hover:border-primary/40 hover:text-primary-text",
           )}
         >
           <SlidersHorizontal className="size-4" aria-hidden />
@@ -111,7 +111,7 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
       </div>
       <div className="flex min-w-0 snap-x snap-mandatory gap-2 overflow-x-auto whitespace-nowrap text-xs text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Suggested searches">
         {["Bingwa Sokoni", "Paybill sticker", "Christmas business card"].map((keyword) => (
-          <button key={keyword} type="button" onClick={() => update({ q: keyword })} className="shrink-0 snap-start rounded-full border bg-white px-3 py-1.5 transition-colors hover:border-primary/40 hover:text-primary">
+          <button key={keyword} type="button" onClick={() => update({ q: keyword })} className="shrink-0 snap-start rounded-full border bg-white px-3 py-1.5 transition-colors hover:border-primary/40 hover:text-primary-text">
             {keyword}
           </button>
         ))}
@@ -165,7 +165,7 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
                 onClick={() => update({ access: o.value })}
                 className={cn(
                   "border-b-2 pb-3 text-sm font-medium transition-colors",
-                  active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
+                  active ? "border-primary text-primary-text" : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
                 {o.label}
@@ -197,7 +197,7 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
           <button
             type="button"
             onClick={() => startTransition(() => navigate(pathname, { preventScrollReset: true }))}
-            className="px-1 text-xs font-medium text-primary hover:underline"
+            className="px-1 text-xs font-medium text-primary-text hover:underline"
           >
             Clear all
           </button>

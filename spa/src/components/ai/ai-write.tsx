@@ -85,7 +85,7 @@ export function AiWrite({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={cn("inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-secondary", className)}
+        className={cn("inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-primary-text transition-colors hover:bg-secondary", className)}
       >
         <Sparkles className="size-3.5" aria-hidden /> Write for me
       </button>
@@ -95,7 +95,7 @@ export function AiWrite({
   return (
     <div className={cn("grid gap-3 rounded-2xl border border-primary/20 bg-secondary/40 p-3", className)} role="group" aria-label={`AI suggestions for ${context.fieldLabel}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-text">
           <Sparkles className="size-3.5" aria-hidden /> Write for me
         </span>
         <button type="button" onClick={() => setOpen(false)} aria-label="Close AI suggestions" className="rounded-full p-1 text-muted-foreground hover:bg-white hover:text-foreground">
@@ -105,7 +105,7 @@ export function AiWrite({
 
       {signInHref ? (
         <p className="text-xs text-muted-foreground">
-          <a href={signInHref} className="font-medium text-primary underline underline-offset-4">
+          <a href={signInHref} className="font-medium text-primary-text underline underline-offset-4">
             Sign in
           </a>{" "}
           to get AI suggestions for this field. Your other changes are kept.
@@ -139,7 +139,7 @@ export function AiWrite({
                     role="radio"
                     aria-checked={language === l}
                     onClick={() => setLanguage(l)}
-                    className={cn("rounded-full px-2.5 py-1 font-medium", language === l ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-primary")}
+                    className={cn("rounded-full px-2.5 py-1 font-medium", language === l ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-primary-text")}
                   >
                     {l === "en" ? "English" : "Kiswahili"}
                   </button>
@@ -164,7 +164,7 @@ export function AiWrite({
                       onApply(s);
                       setOpen(false);
                     }}
-                    className="w-full rounded-xl border bg-white px-3 py-2 text-left text-sm whitespace-pre-line transition-colors hover:border-primary/50 hover:text-primary"
+                    className="w-full rounded-xl border bg-white px-3 py-2 text-left text-sm whitespace-pre-line transition-colors hover:border-primary/50 hover:text-primary-text"
                   >
                     {s}
                   </button>

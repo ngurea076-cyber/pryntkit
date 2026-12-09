@@ -52,7 +52,7 @@ export function AdminBanners() {
 
   function newBanner() {
     setError(null);
-    setEditing({ placement: "DASHBOARD", title: "", body: "", imageUrl: "", actionType: "BUTTON", audience: "ALL_USERS", audienceDays: 14, isActive: true, sortOrder: 0, backgroundColor: "#0b4fd9", textColor: "#ffffff" });
+    setEditing({ placement: "DASHBOARD", title: "", body: "", imageUrl: "", actionType: "BUTTON", audience: "ALL_USERS", audienceDays: 14, isActive: true, sortOrder: 0, backgroundColor: "#04abef", textColor: "#071d2b" });
   }
 
   async function save() {
@@ -69,8 +69,8 @@ export function AdminBanners() {
       audience_days: editing.audienceDays ?? 14,
       cta_label: editing.ctaLabel || null,
       cta_href: editing.ctaHref || null,
-      background_color: editing.backgroundColor ?? "#171a20",
-      text_color: editing.textColor ?? "#ffffff",
+      background_color: editing.backgroundColor ?? "#04abef",
+      text_color: editing.textColor ?? "#071d2b",
       is_active: editing.isActive ?? true,
       sort_order: editing.sortOrder ?? 0,
     };
@@ -176,8 +176,8 @@ export function AdminBanners() {
                 <Field label="Button link"><Input value={editing.ctaHref ?? ""} onChange={(e) => setEditing({ ...editing, ctaHref: e.target.value })} /></Field>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Background"><Input type="color" value={editing.backgroundColor ?? "#0b4fd9"} onChange={(e) => setEditing({ ...editing, backgroundColor: e.target.value })} /></Field>
-                <Field label="Text colour"><Input type="color" value={editing.textColor ?? "#ffffff"} onChange={(e) => setEditing({ ...editing, textColor: e.target.value })} /></Field>
+                <Field label="Background"><Input type="color" value={editing.backgroundColor ?? "#04abef"} onChange={(e) => setEditing({ ...editing, backgroundColor: e.target.value })} /></Field>
+                <Field label="Text colour"><Input type="color" value={editing.textColor ?? "#071d2b"} onChange={(e) => setEditing({ ...editing, textColor: e.target.value })} /></Field>
               </div>
             </>}
 

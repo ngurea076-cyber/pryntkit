@@ -211,7 +211,7 @@ function Sharing({ templateId }: { templateId: string }) {
         <div className="flex rounded-full border bg-white p-1" role="radiogroup" aria-label="Permission">
           {(["USE", "VIEW"] as const).map((p) => (
             <button key={p} type="button" role="radio" aria-checked={permission === p} onClick={() => setPermission(p)}
-              className={`rounded-full px-3 py-1 text-xs ${permission === p ? "bg-primary text-white" : "text-muted-foreground"}`}>
+              className={`rounded-full px-3 py-1 text-xs ${permission === p ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
               {p === "USE" ? "Can use" : "View only"}
             </button>
           ))}

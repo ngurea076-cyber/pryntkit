@@ -63,7 +63,7 @@ export function ShapesDialog({ store, open, onOpenChange }: { store: BuilderStor
                 onClick={() => add((newId) => [shapeElement(shape, newId(shape.key), centredBox(store), "#0f766e")])}
                 className="grid w-full gap-1 rounded bg-secondary p-2 text-[10px] text-muted-foreground hover:bg-secondary-hover"
               >
-                <svg viewBox="-4 -4 108 108" className="aspect-square w-full text-primary" aria-hidden>
+                <svg viewBox="-4 -4 108 108" className="aspect-square w-full text-primary-text" aria-hidden>
                   <path d={previewPath(shape)} fill="currentColor" />
                 </svg>
                 <span className="truncate">{shape.label}</span>
