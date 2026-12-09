@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { EmptyState, PageHeading } from "@/components/dashboard/empty-state";
 import { getEntitlements, type EntitlementRow } from "@/lib/dashboard";
+import { RowSkeletons } from "@/components/loading/skeletons";
 
 const dateFormat = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" });
 
@@ -50,7 +51,7 @@ export function Purchases() {
     <>
       <PageHeading title="Purchases" description="Premium templates you can edit and download." />
       {data === null ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <RowSkeletons count={4} />
       ) : rows.length === 0 ? (
         <EmptyState title="No purchases yet" body="Premium templates you buy appear here with their access dates." action={{ href: "/templates?access=premium", label: "Browse premium templates" }} />
       ) : (

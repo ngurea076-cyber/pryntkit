@@ -11,6 +11,7 @@ import { DashboardBannerCarousel } from "@/components/marketing/banners";
 import { getDashboardBanners, type Banner } from "@/lib/banners";
 import { getBundles, type Bundle } from "@/lib/bundles";
 import type { TemplateCard } from "@/lib/catalog";
+import { DesignCardSkeletons, TemplateCardSkeletons } from "@/components/loading/skeletons";
 import {
   getDesigns,
   getFavorites,
@@ -39,7 +40,7 @@ function DesignCards({ designs }: { designs: DesignSummary[] }) {
         <li key={design.id}>
           <Link to={`/designs/${design.id}`} className="group block overflow-hidden rounded-2xl border border-[#e8eaf2] bg-white transition-shadow hover:shadow-card">
             <div className="flex aspect-[4/4.8] items-center justify-center overflow-hidden bg-[#f0f2f8] p-4 sm:p-6">
-              <img src={design.previewUrl} alt="" loading="lazy" className="max-h-full max-w-full object-contain shadow-sm transition-transform duration-300 group-hover:scale-[1.025]" />
+            <img src={design.previewUrl} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full object-contain shadow-sm transition-transform duration-300 group-hover:scale-[1.025]" />
             </div>
             <div className="px-3.5 py-3 sm:px-4">
               <p className="truncate text-sm font-medium group-hover:text-primary">{design.title}</p>
@@ -67,12 +68,24 @@ export function Designs() {
   const [showNotifications, setShowNotifications] = useState(false);
 
   useEffect(() => {
-    getDashboardBanners().then(setDashboardBanners);
-    getDesigns().then(setDesigns).catch(() => setDesigns([]));
-    getFavorites().then(setFavorites).catch(() => setFavorites([]));
-    getShared().then(setShared).catch(() => setShared({ data: [], verificationRequired: false }));
-    getBundles().then(setBundles).catch(() => setBundles([]));
+    let active = true;
+    getDashboardBanners().then((data) => { if (active) setDashboardBanners(data); }).catch(() => {});
+    getDesigns().then((data) => { if (active) setDesigns(data); }).catch(() => { if (active) setDesigns([]); });
+    getBundles().then((data) => { if (active) setBundles(data); }).catch(() => {});
+    return () => { active = false; };
   }, []);
+
+  // Load secondary tabs only when the user opens them; first dashboard visit needs just designs.
+  useEffect(() => {
+    let active = true;
+    if (tab === "favorites" && favorites === null) {
+      getFavorites().then((data) => { if (active) setFavorites(data); }).catch(() => { if (active) setFavorites([]); });
+    }
+    if (tab === "shared" && shared === null) {
+      getShared().then((data) => { if (active) setShared(data); }).catch(() => { if (active) setShared({ data: [], verificationRequired: false }); });
+    }
+    return () => { active = false; };
+  }, [tab, favorites, shared]);
 
   const search = normalized(query);
   const designRows = useMemo(() => (designs ?? []).filter((item) => matchesQuery(search, item.title, item.template?.title)), [designs, search]);
@@ -131,7 +144,7 @@ export function Designs() {
 
       <section role="tabpanel" aria-label={tabs.find((item) => item.id === tab)?.label}>
         {loading ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          tab === "all" ? <DesignCardSkeletons count={8} /> : <TemplateCardSkeletons count={8} />
         ) : tab === "all" ? (
           designRows.length ? <DesignCards designs={designRows} /> : emptyState("No designs yet", "Customize a template and your saved designs will appear here.")
         ) : tab === "favorites" ? (

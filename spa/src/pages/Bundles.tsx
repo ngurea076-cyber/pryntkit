@@ -7,6 +7,7 @@ import { PurchaseBox } from "@/components/checkout/purchase-box";
 import { getBundle, getBundles, kes } from "@/lib/bundles";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { BundleCardSkeletons } from "@/components/loading/skeletons";
 
 export function Bundles() {
   const bundles = useQuery({ queryKey: ["bundles"], queryFn: getBundles });
@@ -18,7 +19,7 @@ export function Bundles() {
         <p className="text-sm text-muted-foreground">Everything for one occasion, for less than buying separately.</p>
       </div>
       {bundles.isPending ? (
-        <p className="rounded-2xl bg-surface py-16 text-center text-sm text-muted-foreground">Loading…</p>
+        <BundleCardSkeletons count={6} />
       ) : !bundles.data || bundles.data.length === 0 ? (
         <p className="rounded-2xl bg-surface py-16 text-center text-sm text-muted-foreground">No bundles are available right now.</p>
       ) : (
@@ -44,7 +45,7 @@ export function BundleDetail() {
   });
 
   if (bundle.isPending || loading)
-    return <div className="flex min-h-[60vh] items-center justify-center text-muted-foreground">Loading…</div>;
+    return <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-12 sm:px-8 lg:grid-cols-2"><div className="grid content-start gap-4"><div className="h-8 w-24 animate-pulse rounded bg-muted" /><div className="h-10 w-3/4 animate-pulse rounded bg-muted" /><div className="h-4 w-full animate-pulse rounded bg-muted" /><div className="h-64 animate-pulse rounded-2xl bg-muted" /></div><div className="h-96 animate-pulse rounded-2xl bg-muted" /></div>;
   if (bundle.isError || !bundle.data)
     return (
       <div className="mx-auto max-w-2xl px-4 py-24 text-center text-muted-foreground">

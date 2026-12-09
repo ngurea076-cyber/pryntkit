@@ -16,6 +16,8 @@ export function Layout() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const inWorkspace = pathname.startsWith("/dashboard");
+  const showCatalogNav = pathname === "/" || pathname === "/templates" || pathname.startsWith("/bundles");
+  const showMarketingChrome = !inWorkspace && !pathname.startsWith("/admin") && !pathname.startsWith("/designs/") && !pathname.startsWith("/builder/") && !pathname.startsWith("/design-studio/") && !pathname.startsWith("/templates/") && !pathname.startsWith("/shared/");
   const showWorkspaceNav = !!user && (inWorkspace || pathname === "/templates" || pathname.startsWith("/templates/"));
   const showEvents = !!user && (user.accountType === "creator" || user.isStaff);
   const [categories, setCategories] = useState<CategorySummary[]>([]);
@@ -24,11 +26,15 @@ export function Layout() {
   const [announcement, setAnnouncement] = useState<Banner | null>(null);
 
   useEffect(() => {
-    getCategories().then(setCategories);
-    getSetting("nav.tools").then((s) => setTools(s.tools));
-    getBundles().then(setBundles).catch(() => setBundles([]));
-    getBanners("ANNOUNCEMENT_BAR").then((b) => setAnnouncement(b[0] ?? null));
-  }, []);
+    let active = true;
+    if (showCatalogNav) {
+      void getCategories().then((data) => { if (active) setCategories(data); });
+      void getSetting("nav.tools").then((s) => { if (active) setTools(s.tools); });
+      void getBundles().then((data) => { if (active) setBundles(data); });
+    }
+    if (showMarketingChrome) void getBanners("ANNOUNCEMENT_BAR").then((b) => { if (active) setAnnouncement(b[0] ?? null); });
+    return () => { active = false; };
+  }, [showCatalogNav, showMarketingChrome]);
 
   const headerUser = user ? { name: user.name, email: user.email, isStaff: user.isStaff } : null;
 
@@ -36,11 +42,11 @@ export function Layout() {
     <>
       <HeaderBar
         user={headerUser}
-        categories={categories}
-        tools={tools}
-        bundles={bundles}
+        categories={showCatalogNav ? categories : []}
+        tools={showCatalogNav ? tools : []}
+        bundles={showCatalogNav ? bundles : []}
         hideWorkspaceActions={inWorkspace}
-        announcement={!inWorkspace && announcement ? <AnnouncementBar banner={announcement} /> : undefined}
+        announcement={showMarketingChrome && announcement ? <AnnouncementBar banner={announcement} /> : undefined}
       />
       <ScrollToHash />
       <main className={inWorkspace ? "pb-24 lg:pb-0" : undefined}>

@@ -1,52 +1,69 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import { AuthProvider } from "./lib/auth";
 import { Layout } from "./components/Layout";
-import { Home } from "./pages/Home";
-import { Templates } from "./pages/Templates";
-import { TemplateDetail } from "./pages/TemplateDetail";
-import { SharedTemplate } from "./pages/SharedTemplate";
-import { SignIn } from "./pages/SignIn";
-import { SignUp } from "./pages/SignUp";
-import { ForgotPassword } from "./pages/ForgotPassword";
-import { ResetPassword } from "./pages/ResetPassword";
-import { DashboardLayout } from "./pages/dashboard/DashboardLayout";
-import { Favorites, RecentlyViewed, SharedWithMe } from "./pages/dashboard/SimplePages";
-import { Designs } from "./pages/dashboard/Designs";
-import { Purchases } from "./pages/dashboard/Purchases";
-import { Payments } from "./pages/dashboard/Payments";
-import { Settings } from "./pages/dashboard/Settings";
-import { DashboardMore } from "./pages/dashboard/More";
-import { PrintOrders } from "./pages/dashboard/PrintOrders";
-import { Support } from "./pages/dashboard/Support";
-import { Integrations } from "./pages/dashboard/CreatorPages";
-import { PosterTemplates } from "./pages/dashboard/PosterTemplates";
-import { Blog, BlogPost } from "./pages/Blog";
-import { Bundles, BundleDetail } from "./pages/Bundles";
-import { About, HowItWorks, Pricing, /* Delivery, (PHASE 2 (printing)) */ Faqs, Terms, Privacy, Refunds, Contact, Offers } from "./pages/Info";
+import { RouteSkeleton } from "./components/loading/skeletons";
+const Home = lazy(() => import("./pages/Home").then((m) => ({ default: m.Home })));
+const Templates = lazy(() => import("./pages/Templates").then((m) => ({ default: m.Templates })));
+const TemplateDetail = lazy(() => import("./pages/TemplateDetail").then((m) => ({ default: m.TemplateDetail })));
+const SharedTemplate = lazy(() => import("./pages/SharedTemplate").then((m) => ({ default: m.SharedTemplate })));
+const SignIn = lazy(() => import("./pages/SignIn").then((m) => ({ default: m.SignIn })));
+const SignUp = lazy(() => import("./pages/SignUp").then((m) => ({ default: m.SignUp })));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword").then((m) => ({ default: m.ForgotPassword })));
+const ResetPassword = lazy(() => import("./pages/ResetPassword").then((m) => ({ default: m.ResetPassword })));
+const DashboardLayout = lazy(() => import("./pages/dashboard/DashboardLayout").then((m) => ({ default: m.DashboardLayout })));
+const Favorites = lazy(() => import("./pages/dashboard/SimplePages").then((m) => ({ default: m.Favorites })));
+const RecentlyViewed = lazy(() => import("./pages/dashboard/SimplePages").then((m) => ({ default: m.RecentlyViewed })));
+const SharedWithMe = lazy(() => import("./pages/dashboard/SimplePages").then((m) => ({ default: m.SharedWithMe })));
+const Designs = lazy(() => import("./pages/dashboard/Designs").then((m) => ({ default: m.Designs })));
+const Purchases = lazy(() => import("./pages/dashboard/Purchases").then((m) => ({ default: m.Purchases })));
+const Payments = lazy(() => import("./pages/dashboard/Payments").then((m) => ({ default: m.Payments })));
+const Settings = lazy(() => import("./pages/dashboard/Settings").then((m) => ({ default: m.Settings })));
+const DashboardMore = lazy(() => import("./pages/dashboard/More").then((m) => ({ default: m.DashboardMore })));
+const PrintOrders = lazy(() => import("./pages/dashboard/PrintOrders").then((m) => ({ default: m.PrintOrders })));
+const Support = lazy(() => import("./pages/dashboard/Support").then((m) => ({ default: m.Support })));
+const Integrations = lazy(() => import("./pages/dashboard/CreatorPages").then((m) => ({ default: m.Integrations })));
+const PosterTemplates = lazy(() => import("./pages/dashboard/PosterTemplates").then((m) => ({ default: m.PosterTemplates })));
+const Blog = lazy(() => import("./pages/Blog").then((m) => ({ default: m.Blog })));
+const BlogPost = lazy(() => import("./pages/Blog").then((m) => ({ default: m.BlogPost })));
+const Bundles = lazy(() => import("./pages/Bundles").then((m) => ({ default: m.Bundles })));
+const BundleDetail = lazy(() => import("./pages/Bundles").then((m) => ({ default: m.BundleDetail })));
+const About = lazy(() => import("./pages/Info").then((m) => ({ default: m.About })));
+const HowItWorks = lazy(() => import("./pages/Info").then((m) => ({ default: m.HowItWorks })));
+const Pricing = lazy(() => import("./pages/Info").then((m) => ({ default: m.Pricing })));
+const Faqs = lazy(() => import("./pages/Info").then((m) => ({ default: m.Faqs })));
+const Terms = lazy(() => import("./pages/Info").then((m) => ({ default: m.Terms })));
+const Privacy = lazy(() => import("./pages/Info").then((m) => ({ default: m.Privacy })));
+const Refunds = lazy(() => import("./pages/Info").then((m) => ({ default: m.Refunds })));
+const Contact = lazy(() => import("./pages/Info").then((m) => ({ default: m.Contact })));
+const Offers = lazy(() => import("./pages/Info").then((m) => ({ default: m.Offers })));
 // PHASE 2 (printing): printing is hidden until the next phase.
 // import { Printing } from "./pages/Printing";
-import { BuilderPage, DesignEditorPage, DesignStudioPage, GuestEditPage } from "./pages/DesignPages";
-import { EditorRedirect } from "./pages/EditorRedirect";
-import { DashboardEvents } from "./pages/dashboard/Events";
-import { EventPage } from "./pages/EventPage";
-import { CheckoutCallback } from "./pages/CheckoutCallback";
+const BuilderPage = lazy(() => import("./pages/DesignPages").then((m) => ({ default: m.BuilderPage })));
+const DesignEditorPage = lazy(() => import("./pages/DesignPages").then((m) => ({ default: m.DesignEditorPage })));
+const DesignStudioPage = lazy(() => import("./pages/DesignPages").then((m) => ({ default: m.DesignStudioPage })));
+const GuestEditPage = lazy(() => import("./pages/DesignPages").then((m) => ({ default: m.GuestEditPage })));
+const EditorRedirect = lazy(() => import("./pages/EditorRedirect").then((m) => ({ default: m.EditorRedirect })));
+const DashboardEvents = lazy(() => import("./pages/dashboard/Events").then((m) => ({ default: m.DashboardEvents })));
+const EventPage = lazy(() => import("./pages/EventPage").then((m) => ({ default: m.EventPage })));
+const CheckoutCallback = lazy(() => import("./pages/CheckoutCallback").then((m) => ({ default: m.CheckoutCallback })));
 import { Section } from "./components/ui";
-import { AdminLayout } from "./pages/admin/AdminLayout";
-import { AdminReports } from "./pages/admin/AdminReports";
-import { AdminOrders } from "./pages/admin/AdminOrders";
-import { AdminPromotions } from "./pages/admin/AdminPromotions";
-import { AdminOverview } from "./pages/admin/AdminOverview";
-import { AdminTemplates } from "./pages/admin/AdminTemplates";
-import { AdminCategories } from "./pages/admin/AdminCategories";
-import { AdminBundles } from "./pages/admin/AdminBundles";
+const AdminLayout = lazy(() => import("./pages/admin/AdminLayout").then((m) => ({ default: m.AdminLayout })));
+const AdminReports = lazy(() => import("./pages/admin/AdminReports").then((m) => ({ default: m.AdminReports })));
+const AdminOrders = lazy(() => import("./pages/admin/AdminOrders").then((m) => ({ default: m.AdminOrders })));
+const AdminPromotions = lazy(() => import("./pages/admin/AdminPromotions").then((m) => ({ default: m.AdminPromotions })));
+const AdminOverview = lazy(() => import("./pages/admin/AdminOverview").then((m) => ({ default: m.AdminOverview })));
+const AdminTemplates = lazy(() => import("./pages/admin/AdminTemplates").then((m) => ({ default: m.AdminTemplates })));
+const AdminCategories = lazy(() => import("./pages/admin/AdminCategories").then((m) => ({ default: m.AdminCategories })));
+const AdminBundles = lazy(() => import("./pages/admin/AdminBundles").then((m) => ({ default: m.AdminBundles })));
 // import { AdminPricing } from "./pages/admin/AdminPricing"; // PHASE 2 (printing)
-import { AdminBlog } from "./pages/admin/AdminBlog";
-import { AdminHero } from "./pages/admin/AdminHero";
-import { AdminTools } from "./pages/admin/AdminTools";
-import { AdminBanners } from "./pages/admin/AdminBanners";
-import { AdminUsers } from "./pages/admin/AdminUsers";
-import { AdminMessages } from "./pages/admin/AdminMessages";
-import { AdminPrintOrders } from "./pages/admin/AdminPrintOrders";
+const AdminBlog = lazy(() => import("./pages/admin/AdminBlog").then((m) => ({ default: m.AdminBlog })));
+const AdminHero = lazy(() => import("./pages/admin/AdminHero").then((m) => ({ default: m.AdminHero })));
+const AdminTools = lazy(() => import("./pages/admin/AdminTools").then((m) => ({ default: m.AdminTools })));
+const AdminBanners = lazy(() => import("./pages/admin/AdminBanners").then((m) => ({ default: m.AdminBanners })));
+const AdminUsers = lazy(() => import("./pages/admin/AdminUsers").then((m) => ({ default: m.AdminUsers })));
+const AdminMessages = lazy(() => import("./pages/admin/AdminMessages").then((m) => ({ default: m.AdminMessages })));
+const AdminPrintOrders = lazy(() => import("./pages/admin/AdminPrintOrders").then((m) => ({ default: m.AdminPrintOrders })));
 
 function NotFound() {
   return <Section className="py-24 text-center text-muted-foreground">Page not found.</Section>;
@@ -56,9 +73,10 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <Suspense fallback={<RouteSkeleton />}>
         <Routes>
           {/* Bare, embeddable event page (no site chrome) for iframes. */}
-          <Route path="/embed/events/:slug" element={<div className="min-h-screen bg-white"><EventPage embed /></div>} />
+          <Route path="/embed/events/:slug" element={<Suspense fallback={<RouteSkeleton />}><div className="min-h-screen bg-white"><EventPage embed /></div></Suspense>} />
           <Route element={<Layout />}>
             <Route path="/sign-in" element={<SignIn />} />
             <Route path="/sign-up" element={<SignUp />} />
@@ -132,6 +150,7 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );

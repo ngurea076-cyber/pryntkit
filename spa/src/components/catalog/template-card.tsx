@@ -29,6 +29,8 @@ export function TemplateCard({
               src={template.thumbnailUrl}
               alt={`${template.title} preview`}
               loading={priority ? "eager" : "lazy"}
+              decoding="async"
+              fetchPriority={priority ? "high" : "auto"}
               className="h-auto max-h-full w-auto max-w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]"
             />
           </div>

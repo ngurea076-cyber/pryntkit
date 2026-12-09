@@ -17,6 +17,7 @@ import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { ApiError, apiFetch } from "@/lib/api";
+import { loadDesignFonts } from "@/lib/google-fonts";
 import { FieldInput } from "./field-input";
 import { GUEST_UPLOADS } from "./image-field";
 import { pageSections } from "./page-sections";
@@ -114,6 +115,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
 
   // Live preview: the same renderer the server uses for downloads.
   const resolved = useMemo(() => applyFields(design.document, design.fields, values), [design, values]);
+  useEffect(() => { loadDesignFonts(design.document); }, [design.document]);
   // Inline SVG so the preview uses the same bundled fonts (Inter, Lora) as the downloads.
   // Safe: the document is schema-validated and the renderer escapes every value.
   const previewSvg = useMemo(

@@ -1,4 +1,5 @@
 import { api } from "./api";
+import { publicCache } from "./public-cache";
 
 export interface Banner {
   id: string;
@@ -20,12 +21,12 @@ export type Placement = "ANNOUNCEMENT_BAR" | "HOME_PROMO" | "TEMPLATES_TOP" | "D
 
 /** Active banners for a placement. Never throws: banners must not break pages. */
 export async function getBanners(placement: Placement): Promise<Banner[]> {
-  try {
-    const all = await api.get<Banner[]>("/banners");
-    return all.filter((b) => b.placement === placement);
-  } catch {
-    return [];
-  }
+  return publicCache(`banners:${placement}`, async () => {
+    try {
+      const all = await publicCache("banners:all", () => api.get<Banner[]>("/banners"));
+      return all.filter((b) => b.placement === placement);
+    } catch { return []; }
+  });
 }
 
 /** Dashboard offers are filtered by the server against the signed-in user's account. */

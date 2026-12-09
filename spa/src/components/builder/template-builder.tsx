@@ -22,6 +22,7 @@ import { Link } from "react-router-dom";
 import { useCallback, useEffect, useState } from "react";
 import { useStore } from "zustand";
 import { ApiError, apiFetch } from "@/lib/api";
+import { loadDesignFonts } from "@/lib/google-fonts";
 import { AssetPicker } from "./asset-picker";
 import { type BuilderEndpoints, BuilderEndpointsContext, STAFF_BUILDER } from "./builder-endpoints";
 import { BuilderCanvas } from "./builder-canvas";
@@ -94,6 +95,8 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
   const canRedo = useStore(store, (s) => s.future.length > 0);
   const [zoom, setZoom] = useState(() => Math.min(1, 620 / Math.max(data.document.canvas.width, data.document.canvas.height * 0.75)));
   const [tab, setTab] = useState<"design" | "fields" | "settings">("design");
+
+  useEffect(() => { loadDesignFonts(doc); }, [doc]);
   const [shapesOpen, setShapesOpen] = useState(false);
   const [iconsOpen, setIconsOpen] = useState(false);
   const [saveState, setSaveState] = useState<{ kind: "idle" | "saving" | "saved" | "error"; message?: string }>({ kind: "idle" });

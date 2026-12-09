@@ -1,5 +1,6 @@
 import { api } from "./api";
 import { mapCard, type TemplateCard } from "./catalog";
+import { publicCache } from "./public-cache";
 
 export interface Bundle {
   id: string;
@@ -30,8 +31,10 @@ function mapBundle(b: any): Bundle {
 }
 
 export async function getBundles(): Promise<Bundle[]> {
-  const res = await api.get<{ data: any[] }>("/bundles");
-  return res.data.map(mapBundle);
+  return publicCache("bundles:list", async () => {
+    const res = await api.get<{ data: any[] }>("/bundles");
+    return res.data.map(mapBundle);
+  });
 }
 
 export async function getBundle(slug: string): Promise<Bundle> {

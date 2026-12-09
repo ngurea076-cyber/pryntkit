@@ -4,6 +4,7 @@ import { EmptyState, PageHeading } from "@/components/dashboard/empty-state";
 import { HistoryControls } from "@/components/dashboard/history-controls";
 import { RecentlyViewedRow } from "@/components/dashboard/recently-viewed-row";
 import type { TemplateCard } from "@/lib/catalog";
+import { TemplateCardSkeletons } from "@/components/loading/skeletons";
 import {
   getFavorites,
   getPreferences,
@@ -23,7 +24,7 @@ export function Favorites() {
     <>
       <PageHeading title="Favorites" description={data ? `${rows.length} saved ${rows.length === 1 ? "template" : "templates"}` : undefined} />
       {data === null ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <TemplateCardSkeletons count={6} />
       ) : rows.length ? (
         <TemplateGrid templates={rows} favoriteIds={new Set(rows.map((t) => t.id))} />
       ) : (
@@ -55,7 +56,7 @@ export function RecentlyViewed() {
       {!enabled ? (
         <EmptyState title="History is turned off" body="Turn it back on to keep track of templates you open." />
       ) : items === null ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <TemplateCardSkeletons count={6} />
       ) : items.length === 0 ? (
         <EmptyState title="Nothing here yet" body="Templates you open will appear here." action={{ href: "/templates", label: "Browse templates" }} />
       ) : (
@@ -74,7 +75,7 @@ export function SharedWithMe() {
     <>
       <PageHeading title="Shared with me" description="Private designs you've been invited to view or use." />
       {state === null ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <TemplateCardSkeletons count={6} />
       ) : state.verificationRequired ? (
         <EmptyState title="Verify your email first" body="Invitations are linked to your email address. Verify it to see designs shared with you." action={{ href: "/dashboard/settings", label: "Account settings" }} />
       ) : state.data.length ? (

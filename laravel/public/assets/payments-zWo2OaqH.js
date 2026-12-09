@@ -1,0 +1,1 @@
+function r(e){const t=new URLSearchParams({topic:"payments",reference:e.reference});return e.amountCents!==void 0&&t.set("amount",String(e.amountCents)),e.currency&&t.set("currency",e.currency),e.status&&t.set("status",e.status),`/contact?${t.toString()}`}export{r as p};

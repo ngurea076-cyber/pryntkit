@@ -12,6 +12,7 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { StripBanner } from "@/components/marketing/banners";
 import { getBanners, type Banner } from "@/lib/banners";
+import { TemplateCardSkeletons } from "@/components/loading/skeletons";
 
 const FORWARDED = ["q", "category", "access", "orientation", "size", "minPrice", "maxPrice", "sort", "page"] as const;
 
@@ -34,15 +35,17 @@ export function Templates() {
   }, [searchParams]);
 
   useEffect(() => {
-    getCategories().then(setCategories);
-    getBanners("TEMPLATES_TOP").then(setStrips);
-    getBundles().then(setBundles).catch(() => setBundles([]));
+    void getCategories().then(setCategories).catch(() => setCategories([]));
+    void getBanners("TEMPLATES_TOP").then(setStrips).catch(() => setStrips([]));
+    void getBundles().then(setBundles).catch(() => setBundles([]));
   }, []);
 
   useEffect(() => {
     setResult(null);
-    listTemplates(params).then(setResult);
-    if (user) apiFetch<{ data: string[] }>("/me/favorites/ids").then((f) => setFavoriteIds(new Set(f.data))).catch(() => {});
+    let active = true;
+    listTemplates(params).then((data) => { if (active) setResult(data); }).catch(() => { if (active) setResult({ data: [], facets: { sizes: [] }, pagination: { page: 1, pageSize: 24, total: 0, totalPages: 1 } }); });
+    if (user) apiFetch<{ data: string[] }>("/me/favorites/ids").then((f) => { if (active) setFavoriteIds(new Set(f.data)); }).catch(() => {});
+    return () => { active = false; };
   }, [params, user]);
 
   const q = params.get("q");
@@ -75,9 +78,9 @@ export function Templates() {
         total={total}
       />
 
-      {result && result.data.length > 0 ? (
+      {!result ? <TemplateCardSkeletons count={8} /> : result.data.length > 0 ? (
         <TemplateGrid templates={result.data} priorityCount={4} favoriteIds={favoriteIds} />
-      ) : result ? (
+      ) : (
         <div className="flex flex-col items-center gap-3 rounded-md bg-surface py-16 text-center">
           <SearchX className="size-8 text-muted-foreground" aria-hidden />
           <p className="font-medium">No templates match your search.</p>
@@ -86,7 +89,7 @@ export function Templates() {
             <Link to="/templates">Browse all templates</Link>
           </Button>
         </div>
-      ) : null}
+      )}
 
       {totalPages > 1 && (
         <nav className="flex items-center justify-center gap-3" aria-label="Pagination">

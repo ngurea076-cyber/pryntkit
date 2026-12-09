@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/api";
 import { getOrders, type OrderRow } from "@/lib/dashboard";
 import { paymentReconciliationPath } from "@/lib/payments";
 import { Link } from "react-router-dom";
+import { RowSkeletons } from "@/components/loading/skeletons";
 
 const dateFormat = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" });
 const money = (cents: number, currency: string) =>
@@ -53,7 +54,7 @@ export function Payments() {
       <PageHeading title="Payment history" description="Receipts for your template and bundle purchases." />
       {message && <p className="mb-4 text-sm text-muted-foreground" role="status">{message}</p>}
       {data === null ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <RowSkeletons count={5} />
       ) : rows.length === 0 ? (
         <EmptyState title="No payments yet" body="Your receipts will appear here after your first purchase." />
       ) : (

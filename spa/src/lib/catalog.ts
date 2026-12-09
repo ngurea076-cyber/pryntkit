@@ -1,4 +1,5 @@
 import { api } from "./api";
+import { publicCache } from "./public-cache";
 
 /** Public catalog types (mirror of the original frontend's shapes). */
 export interface TemplateCard {
@@ -74,20 +75,18 @@ export function mapCard(r: any): TemplateCard {
 }
 
 export async function getCategories(): Promise<CategorySummary[]> {
-  try {
-    return await api.get<CategorySummary[]>("/categories");
-  } catch {
-    return [];
-  }
+  return publicCache("catalog:categories", async () => {
+    try { return await api.get<CategorySummary[]>("/categories"); } catch { return []; }
+  });
 }
 
 export async function getFeaturedTemplates(limit = 8): Promise<TemplateCard[]> {
-  try {
-    const rows = await api.get<any[]>(`/templates/featured?limit=${limit}`);
-    return rows.map(mapCard);
-  } catch {
-    return [];
-  }
+  return publicCache(`catalog:featured:${limit}`, async () => {
+    try {
+      const rows = await api.get<any[]>(`/templates/featured?limit=${limit}`);
+      return rows.map(mapCard);
+    } catch { return []; }
+  });
 }
 
 export async function listTemplates(params: URLSearchParams): Promise<TemplateList> {
@@ -106,12 +105,11 @@ export async function listTemplates(params: URLSearchParams): Promise<TemplateLi
     else q.set(k, v);
   }
 
-  const res = await api.get<{ data: any[]; facets?: { sizes: { value: string; count: number }[] }; pagination: { page: number; pageSize: number; total: number; totalPages: number } }>(`/templates?${q.toString()}`);
-  return {
-    data: res.data.map(mapCard),
-    facets: res.facets ?? { sizes: [] },
-    pagination: res.pagination,
-  };
+  const query = q.toString();
+  return publicCache(`catalog:list:${query}`, async () => {
+    const res = await api.get<{ data: any[]; facets?: { sizes: { value: string; count: number }[] }; pagination: { page: number; pageSize: number; total: number; totalPages: number } }>(`/templates?${query}`);
+    return { data: res.data.map(mapCard), facets: res.facets ?? { sizes: [] }, pagination: res.pagination };
+  }, 10_000);
 }
 
 export async function getTemplate(slug: string): Promise<TemplateDetail> {

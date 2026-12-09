@@ -8,6 +8,7 @@ import { TemplatePurchasePanel } from "@/components/checkout/template-purchase-p
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { formatDimensions, formatPrice, getTemplate, type TemplateDetail as Detail } from "@/lib/catalog";
+import { Skeleton } from "@pryntkit/ui/components/primitives";
 
 export function TemplateDetail() {
   const { slug } = useParams();
@@ -17,7 +18,10 @@ export function TemplateDetail() {
 
   useEffect(() => {
     if (!slug) return;
-    getTemplate(slug).then(setT).catch(() => setT(false));
+    let active = true;
+    setT(null);
+    getTemplate(slug).then((template) => { if (active) setT(template); }).catch(() => { if (active) setT(false); });
+    return () => { active = false; };
   }, [slug]);
 
   useEffect(() => {
@@ -41,7 +45,7 @@ export function TemplateDetail() {
     if (user) apiFetch<{ data: string[] }>("/me/favorites/ids").then((f) => setFavoriteIds(new Set(f.data))).catch(() => {});
   }, [user]);
 
-  if (t === null || loading) return <div className="flex min-h-[60vh] items-center justify-center text-muted-foreground">Loading...</div>;
+  if (t === null || loading) return <div className="mx-auto grid max-w-[1280px] gap-6 px-4 py-8 sm:px-8 lg:grid-cols-2"><Skeleton className="aspect-[4/3] w-full rounded-[24px]" /><div className="grid content-start gap-5"><Skeleton className="h-8 w-4/5" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-40 w-full" /><Skeleton className="h-12 w-full rounded-xl" /></div></div>;
   if (t === false) return <div className="mx-auto max-w-2xl px-4 py-24 text-center text-muted-foreground">Template not found. <Link to="/templates" className="text-primary">Browse templates</Link></div>;
 
   const session = !!user;

@@ -1,0 +1,1 @@
+const t=e=>new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES",maximumFractionDigits:0}).format(e/100),a=new Intl.DateTimeFormat("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"}),i=e=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Nairobi"}).format(e);export{a as d,t as k,i as n};

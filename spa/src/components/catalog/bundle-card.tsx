@@ -16,6 +16,7 @@ export function BundleCard({ bundle: b }: { bundle: Bundle }) {
               src={t.thumbnailUrl}
               alt=""
               loading="lazy"
+              decoding="async"
               className={
                 i === 1
                   ? "relative z-10 max-h-[78%] max-w-[40%] object-contain shadow-lg transition-transform duration-300 group-hover:-translate-y-1"
