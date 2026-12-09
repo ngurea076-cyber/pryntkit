@@ -2,17 +2,17 @@ import { Button } from "@pryntkit/ui/components/button";
 import { Check, ChevronLeft, ChevronRight, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { type Banner, safeColor } from "@/lib/banners";
+import { type Banner, safeColor, trackBannerEvent } from "@/lib/banners";
 
 function BannerLink({ banner, className }: { banner: Banner; className?: string }) {
   if (!banner.ctaHref || !banner.ctaLabel) return null;
   const external = banner.ctaHref.startsWith("https://");
   return external ? (
-    <a href={banner.ctaHref} rel="noopener noreferrer" target="_blank" className={className}>
+    <a href={banner.ctaHref} rel="noopener noreferrer" target="_blank" className={className} onClick={() => trackBannerEvent(banner.id, "click")}>
       {banner.ctaLabel}
     </a>
   ) : (
-    <Link to={banner.ctaHref} className={className}>
+    <Link to={banner.ctaHref} className={className} onClick={() => trackBannerEvent(banner.id, "click")}>
       {banner.ctaLabel}
     </Link>
   );
@@ -20,6 +20,7 @@ function BannerLink({ banner, className }: { banner: Banner; className?: string 
 
 /** Thin bar above the header (first active announcement). */
 export function AnnouncementBar({ banner }: { banner: Banner }) {
+  useEffect(() => { trackBannerEvent(banner.id, "impression"); }, [banner.id]);
   return (
     <div
       role="region"
@@ -36,6 +37,7 @@ export function AnnouncementBar({ banner }: { banner: Banner }) {
 
 /** Full-width promotional panel (homepage). */
 export function PromoPanel({ banner }: { banner: Banner }) {
+  useEffect(() => { trackBannerEvent(banner.id, "impression"); }, [banner.id]);
   const bg = safeColor(banner.backgroundColor, "#0b4fd9");
   const fg = safeColor(banner.textColor, "#ffffff");
   return (
@@ -58,6 +60,7 @@ export function PromoPanel({ banner }: { banner: Banner }) {
 
 /** Slim strip above listings. */
 export function StripBanner({ banner }: { banner: Banner }) {
+  useEffect(() => { trackBannerEvent(banner.id, "impression"); }, [banner.id]);
   return (
     <div
       className="flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4"
@@ -89,11 +92,13 @@ export function DashboardBannerCarousel({ banners }: { banners: Banner[] }) {
   }, [banners.length]);
 
   useEffect(() => setCopied(false), [index]);
+  useEffect(() => { if (banner) trackBannerEvent(banner.id, "impression"); }, [banner?.id]);
 
   if (!banner?.imageUrl) return null;
 
   async function copyCoupon() {
     if (!banner.couponCode) return;
+    trackBannerEvent(banner.id, "click");
     try {
       await navigator.clipboard.writeText(banner.couponCode);
       setCopied(true);

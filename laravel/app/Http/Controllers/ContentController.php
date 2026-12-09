@@ -255,11 +255,31 @@ class ContentController extends Controller
 
     public function adminBanners(): JsonResponse
     {
+        $stats = DB::table('site_banner_events')
+            ->select('banner_id', 'event_type', DB::raw('COUNT(*) as total'))
+            ->groupBy('banner_id', 'event_type')->get()->groupBy('banner_id');
         return response()->json(
             SiteBanner::query()->orderBy('sort_order')->get()->map(fn (SiteBanner $b) => [
                 ...$this->bannerArray($b), 'isActive' => $b->is_active, 'sortOrder' => $b->sort_order,
+                'impressions' => (int) ($stats->get($b->id, collect())->firstWhere('event_type', 'impression')->total ?? 0),
+                'clicks' => (int) ($stats->get($b->id, collect())->firstWhere('event_type', 'click')->total ?? 0),
+                'conversionRate' => ($views = (int) ($stats->get($b->id, collect())->firstWhere('event_type', 'impression')->total ?? 0)) > 0
+                    ? round(((int) ($stats->get($b->id, collect())->firstWhere('event_type', 'click')->total ?? 0)) / $views * 100, 1)
+                    : 0,
             ])->all()
         );
+    }
+
+    public function recordBannerEvent(Request $request, SiteBanner $banner): JsonResponse
+    {
+        $data = $request->validate(['event' => ['required', Rule::in(['impression', 'click'])]]);
+        DB::table('site_banner_events')->insert([
+            'banner_id' => $banner->id,
+            'event_type' => $data['event'],
+            'created_at' => now(),
+        ]);
+
+        return response()->json(['ok' => true], 202);
     }
 
     public function createBanner(Request $request): JsonResponse

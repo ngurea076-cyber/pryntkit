@@ -21,6 +21,9 @@ interface Banner {
   audienceDays: number;
   isActive: boolean;
   sortOrder: number;
+  impressions?: number;
+  clicks?: number;
+  conversionRate?: number;
 }
 
 const PLACEMENTS = ["DASHBOARD", "ANNOUNCEMENT_BAR", "HOME_PROMO", "TEMPLATES_TOP"];
@@ -88,7 +91,7 @@ export function AdminBanners() {
           <div key={b.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
             <div className="flex min-w-0 items-center gap-3">
               {b.imageUrl && <img src={b.imageUrl} alt="" className="size-14 shrink-0 rounded-lg object-cover" />}
-              <div className="min-w-0"><p className="truncate font-medium">{b.title}</p><p className="text-xs text-muted-foreground">{b.placement} · {b.placement === "DASHBOARD" ? (AUDIENCES.find((a) => a.value === b.audience)?.label ?? b.audience) : ""} · {b.isActive ? "active" : "hidden"}</p></div>
+              <div className="min-w-0"><p className="truncate font-medium">{b.title}</p><p className="text-xs text-muted-foreground">{b.placement} · {b.placement === "DASHBOARD" ? (AUDIENCES.find((a) => a.value === b.audience)?.label ?? b.audience) : ""} · {b.isActive ? "active" : "hidden"}</p><p className="text-xs text-muted-foreground">{(b.impressions ?? 0).toLocaleString()} views · {(b.clicks ?? 0).toLocaleString()} clicks · {(b.conversionRate ?? 0).toFixed(1)}% conversion</p></div>
             </div>
             <div className="flex shrink-0 gap-2">
               <button onClick={() => { setError(null); setEditing({ ...b }); }} className="rounded-full bg-secondary px-3 py-1 text-xs">Edit</button>
@@ -112,6 +115,7 @@ export function AdminBanners() {
             <Field label={isDashboard ? "Banner image URL" : "Image URL (optional)"}>
               <Input type="url" placeholder="https://…" value={editing.imageUrl ?? ""} onChange={(e) => setEditing({ ...editing, imageUrl: e.target.value })} />
               {editing.imageUrl && <img src={editing.imageUrl} alt="Banner preview" className="mt-2 max-h-40 w-full rounded-xl object-cover" />}
+              <p className="mt-1 text-xs text-muted-foreground">Recommended: 1600 × 600 px (8:3 landscape). Keep key text near the centre so it stays visible on mobile crops.</p>
             </Field>
 
             {isDashboard ? <>

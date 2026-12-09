@@ -243,11 +243,11 @@ export function Designs() {
 
   useEffect(() => {
     let active = true;
-    getDashboardBanners().then((data) => { if (active) setDashboardBanners(data); }).catch(() => {});
+    getDashboardBanners(user?.id).then((data) => { if (active) setDashboardBanners(data); }).catch(() => {});
     getDesigns().then((data) => { if (active) setDesigns(data); }).catch(() => { if (active) setDesigns([]); });
     getBundles().then((data) => { if (active) setBundles(data); }).catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [user?.id]);
 
   // Load secondary tabs only when the user opens them; first dashboard visit needs just designs.
   useEffect(() => {

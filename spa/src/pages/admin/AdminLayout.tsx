@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
 import { can } from "../../lib/permissions";
 import { Section, Spinner } from "../../components/ui";
+import { GroupedNav, type NavEntry } from "../../components/layout/grouped-nav";
 
 const groups: { heading: string; items: { to: string; label: string; resource: string; action: string }[] }[] = [
   {
@@ -54,28 +55,18 @@ export function AdminLayout() {
 
   if (loading || !user?.isStaff) return <Spinner />;
 
+  const entries: NavEntry[] = groups.flatMap((group) => {
+    const items = group.items.filter((item) => can(user.roles, item.resource, item.action)).map((item) => ({ href: item.to, label: item.label }));
+    return items.length ? [{ label: group.heading, items }] : [];
+  });
+
   return (
     <Section className="grid gap-8 py-8 md:grid-cols-[210px_1fr]">
       <aside className="h-fit">
         <NavLink to="/admin" end className={({ isActive }) => `mb-4 block text-sm font-medium ${isActive ? "text-primary" : "hover:text-primary"}`}>
           Overview
         </NavLink>
-        {groups.map((g) => {
-          const items = g.items.filter((i) => can(user.roles, i.resource, i.action));
-          if (items.length === 0) return null;
-          return (
-            <div key={g.heading} className="mb-5">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.heading}</p>
-              <nav className="grid gap-1">
-                {items.map((i) => (
-                  <NavLink key={i.to} to={i.to} className={({ isActive }) => `rounded-lg px-3 py-1.5 text-sm ${isActive ? "bg-secondary text-primary" : "hover:bg-secondary"}`}>
-                    {i.label}
-                  </NavLink>
-                ))}
-              </nav>
-            </div>
-          );
-        })}
+        <GroupedNav entries={entries} storageKey="pryntkit-admin-nav" ariaLabel="Admin navigation" rootHref="/admin" />
       </aside>
       <div className="min-w-0">
         <Outlet />

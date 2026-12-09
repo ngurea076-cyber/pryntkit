@@ -101,6 +101,7 @@ Route::get('settings/{key}', [ContentController::class, 'setting']);
 Route::get('blog', [ContentController::class, 'blogIndex']);
 Route::get('blog/{slug}', [ContentController::class, 'blogShow']);
 Route::get('banners', [ContentController::class, 'banners']);
+Route::post('banners/{banner}/events', [ContentController::class, 'recordBannerEvent'])->middleware('throttle:120,1');
 Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:5,1');
 Route::get('offers', [App\Http\Controllers\OfferController::class, 'index']);
 
