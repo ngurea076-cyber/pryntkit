@@ -62,7 +62,7 @@ export function FavoriteButton({
         className,
       )}
     >
-      <Heart className={cn("size-4", favorited && "fill-current text-destructive", error && "text-destructive")} aria-hidden />
+      <Heart className={cn("size-4", favorited && "fill-current text-[#EE008E]", error && "text-destructive")} aria-hidden />
       {withLabel && (favorited ? savedLabel : addLabel)}
     </button>
   );

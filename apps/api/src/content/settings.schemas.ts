@@ -84,8 +84,18 @@ export const DEFAULT_TOOLS: z.infer<typeof toolsSchema> = {
 };
 
 // ── Homepage hero images ─────────────────────────────────────────
-export const heroSchema = z.object({ left: imageUrl, center: imageUrl, right: imageUrl });
-export const DEFAULT_HERO: z.infer<typeof heroSchema> = { left: null, center: null, right: null };
+export const heroSchema = z.object({
+  logo: imageUrl,
+  left: imageUrl,
+  center: imageUrl,
+  right: imageUrl,
+  categories: z.array(z.object({
+    id: z.enum(["posters", "flyers", "business-cards", "invitations", "social-media", "certificates", "menus", "stickers"]),
+    label: z.string().trim().min(1).max(40),
+    image: imageUrl,
+  })).max(8).default([]),
+});
+export const DEFAULT_HERO: z.infer<typeof heroSchema> = { logo: null, left: null, center: null, right: null, categories: [] };
 
 export const SETTINGS = {
   "print.catalog": { schema: printCatalogSchema, fallback: DEFAULT_PRINT_CATALOG, permission: { printCatalog: ["manage"] }, readPermission: { printCatalog: ["read"] } },

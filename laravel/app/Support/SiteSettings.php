@@ -46,7 +46,7 @@ class SiteSettings
             'nav.tools' => ['tools' => [
                 ['id' => 'knockout', 'label' => 'Knockout', 'description' => 'Remove photo backgrounds in one click', 'icon' => 'eraser', 'href' => null],
             ]],
-            'home.hero' => ['left' => null, 'center' => null, 'right' => null],
+            'home.hero' => ['logo' => null, 'left' => null, 'center' => null, 'right' => null, 'categories' => []],
             default => [],
         };
     }
@@ -85,9 +85,14 @@ class SiteSettings
                 'tools.*.href' => ['nullable', 'string', 'max:500'],
             ],
             'home.hero' => [
+                'logo' => ['nullable', 'string', 'max:500'],
                 'left' => ['nullable', 'string', 'max:500'],
                 'center' => ['nullable', 'string', 'max:500'],
                 'right' => ['nullable', 'string', 'max:500'],
+                'categories' => ['present', 'array', 'max:8'],
+                'categories.*.id' => ['required', 'string', 'in:posters,flyers,business-cards,invitations,social-media,certificates,menus,stickers'],
+                'categories.*.label' => ['required', 'string', 'max:40'],
+                'categories.*.image' => ['nullable', 'string', 'max:500'],
             ],
             default => throw ValidationException::withMessages(['key' => ['Unknown setting']]),
         };

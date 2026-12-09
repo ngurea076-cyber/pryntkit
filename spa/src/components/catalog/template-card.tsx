@@ -77,7 +77,7 @@ export function TemplateCard({
                   }
                 }
               }}
-              className="-mr-1 grid size-7 shrink-0 place-items-center rounded-full text-slate-500 transition-colors hover:bg-primary/10 hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="-mr-1 grid size-7 shrink-0 place-items-center rounded-full text-[#EE008E] transition-colors hover:bg-[#EE008E]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EE008E]"
             ><Share2 className="size-4" aria-hidden /></button>}
           </div>
           <div className="flex min-w-0 items-center justify-between gap-1">
@@ -86,9 +86,7 @@ export function TemplateCard({
           </div>
         </div>
       </div>
-      {favorited !== undefined && (
-        <FavoriteButton templateId={template.id} initial={favorited} className="absolute right-2 top-2 size-8 border border-white/80 bg-white/95 text-slate-500 shadow-sm hover:text-rose-500 sm:right-3 sm:top-3" />
-      )}
+      <FavoriteButton templateId={template.id} initial={favorited ?? false} className="absolute right-2 top-2 z-20 size-8 border border-white/80 bg-white/95 text-slate-500 shadow-sm hover:text-rose-500 sm:right-3 sm:top-3" />
     </div>
   );
 }

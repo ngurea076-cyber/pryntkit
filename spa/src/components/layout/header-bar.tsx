@@ -18,9 +18,7 @@ interface HeaderUser {
 /** Menu order: Templates (category panel) · Bundles · Tools (tool cards panel) · Printing · How it works · API docs. */
 const bundlesLink = { href: "/bundles", label: "Bundles" } as const;
 const howItWorksLink = { href: "/#how-it-works", label: "How it works" } as const;
-// PHASE 2 (printing): const printingLink = { href: "/printing", label: "Printing" } as const;
 const apiDocsLink = { href: "/developers", label: "API docs" } as const;
-const primaryLinks = [howItWorksLink, /* printingLink, (PHASE 2 (printing)) */ apiDocsLink] as const;
 
 /** A tool from Admin → Tools. `href: null` = not released yet ("Coming soon", not clickable). */
 export interface HeaderTool {
@@ -53,7 +51,6 @@ const browseLinks = [
   { href: "/templates?access=free", label: "Free templates" },
   { href: "/templates?access=premium", label: "Premium templates" },
   { href: "/templates?sort=newest", label: "New arrivals" },
-  { href: "/bundles", label: "Bundles" },
   { href: "/offers", label: "Offers" },
 ] as const;
 
@@ -88,7 +85,7 @@ export function HeaderBar({
   const [panel, setPanel] = useState<"templates" | "bundles" | "tools" | null>(null);
   const panelOpen = panel !== null;
   const [menuOpen, setMenuOpen] = useState(false);
-  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [mobileSubmenu, setMobileSubmenu] = useState<"templates" | "bundles" | "tools" | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Close menus on navigation.
@@ -135,18 +132,19 @@ export function HeaderBar({
             onClick={() => openPanel("templates")}
           >
             Templates
+            <ChevronDown className={cn("ml-1 size-4 transition-transform", panel === "templates" && "rotate-180")} aria-hidden />
           </button>
-          <Link
-            to={bundlesLink.href}
+          <button
+            type="button"
             className={cn(navItem, panel === "bundles" && "text-primary-text")}
             aria-expanded={panel === "bundles"}
             aria-controls="bundles-panel"
             onMouseEnter={() => openPanel("bundles")}
-            onFocus={() => openPanel("bundles")}
+            onClick={() => openPanel("bundles")}
           >
             {bundlesLink.label}
-          </Link>
-          {tools.length > 0 && (
+            <ChevronDown className={cn("ml-1 size-4 transition-transform", panel === "bundles" && "rotate-180")} aria-hidden />
+          </button>
           <button
             type="button"
             className={cn(navItem, "inline-flex items-center gap-1", panel === "tools" && "text-primary-text")}
@@ -158,10 +156,7 @@ export function HeaderBar({
             Tools
             <ChevronDown className={cn("size-4 transition-transform", panel === "tools" && "rotate-180")} aria-hidden />
           </button>
-          )}
-          <Link to="/dashboard/print-orders" className={navItem} onMouseEnter={scheduleClose}>
-            Print orders
-          </Link>
+          <Link to="/printing" className={navItem} onMouseEnter={scheduleClose}>Printing</Link>
           <Link to={howItWorksLink.href} className={navItem} onMouseEnter={scheduleClose}>
             {howItWorksLink.label}
           </Link>
@@ -185,14 +180,14 @@ export function HeaderBar({
           </>}
           <Link
             to="/templates"
-            className="ml-2 hidden h-12 items-center rounded-full bg-primary px-7 text-[15px] font-medium text-primary-foreground shadow-[0_8px_20px_-8px_rgb(4_171_239/0.7)] transition-colors hover:bg-primary-hover lg:inline-flex"
+            className="ml-2 hidden h-12 items-center rounded-full bg-primary px-7 text-[15px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover lg:inline-flex"
           >
             Start creating
           </Link>
           <button
             type="button"
             aria-label="Open menu"
-            className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_20px_-8px_rgb(4_171_239/0.7)] transition-colors hover:bg-primary-hover lg:hidden"
+            className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary-hover lg:hidden"
             onClick={() => setMenuOpen(true)}
           >
             <Menu className="size-5" />
@@ -309,62 +304,31 @@ export function HeaderBar({
             </div>
             <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">Site navigation</DialogPrimitive.Description>
-            {/* Browse links (incl. Bundles), Tools (collapsed), Printing, then How it works and API docs. No category list. */}
-            <nav aria-label="Mobile" className="grid gap-1">
-              {browseLinks.map((l) => (
-                <Link key={l.href} to={l.href} className={mobileItem} onClick={() => setMenuOpen(false)}>
-                  {l.label}
-                  <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-                </Link>
-              ))}
-              {tools.length > 0 && (
-              <div>
-                <button
-                  type="button"
-                  aria-expanded={mobileToolsOpen}
-                  aria-controls="mobile-tools"
-                  onClick={() => setMobileToolsOpen((o) => !o)}
-                  className={cn(mobileItem, "w-full", mobileToolsOpen && "text-primary-text")}
-                >
-                  Tools
-                  <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", mobileToolsOpen && "rotate-180")} aria-hidden />
-                </button>
-                <ul id="mobile-tools" hidden={!mobileToolsOpen} className="mt-1 mb-2 ml-3 grid gap-1 border-l pl-3">
-                  {tools.map((t) => (
-                    <li key={t.label}>
-                      {t.href ? (
-                        <Link to={t.href} className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm hover:bg-secondary hover:text-primary-text">
-                          {t.label}
-                        </Link>
-                      ) : (
-                        <div aria-disabled className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm text-muted-foreground">
-                          {t.label}
-                          <ComingSoon />
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+            {/* Expandable destinations share one open submenu at a time. */}
+            <nav aria-label="Mobile" className="flex min-h-0 flex-1 flex-col">
+              <div className="grid gap-1">
+              <MobileSubmenu title="Templates" id="mobile-templates" open={mobileSubmenu === "templates"} onToggle={() => setMobileSubmenu((current) => current === "templates" ? null : "templates")}>
+                {browseLinks.map((l) => <MobileMenuLink key={l.href} href={l.href} onNavigate={() => setMenuOpen(false)}>{l.label}</MobileMenuLink>)}
+              </MobileSubmenu>
+              <MobileSubmenu title="Bundles" id="mobile-bundles" open={mobileSubmenu === "bundles"} onToggle={() => setMobileSubmenu((current) => current === "bundles" ? null : "bundles")}>
+                <MobileMenuLink href="/bundles" onNavigate={() => setMenuOpen(false)}>All bundles</MobileMenuLink>
+                <MobileMenuLink href="/offers" onNavigate={() => setMenuOpen(false)}>Offers</MobileMenuLink>
+              </MobileSubmenu>
+              <MobileSubmenu title="Tools" id="mobile-tools" open={mobileSubmenu === "tools"} onToggle={() => setMobileSubmenu((current) => current === "tools" ? null : "tools")}>
+                {tools.map((t) => <li key={t.label}>{t.href ? <Link to={t.href} onClick={() => setMenuOpen(false)} className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm hover:bg-secondary hover:text-primary-text">{t.label}</Link> : <span className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm text-muted-foreground">{t.label}<ComingSoon /></span>}</li>)}
+              </MobileSubmenu>
+              <Link to="/printing" className={mobileItem} onClick={() => setMenuOpen(false)}>Printing</Link>
+              <Link to={howItWorksLink.href} className={mobileItem} onClick={() => setMenuOpen(false)}>{howItWorksLink.label}</Link>
+              <Link to={apiDocsLink.href} className={mobileItem} onClick={() => setMenuOpen(false)}>{apiDocsLink.label}</Link>
               </div>
-              )}
-              <Link to="/dashboard/print-orders" className={mobileItem} onClick={() => setMenuOpen(false)}>
-                Print orders
-                <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-              </Link>
-              {primaryLinks.map((l) => (
-                <Link key={l.href} to={l.href} className={mobileItem} onClick={() => setMenuOpen(false)}>
-                  {l.label}
-                  <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+              <div className="mt-auto grid gap-3 border-t pt-5">
+                <Link
+                  to="/templates"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex h-12 items-center justify-center rounded-full bg-primary font-medium text-primary-foreground hover:bg-primary-hover"
+                >
+                  Start creating
                 </Link>
-              ))}
-
-              <Link
-                to="/templates"
-                className="mt-6 flex h-12 items-center justify-center rounded-full bg-primary font-medium text-primary-foreground hover:bg-primary-hover"
-              >
-                Start creating
-              </Link>
-              <div className="mt-6 border-t pt-6">
                 {user ? (
                   <Link to="/dashboard" className="block rounded-xl px-3 py-3 font-medium hover:bg-secondary hover:text-primary-text">
                     My dashboard
@@ -418,6 +382,22 @@ function ToolCard({ tool }: { tool: HeaderTool }) {
       {body}
     </div>
   );
+}
+
+function MobileSubmenu({ title, id, open, onToggle, children }: { title: string; id: string; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <div>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={onToggle} className={cn(mobileItem, "w-full", open && "text-primary-text")}>
+        {title}
+        <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden />
+      </button>
+      <ul id={id} hidden={!open} className="mt-1 mb-2 ml-3 grid gap-1 border-l pl-3">{children}</ul>
+    </div>
+  );
+}
+
+function MobileMenuLink({ href, onNavigate, children }: { href: string; onNavigate: () => void; children: React.ReactNode }) {
+  return <li><Link to={href} onClick={onNavigate} className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm hover:bg-secondary hover:text-primary-text">{children}</Link></li>;
 }
 
 /** Bundle card for the Bundles panel: cover (or a branded stack), name, size and price. */

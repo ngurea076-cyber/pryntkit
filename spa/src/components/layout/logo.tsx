@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { getSetting } from "@/lib/settings";
 
 /** PryntKit mark: three stacked print sheets in brand blues, with the wordmark beside it. */
 export function LogoMark({ className = "size-8" }: { className?: string }) {
@@ -13,13 +15,15 @@ export function LogoMark({ className = "size-8" }: { className?: string }) {
 }
 
 export function Logo({ className }: { className?: string }) {
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  useEffect(() => { let active = true; void getSetting("home.hero").then((setting) => { if (active) setLogoUrl(setting.logo ?? null); }); return () => { active = false; }; }, []);
   return (
     <Link
       to="/"
       aria-label="PryntKit home"
       className={`flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground ${className ?? ""}`}
     >
-      <img src="/images/main-logo.svg" alt="" className="h-8 w-auto max-w-[150px] object-contain" />
+      <img src={logoUrl || "/images/main-logo.svg"} alt="" className="h-8 w-auto max-w-[150px] object-contain" />
     </Link>
   );
 }

@@ -24,10 +24,29 @@ export interface ToolsSetting {
 }
 
 export interface HeroSetting {
+  logo?: string | null;
   left: string | null;
   center: string | null;
   right: string | null;
+  categories?: HeroCategory[];
 }
+
+export interface HeroCategory {
+  id: string;
+  label: string;
+  image: string | null;
+}
+
+export const HERO_CATEGORIES: Pick<HeroCategory, "id" | "label">[] = [
+  { id: "posters", label: "Posters" },
+  { id: "flyers", label: "Flyers" },
+  { id: "business-cards", label: "Business cards" },
+  { id: "invitations", label: "Invitations" },
+  { id: "social-media", label: "Social media" },
+  { id: "certificates", label: "Certificates" },
+  { id: "menus", label: "Menus" },
+  { id: "stickers", label: "Stickers" },
+];
 
 interface SettingTypes {
   "print.catalog": PrintCatalog;
@@ -38,7 +57,7 @@ interface SettingTypes {
 const FALLBACK: SettingTypes = {
   "print.catalog": { items: [], discounts: [], designFee: 0 },
   "nav.tools": { tools: [] },
-  "home.hero": { left: null, center: null, right: null },
+  "home.hero": { logo: null, left: null, center: null, right: null, categories: [] },
 };
 
 export async function getSetting<K extends keyof SettingTypes>(key: K): Promise<SettingTypes[K]> {
