@@ -46,7 +46,7 @@ const exportSizeKey = (size: ExportSize) => `${size.label}|${size.width}|${size.
 
 /** Guest editing (free templates, signed out): the draft lives in this browser until sign-in. */
 export interface GuestMode {
-  /** localStorage key for the draft. */
+  /** Session cache key for explicit guest saves. */
   storageKey: string;
   signInHref: string;
   signUpHref: string;
@@ -159,9 +159,9 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
       }
       const draft: GuestDraft = { values: savedValues, title: s.title.trim() || design.template.title };
       try {
-        localStorage.setItem(guest.storageKey, JSON.stringify(draft));
+        sessionStorage.setItem(guest.storageKey, JSON.stringify(draft));
       } catch {
-        // Storage full or blocked: the edits are still on screen and are sent on sign-in.
+        // Session cache can be unavailable; the edits are still available in memory.
       }
       s.markSaved(s.revision, s.values, s.title);
       return true;
@@ -199,12 +199,12 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
     return store.getState().status === "saved";
   }, [save, store]);
 
-  // Debounced autosave.
+  // Signed-in designs autosave. Guest drafts are saved only from the explicit Save button.
   useEffect(() => {
-    if (status !== "unsaved" || readOnly) return;
+    if (guest || status !== "unsaved" || readOnly) return;
     const timer = setTimeout(() => void flush(), AUTOSAVE_MS);
     return () => clearTimeout(timer);
-  }, [values, state.title, status, flush, readOnly]);
+  }, [values, state.title, status, flush, readOnly, guest]);
 
   // Warn before leaving with unsaved work.
   useEffect(() => {
@@ -296,7 +296,11 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
             <Link to={`/templates/${design.template.slug}`} className="truncate text-xs text-muted-foreground hover:text-foreground">
               {design.template.title} · {design.template.sizeLabel}
             </Link>
-            <SaveIndicator guest={!!guest} status={status} message={state.message} onRetry={() => void flush()} onReload={() => window.location.reload()} />
+            {guest ? (
+              <Button type="button" size="sm" variant="secondary" disabled={status === "saved" || Object.keys(clientErrors).length > 0} onClick={() => void flush()}>
+                {status === "saved" ? "Saved" : "Save"}
+              </Button>
+            ) : <SaveIndicator status={status} message={state.message} onRetry={() => void flush()} onReload={() => window.location.reload()} />}
           </div>
           <input
             aria-label="Design name"
@@ -310,7 +314,8 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
 
         {guest ? (
           <p className="rounded-md bg-surface p-3 text-sm">
-              Free template. Guest photos stay only in this editing session and are not saved to drafts. Download before refreshing or leaving. {guest.downloadWithoutAccount ? "Download without an account." : <> <a href={guest.signInHref} className="font-medium underline underline-offset-4">Sign in</a> to download; your other changes come with you.</>}
+              Guest photos stay only in this editing session and are not saved. Save your text edits for this tab session, and download before refreshing or leaving.
+              {guest.downloadWithoutAccount ? " Download without an account." : <> <a href={guest.signInHref} className="font-medium underline underline-offset-4"> Sign in</a> to download.</>}
           </p>
         ) : readOnly ? (
           <div className="grid gap-2 rounded-md bg-surface p-3 text-sm">
@@ -509,13 +514,11 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
 }
 
 function SaveIndicator({
-  guest,
   status,
   message,
   onRetry,
   onReload,
 }: {
-  guest?: boolean;
   status: SaveStatus;
   message: string | null;
   onRetry: () => void;
@@ -532,7 +535,7 @@ function SaveIndicator({
         <AlertTriangle className="size-3.5 text-destructive" aria-hidden />
       )}
       <span title={message ?? undefined} className={cn(status === "error" || status === "conflict" ? "text-destructive" : undefined)}>
-        {guest && status === "saved" ? "Saved on this device" : STATUS_TEXT[status]}
+        {STATUS_TEXT[status]}
       </span>
       {status === "error" && (
         <button type="button" className="underline" onClick={onRetry}>

@@ -3,6 +3,8 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { FilterSelect } from "./filter-select";
+import { Button } from "@pryntkit/ui/components/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pryntkit/ui/components/dialog";
 
 interface Option {
   value: string;
@@ -43,8 +45,7 @@ const priceOptions: Option[] = [
 ];
 
 /**
- * Minimal catalogue controls: search + Filters toggle + sort on one row, access as text tabs,
- * the detailed filters tucked into a collapsible panel, and active filters as removable chips.
+ * Catalog search with a focused filter dialog, access tabs, and removable active-filter chips.
  */
 export function FilterBar({ categories, sizes, search, total }: FilterBarProps) {
   const navigate = useNavigate();
@@ -79,16 +80,16 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
   return (
     <div className={cn("grid gap-5 transition-opacity", isPending && "opacity-60")} aria-busy={isPending}>
       {/* Toolbar */}
+      <div className="grid gap-3">
       <div className="flex items-center gap-2 sm:gap-3">
         <div className="min-w-0 flex-1">{search}</div>
         <button
           type="button"
           aria-expanded={open}
-          aria-controls="catalog-filters"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => setOpen(true)}
           className={cn(
             "inline-flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
-            open || chips.length ? "border-primary/40 bg-secondary/60 text-primary" : "bg-white hover:border-primary/40 hover:text-primary",
+            chips.length ? "border-primary/40 bg-secondary/60 text-primary" : "bg-white hover:border-primary/40 hover:text-primary",
           )}
         >
           <SlidersHorizontal className="size-4" aria-hidden />
@@ -107,9 +108,22 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
           onChange={(v) => update({ sort: v === "featured" ? "" : v })}
         />
       </div>
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" aria-label="Trending searches">
+        <span className="font-medium text-foreground">Trending:</span>
+        {["Bingwa Sokoni", "Paybill sticker", "Christmas business card"].map((keyword) => (
+          <button key={keyword} type="button" onClick={() => update({ q: keyword })} className="rounded-full border bg-white px-3 py-1.5 transition-colors hover:border-primary/40 hover:text-primary">
+            {keyword}
+          </button>
+        ))}
+      </div>
+      </div>
 
-      {/* Collapsible detail filters */}
-      <div id="catalog-filters" hidden={!open} className="rounded-2xl border bg-surface/60 p-3 sm:p-4">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Filter templates</DialogTitle>
+            <DialogDescription>Choose a category, size, layout, or price range.</DialogDescription>
+          </DialogHeader>
         <div className="grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
           <FilterSelect
             label="Sort"
@@ -136,7 +150,11 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
             }}
           />
         </div>
-      </div>
+          <DialogFooter>
+            <DialogClose asChild><Button variant="secondary">Done</Button></DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Access tabs + count */}
       <div className="flex items-end justify-between gap-4 border-b">

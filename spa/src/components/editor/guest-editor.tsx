@@ -16,7 +16,7 @@ export const guestDraftKey = (templateId: string) => `pryntkit:guest-draft:${tem
 
 function readDraft(templateId: string): GuestDraft | null {
   try {
-    const raw = localStorage.getItem(guestDraftKey(templateId));
+    const raw = sessionStorage.getItem(guestDraftKey(templateId));
     const draft = raw ? (JSON.parse(raw) as GuestDraft) : null;
     return draft && typeof draft.values === "object" && typeof draft.title === "string" ? draft : null;
   } catch {
@@ -24,7 +24,7 @@ function readDraft(templateId: string): GuestDraft | null {
   }
 }
 
-/** Signed-out editing of a free template. The draft is kept in this browser until sign-in. */
+/** Signed-out editing of a free template. Explicitly saved text is held only for this browser tab session. */
 export function GuestEditor({ data }: { data: GuestTemplate }) {
   const { template } = data;
   // The draft is only readable in the browser, so render after mount (avoids a hydration mismatch).
@@ -79,7 +79,7 @@ export function ClaimGuestDraft({ templateId, slug, fields }: { templateId: stri
     })
       .then(({ id }) => {
         try {
-          localStorage.removeItem(guestDraftKey(templateId));
+          sessionStorage.removeItem(guestDraftKey(templateId));
         } catch {}
         navigate(`/designs/${id}`, { replace: true });
       })
