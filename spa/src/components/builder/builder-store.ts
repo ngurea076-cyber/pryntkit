@@ -11,6 +11,8 @@ export interface Snapshot {
 
 export interface BuilderState extends Snapshot {
   page: number;
+  /** Layer selections are scoped to their page and restored when switching back. */
+  pageSelections: Record<string, string[]>;
   /** All selected element ids (multi-select, groups). */
   selectedIds: string[];
   /** The single selected element, or null when nothing or several are selected. */
@@ -43,6 +45,7 @@ export function createBuilderStore(initial: Snapshot) {
   return createStore<BuilderState>()((set, get) => ({
     ...initial,
     page: 0,
+    pageSelections: { [initial.doc.pages[0]?.id ?? "0"]: [] },
     selectedIds: [],
     selectedId: null,
     past: [],
@@ -52,9 +55,25 @@ export function createBuilderStore(initial: Snapshot) {
     preview: null,
     setPreview: (preview) => set({ preview }),
 
-    select: (id) => set({ selectedIds: id ? [id] : [], selectedId: id }),
-    setSelection: (ids) => set({ selectedIds: ids, selectedId: ids.length === 1 ? ids[0]! : null }),
-    setPage: (page) => set({ page, selectedIds: [], selectedId: null }),
+    select: (id) => {
+      const state = get();
+      const ids = id ? [id] : [];
+      const pageId = state.doc.pages[state.page]?.id ?? String(state.page);
+      set({ selectedIds: ids, selectedId: id, pageSelections: { ...state.pageSelections, [pageId]: ids } });
+    },
+    setSelection: (ids) => {
+      const state = get();
+      const pageId = state.doc.pages[state.page]?.id ?? String(state.page);
+      set({ selectedIds: ids, selectedId: ids.length === 1 ? ids[0]! : null, pageSelections: { ...state.pageSelections, [pageId]: ids } });
+    },
+    setPage: (page) => {
+      const state = get();
+      const currentPageId = state.doc.pages[state.page]?.id ?? String(state.page);
+      const nextPageId = state.doc.pages[page]?.id ?? String(page);
+      const pageSelections = { ...state.pageSelections, [currentPageId]: state.selectedIds };
+      const selectedIds = (pageSelections[nextPageId] ?? []).filter((id) => state.doc.pages[page]?.elements.some((element) => element.id === id));
+      set({ page, selectedIds, selectedId: selectedIds.length === 1 ? selectedIds[0]! : null, pageSelections: { ...pageSelections, [nextPageId]: selectedIds } });
+    },
 
     apply: (fn, group) => {
       const { doc, fields, past, revision } = get();
