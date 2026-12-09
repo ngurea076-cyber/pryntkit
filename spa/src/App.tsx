@@ -7,6 +7,7 @@ const Home = lazy(() => import("./pages/Home").then((m) => ({ default: m.Home })
 const Templates = lazy(() => import("./pages/Templates").then((m) => ({ default: m.Templates })));
 const TemplateDetail = lazy(() => import("./pages/TemplateDetail").then((m) => ({ default: m.TemplateDetail })));
 const SharedTemplate = lazy(() => import("./pages/SharedTemplate").then((m) => ({ default: m.SharedTemplate })));
+const DuplicateDesignPage = lazy(() => import("./pages/DesignPages").then((m) => ({ default: m.DuplicateDesignPage })));
 const SignIn = lazy(() => import("./pages/SignIn").then((m) => ({ default: m.SignIn })));
 const SignUp = lazy(() => import("./pages/SignUp").then((m) => ({ default: m.SignUp })));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword").then((m) => ({ default: m.ForgotPassword })));
@@ -86,6 +87,7 @@ export default function App() {
             <Route path="/templates/:slug" element={<TemplateDetail />} />
             <Route path="/templates/:slug/edit" element={<GuestEditPage />} />
             <Route path="/shared/:slug" element={<SharedTemplate />} />
+            <Route path="/designs/:id/duplicate" element={<DuplicateDesignPage />} />
             <Route path="/designs/:id" element={<DesignEditorPage />} />
             <Route path="/builder/:id" element={<BuilderPage />} />
             <Route path="/design-studio/:id" element={<DesignStudioPage />} />

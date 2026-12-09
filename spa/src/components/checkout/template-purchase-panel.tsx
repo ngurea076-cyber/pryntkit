@@ -1,6 +1,6 @@
 import { Button } from "@pryntkit/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { CustomizeButton } from "@/components/catalog/customize-button";
 import { apiFetch } from "@/lib/api";
 import { formatPrice, type TemplateDetail } from "@/lib/catalog";
@@ -11,7 +11,11 @@ const dateFormat = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeS
 
 /** Purchase / customize actions for the template page (entitlement-aware). */
 export function TemplatePurchasePanel({ template: t, signedIn }: { template: TemplateDetail; signedIn: boolean }) {
-  const signInHref = `/sign-in?next=${encodeURIComponent(`/templates/${t.slug}?purchase=1`)}`;
+  const [searchParams] = useSearchParams();
+  const duplicateDesignId = searchParams.get("duplicateDesign");
+  const returnAfterPurchase = duplicateDesignId ? `/designs/${encodeURIComponent(duplicateDesignId)}/duplicate` : `/templates/${t.slug}/edit`;
+  const signInNext = duplicateDesignId ? `/templates/${t.slug}?purchase=1&duplicateDesign=${encodeURIComponent(duplicateDesignId)}` : `/templates/${t.slug}?purchase=1`;
+  const signInHref = `/sign-in?next=${encodeURIComponent(signInNext)}`;
   const isPremium = t.customizable && t.access === "premium" && signedIn;
 
   const access = useQuery({
@@ -56,6 +60,11 @@ export function TemplatePurchasePanel({ template: t, signedIn }: { template: Tem
 
   const enabled = payments.data?.enabled ?? false;
   const acc = access.data;
+
+  if (duplicateDesignId) {
+    if (!enabled) return <p className="rounded-md bg-surface px-4 py-3 text-center text-sm text-foreground/80">Online payments aren&apos;t switched on yet. <Link to="/contact?topic=payments" className="underline">Contact us</Link> to purchase a separate copy.</p>;
+    return <PurchaseBox kind="template" id={t.id} verb={`Pay for a separate copy (${t.accessDays}-day access)`} accessNote={`Regular price ${formatPrice(t)}`} continueTo={returnAfterPurchase} />;
+  }
 
   if (acc?.active) {
     return (

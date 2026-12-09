@@ -10,6 +10,7 @@ use App\Services\AccessService;
 use App\Support\DesignSchema;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DesignController extends Controller
 {
@@ -55,6 +56,11 @@ class DesignController extends Controller
                 : 'You do not have access to this template.');
         }
 
+        $existing = Design::query()->where('user_id', $request->user()->id)->where('template_id', $template->id)->orderByDesc('updated_at')->first();
+        if ($existing) {
+            return response()->json($this->detail($request, $existing->load('template')));
+        }
+
         // Carried-over guest values must still be valid for this version; otherwise start fresh.
         $fields = $template->currentVersion->fields ?? [];
         $values = $data['values'] ?? [];
@@ -74,6 +80,42 @@ class DesignController extends Controller
         ]);
 
         return response()->json($this->detail($request, $design->load('template')), 201);
+    }
+
+    /** Create an independent copy; a paid template copy consumes a distinct, newly paid order item. */
+    public function duplicate(Request $request, Design $design): JsonResponse
+    {
+        $this->authorizeOwner($request, $design);
+        $template = $design->template;
+        abort_if(! $template, 404, 'Template not found.');
+        abort_unless($this->access->canOpenForEditing($request->user(), $template), 403, 'You need active access to duplicate this design.');
+
+        $orderItemId = null;
+        if ($template->access === 'PREMIUM' && ! $request->user()->isStaff() && $template->owner_id !== $request->user()->id) {
+            $usedReceipts = Design::query()->whereNotNull('duplicate_order_item_id')->select('duplicate_order_item_id');
+            $orderItemId = DB::table('order_items')
+                ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                ->where('order_items.template_id', $template->id)
+                ->where('orders.user_id', $request->user()->id)
+                ->where('orders.status', 'PAID')
+                ->where('orders.paid_at', '>', $design->created_at)
+                ->whereNotIn('order_items.id', $usedReceipts)
+                ->orderByDesc('orders.paid_at')->value('order_items.id');
+            abort_if(! $orderItemId, 402, 'A new purchase is required to duplicate this premium design.');
+        }
+
+        $copy = Design::create([
+            'user_id' => $request->user()->id,
+            'template_id' => $design->template_id,
+            'template_version_id' => $design->template_version_id,
+            'folder_id' => $design->folder_id,
+            'title' => $design->title.' (Copy)',
+            'values' => (object) $design->values,
+            'revision' => 1,
+            'duplicate_order_item_id' => $orderItemId,
+        ]);
+
+        return response()->json($this->detail($request, $copy->load('template')), 201);
     }
 
     public function show(Request $request, Design $design): JsonResponse

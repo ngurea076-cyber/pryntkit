@@ -1,6 +1,6 @@
 import { Button } from "@pryntkit/ui/components/button";
 import { Input } from "@pryntkit/ui/components/input";
-import { Bell, Check, Clock3, Gift, Printer, Search, Share2, Trash2, Trophy } from "lucide-react";
+import { Bell, Check, Clock3, Copy, Gift, Printer, Search, Share2, Trash2, Trophy } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -171,11 +171,15 @@ const matchesQuery = (query: string, ...values: (string | null | undefined)[]) =
 function DesignCards({
   designs,
   onDelete,
+  onDuplicate,
   deletingId,
+  duplicatingId,
 }: {
   designs: DesignSummary[];
   onDelete: (id: string) => void;
+  onDuplicate: (design: DesignSummary) => void;
   deletingId: string | null;
+  duplicatingId: string | null;
 }) {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
@@ -192,6 +196,16 @@ function DesignCards({
               </p>
             </div>
           </Link>
+          <button
+            type="button"
+            aria-label={`Duplicate ${design.title}`}
+            title={design.template?.access === "premium" ? "Duplicate (new purchase required)" : "Duplicate design"}
+            disabled={duplicatingId === design.id}
+            onClick={(event) => { event.preventDefault(); event.stopPropagation(); onDuplicate(design); }}
+            className="absolute top-2 left-2 z-10 grid size-8 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50"
+          >
+            <Copy className="size-4" aria-hidden />
+          </button>
           <button
             type="button"
             aria-label={`Delete ${design.title}`}
@@ -216,6 +230,7 @@ export function Designs() {
   const [searchText, setSearchText] = useState("");
   const [designs, setDesigns] = useState<DesignSummary[] | null>(null);
   const [deletingDesignId, setDeletingDesignId] = useState<string | null>(null);
+  const [duplicatingDesignId, setDuplicatingDesignId] = useState<string | null>(null);
   const [designDeleteError, setDesignDeleteError] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<TemplateCard[] | null>(null);
   const [shared, setShared] = useState<{ data: SharedCard[]; verificationRequired: boolean } | null>(null);
@@ -290,6 +305,24 @@ export function Designs() {
       setDesignDeleteError("This design could not be deleted. Please try again.");
     } finally {
       setDeletingDesignId(null);
+    }
+  }
+
+  async function duplicateDesign(design: DesignSummary) {
+    if (!design.template) return;
+    if (design.template.access === "premium") {
+      window.location.assign(`/templates/${encodeURIComponent(design.template.slug)}?purchase=1&duplicateDesign=${encodeURIComponent(design.id)}`);
+      return;
+    }
+    setDuplicatingDesignId(design.id);
+    setDesignDeleteError(null);
+    try {
+      const copy = await api.post<{ id: string }>(`/designs/${encodeURIComponent(design.id)}/duplicate`);
+      setDesigns((current) => current ? [{ ...design, id: copy.id, title: `${design.title} (Copy)`, updatedAt: new Date().toISOString() }, ...current] : current);
+    } catch {
+      setDesignDeleteError("This design could not be duplicated. Please try again.");
+    } finally {
+      setDuplicatingDesignId(null);
     }
   }
 
@@ -371,7 +404,7 @@ export function Designs() {
         {loading ? (
           tab === "all" ? <DesignCardSkeletons count={8} /> : <TemplateCardSkeletons count={8} />
         ) : tab === "all" ? (
-          designRows.length ? <><DesignCards designs={designRows} onDelete={deleteDesign} deletingId={deletingDesignId} />{designDeleteError && <p role="alert" className="text-sm text-destructive">{designDeleteError}</p>}</> : emptyState("No designs yet", "Customize a template and your saved designs will appear here.")
+          designRows.length ? <><DesignCards designs={designRows} onDelete={deleteDesign} onDuplicate={duplicateDesign} deletingId={deletingDesignId} duplicatingId={duplicatingDesignId} />{designDeleteError && <p role="alert" className="text-sm text-destructive">{designDeleteError}</p>}</> : emptyState("No designs yet", "Customize a template and your saved designs will appear here.")
         ) : tab === "favorites" ? (
           favoriteRows.length ? <TemplateGrid templates={favoriteRows} favoriteIds={favoriteIds} /> : emptyState("No favorites yet", "Save templates with the heart button to find them here.")
         ) : shared?.verificationRequired ? (

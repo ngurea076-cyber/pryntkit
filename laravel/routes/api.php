@@ -183,6 +183,7 @@ Route::middleware(['web', 'auth:web'])->group(function () {
     // Designs.
     Route::get('me/designs', [DesignController::class, 'index']);
     Route::post('designs', [DesignController::class, 'store']);
+    Route::post('designs/{design}/duplicate', [DesignController::class, 'duplicate'])->middleware('throttle:10,1');
     Route::get('designs/{design}', [DesignController::class, 'show']);
     Route::put('designs/{design}', [DesignController::class, 'update']);
     Route::patch('designs/{design}', [DesignController::class, 'update']);
@@ -295,6 +296,8 @@ Route::prefix('admin')->middleware(['web', 'auth:web'])->group(function () {
 
     // Banners (marketing).
     Route::get('banners', [ContentController::class, 'adminBanners'])->middleware('permission:campaign:read');
+    Route::get('banners/images/sign', [ContentController::class, 'bannerImageSign'])->middleware('permission:campaign:manage');
+    Route::post('banners/images/register', [ContentController::class, 'registerBannerImage'])->middleware(['permission:campaign:manage', 'throttle:30,1']);
     Route::post('banners', [ContentController::class, 'createBanner'])->middleware('permission:campaign:manage');
     Route::patch('banners/{banner}', [ContentController::class, 'updateBanner'])->middleware('permission:campaign:manage');
     Route::delete('banners/{banner}', [ContentController::class, 'deleteBanner'])->middleware('permission:campaign:manage');

@@ -123,6 +123,23 @@ export function DesignEditorPage() {
   return <EditorErrorBoundary key={`${data.id}:${data.revision}`}><Editor design={data} /></EditorErrorBoundary>;
 }
 
+/** One-time return from checkout: the server consumes the newly paid order item for premium copies. */
+export function DuplicateDesignPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [error, setError] = useState<string | null>(null);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!id || started.current) return;
+    started.current = true;
+    api.post<{ id: string }>(`/designs/${encodeURIComponent(id)}/duplicate`)
+      .then((copy) => navigate(`/designs/${encodeURIComponent(copy.id)}`, { replace: true }))
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "The design could not be duplicated."));
+  }, [id, navigate]);
+  if (error) return <div className="mx-auto grid min-h-[50vh] max-w-lg content-center justify-items-center gap-4 px-4 text-center"><p role="alert" className="text-sm text-destructive">{error}</p><Link to="/dashboard/designs" className="text-sm font-medium text-primary">Return to My designs</Link></div>;
+  return <Loading label="Creating your separate copy…" />;
+}
+
 /**
  * Free templates can be edited without an account (downloading needs sign-in); premium
  * templates go back to their page, where access is bought first. /templates/:slug/edit
