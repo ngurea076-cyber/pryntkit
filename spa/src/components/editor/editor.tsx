@@ -12,7 +12,7 @@ import { exportDocx, exportPdf, exportRaster, imageUrl, saveBlob } from "@/lib/e
 import { Button } from "@pryntkit/ui/components/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pryntkit/ui/components/dialog";
 import { cn } from "@pryntkit/ui/lib/utils";
-import { AlertTriangle, Check, ChevronLeft, Download, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronLeft, Download, Info, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
@@ -118,8 +118,11 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
   const [resetOpen, setResetOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const [mobileStep, setMobileStep] = useState(0);
   const inFlight = useRef<Promise<boolean> | null>(null);
+  const physical = design.document.physical;
+  const orientation = physical.width === physical.height ? "Square" : physical.width > physical.height ? "Landscape" : "Portrait";
 
   // Live preview: the same renderer the server uses for downloads.
   const resolved = useMemo(() => applyFields(design.document, design.fields, values), [design, values]);
@@ -314,9 +317,14 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
       <aside className="grid content-start gap-6 border-b bg-background p-6 pb-28 lg:h-[calc(100svh-5rem)] lg:overflow-y-auto lg:border-r lg:border-b-0 lg:pb-6">
         <div className="grid gap-1">
           <div className="flex items-center justify-between gap-2">
-            <Link to={`/templates/${design.template.slug}`} className="truncate text-xs text-muted-foreground hover:text-foreground">
-              {design.template.title} · {design.template.sizeLabel}
-            </Link>
+            <div className="flex min-w-0 items-center gap-1">
+              <Link to={`/templates/${design.template.slug}`} className="truncate text-xs text-muted-foreground hover:text-foreground">
+                {design.template.title} · {design.template.sizeLabel}
+              </Link>
+              <Button type="button" size="icon" variant="ghost" className="size-7 shrink-0" aria-label="Template information" onClick={() => setInfoOpen(true)}>
+                <Info />
+              </Button>
+            </div>
             <SaveIndicator status={status} message={state.message} onRetry={() => void flush()} onReload={() => window.location.reload()} />
           </div>
           <input
@@ -440,6 +448,22 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
               </div>
             ))}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={infoOpen} onOpenChange={setInfoOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{design.template.title}</DialogTitle>
+            <DialogDescription>Template specifications</DialogDescription>
+          </DialogHeader>
+          <dl className="grid divide-y rounded-md border px-4 text-sm">
+            <div className="flex items-center justify-between gap-4 py-3"><dt className="text-muted-foreground">Size</dt><dd className="text-right font-medium">{design.template.sizeLabel || "Custom size"}</dd></div>
+            <div className="flex items-center justify-between gap-4 py-3"><dt className="text-muted-foreground">Dimensions</dt><dd className="text-right font-medium">{physical.width} × {physical.height} {physical.unit}</dd></div>
+            <div className="flex items-center justify-between gap-4 py-3"><dt className="text-muted-foreground">Orientation</dt><dd className="text-right font-medium">{orientation}</dd></div>
+            <div className="flex items-center justify-between gap-4 py-3"><dt className="text-muted-foreground">Pages</dt><dd className="text-right font-medium">{design.document.pages.length}</dd></div>
+          </dl>
+          <DialogFooter><DialogClose asChild><Button variant="secondary">Close</Button></DialogClose></DialogFooter>
         </DialogContent>
       </Dialog>
 

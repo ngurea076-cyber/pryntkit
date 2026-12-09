@@ -6,7 +6,7 @@ import { Pill } from "./ui";
 export function TemplateCard({ template }: { template: TemplateCardData }) {
   return (
     <Link
-      to={`/templates/${template.slug}`}
+      to={template.access === "FREE" ? `/templates/${template.slug}/edit` : `/templates/${template.slug}`}
       className="group flex flex-col overflow-hidden rounded-[5px] border border-border bg-card shadow-card transition-shadow hover:shadow-float"
     >
       <div className="relative aspect-[3/4] overflow-hidden bg-surface">

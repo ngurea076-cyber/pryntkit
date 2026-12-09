@@ -16,11 +16,12 @@ export function TemplateCard({
 }) {
   const isNew = !!template.publishedAt && Date.now() - new Date(template.publishedAt).getTime() < 14 * 24 * 60 * 60 * 1000;
   const badge = isNew ? "NEW" : template.isFeatured ? "POPULAR" : template.access === "premium" ? "PREMIUM" : null;
+  const cardHref = href ?? (template.access === "free" ? `/templates/${template.slug}/edit` : `/templates/${template.slug}`);
   // Keep portrait cards consistent and give the footer separate rows for title, size and price.
   return (
     <div className="group relative min-w-0">
       <Link
-        to={href ?? `/templates/${template.slug}`}
+        to={cardHref}
         className="flex h-full flex-col overflow-hidden rounded-[5px] border border-[#edf0f5] bg-white outline-none transition-all duration-200 hover:-translate-y-0.5 hover:border-[#dce5f0] hover:shadow-[0_10px_28px_rgba(23,51,82,.08)] focus-visible:ring-[3px] focus-visible:ring-ring/40"
       >
         <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#f0f6fb]">
