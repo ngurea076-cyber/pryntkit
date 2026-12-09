@@ -56,5 +56,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 }
 
 export function errorText(e: unknown): string {
-  return e instanceof ApiError ? e.message : "Something went wrong";
+  if (e instanceof ApiError) return e.message;
+  if (e instanceof Error && e.message.trim()) return e.message;
+  return "Unexpected error. Check your connection and try again.";
 }

@@ -95,7 +95,7 @@ export function AdminHero() {
           </div>
           <div className="grid gap-2">
             <h2 className="text-sm font-semibold">Main logo</h2>
-            <p className="text-xs text-muted-foreground">Upload the logo used in the website header. Use a transparent PNG, WebP, or SVG converted to PNG.</p>
+            <p className="text-xs text-muted-foreground">Upload the logo used in the website header. Recommended: 600 × 200 px (3:1), with a transparent background. Use PNG or WebP.</p>
             <div className="flex items-center gap-2">
               <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-3 py-2 text-xs font-medium text-white hover:bg-primary-hover">
                 <Upload className="size-3.5" /> {uploading === "logo" ? "Uploading…" : v.logo ? "Replace logo" : "Upload logo"}
@@ -117,7 +117,10 @@ export function AdminHero() {
               )}
             </div>
             <div className="grid gap-3 p-3">
-              <h2 className="text-sm font-semibold">{category.label}</h2>
+              <div>
+                <h2 className="text-sm font-semibold">{category.label}</h2>
+                <p className="mt-1 text-xs text-muted-foreground">Recommended: 1200 × 900 px (4:3).</p>
+              </div>
               <div className="flex items-center gap-2">
                 <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary px-3 py-2 text-xs font-medium text-white hover:bg-primary-hover">
                   <Upload className="size-3.5" /> {uploading === category.id ? "Uploading…" : category.image ? "Replace image" : "Upload image"}
@@ -138,7 +141,7 @@ export function AdminHero() {
         {msg && <span role="status" className="text-sm text-muted-foreground">{msg}</span>}
         {error && <span role="alert" className="text-sm text-destructive">{error}</span>}
       </div>
-      <p className="mt-3 max-w-2xl text-xs leading-relaxed text-muted-foreground">Use landscape or square images for the best fit. Uploads are optimized before being stored in Cloudinary. After upload, press Save homepage images to publish.</p>
+      <p className="mt-3 max-w-2xl text-xs leading-relaxed text-muted-foreground">Uploads are optimized before being stored in Cloudinary. After uploading or removing images, press Save homepage images to publish them on the homepage.</p>
     </div>
   );
 }

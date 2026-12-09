@@ -49,6 +49,11 @@ export function AdminBanners() {
   const [imageUploading, setImageUploading] = useState(false);
   const imageInput = useRef<HTMLInputElement>(null);
   const isDashboard = editing?.placement === "DASHBOARD";
+  const imageDimensionHint = editing?.placement === "HOME_PROMO"
+    ? "Recommended: 1600 × 900 px (16:9). This banner appears on the homepage."
+    : editing?.placement === "DASHBOARD"
+      ? "Recommended: 1600 × 600 px (8:3 landscape). The banner crops to fill the dashboard area."
+      : "This placement displays text only; use HOME_PROMO for a homepage image banner or DASHBOARD for a dashboard image banner.";
 
   function newBanner() {
     setError(null);
@@ -58,6 +63,10 @@ export function AdminBanners() {
   async function save() {
     if (!editing) return;
     setError(null);
+    if (["HOME_PROMO", "DASHBOARD"].includes(editing.placement ?? "") && !editing.imageUrl) {
+      setError("Upload a banner image before saving a homepage or dashboard banner.");
+      return;
+    }
     const body = {
       placement: editing.placement,
       title: editing.title,
@@ -140,12 +149,12 @@ export function AdminBanners() {
             </Field>
             <Field label="Title"><Input value={editing.title ?? ""} onChange={(e) => setEditing({ ...editing, title: e.target.value })} /></Field>
             <Field label="Description"><Input value={editing.body ?? ""} onChange={(e) => setEditing({ ...editing, body: e.target.value })} /></Field>
-            <Field label={isDashboard ? "Banner image" : "Image (optional)"}>
+            <Field label={isDashboard || editing.placement === "HOME_PROMO" ? "Banner image (required)" : "Image (optional)"}>
               <input ref={imageInput} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadBannerImage(file); event.target.value = ""; }} />
               <Button type="button" variant="outline" disabled={imageUploading} onClick={() => imageInput.current?.click()}>{imageUploading ? "Uploading image…" : editing.imageUrl ? "Replace image from device" : "Choose image from device"}</Button>
               {editing.imageUrl && <Button type="button" variant="ghost" onClick={() => setEditing({ ...editing, imageUrl: "" })}>Remove image</Button>}
               {editing.imageUrl && <img src={editing.imageUrl} alt="Banner preview" className="mt-2 max-h-40 w-full rounded-xl object-cover" />}
-              <p className="mt-1 text-xs text-muted-foreground">Recommended: 1600 × 600 px (8:3 landscape). Keep key text near the centre so it stays visible on mobile crops.</p>
+              <p className="mt-1 text-xs text-muted-foreground">{imageDimensionHint} Keep key text near the centre to stay visible on mobile crops.</p>
             </Field>
 
             {isDashboard ? <>

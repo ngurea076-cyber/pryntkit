@@ -337,7 +337,7 @@ class ContentController extends Controller
             'cta_href' => ['nullable', 'string', 'max:500', Rule::requiredIf($request->input('placement') === 'DASHBOARD' && $request->input('action_type') === 'BUTTON')],
             'background_color' => ['sometimes', 'string', 'max:9'],
             'text_color' => ['sometimes', 'string', 'max:9'],
-            'image_url' => ['nullable', 'string', 'max:500', Rule::requiredIf($request->input('placement') === 'DASHBOARD')],
+            'image_url' => ['nullable', 'string', 'max:500', Rule::requiredIf(in_array($request->input('placement'), ['HOME_PROMO', 'DASHBOARD'], true))],
             'action_type' => ['sometimes', Rule::in(['BUTTON', 'COPY_CODE', 'NONE'])],
             'coupon_code' => ['nullable', 'string', 'max:30', 'required_if:action_type,COPY_CODE'],
             'audience' => ['sometimes', Rule::in(['ALL_USERS', 'NEW_USERS', 'EXISTING_USERS', 'NO_PURCHASES', 'HAS_PURCHASED'])],
