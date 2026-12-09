@@ -39,7 +39,7 @@ export function Layout() {
   const headerUser = user ? { name: user.name, email: user.email, isStaff: user.isStaff } : null;
 
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       <HeaderBar
         user={headerUser}
         categories={showCatalogNav ? categories : []}
@@ -49,11 +49,11 @@ export function Layout() {
         announcement={showMarketingChrome && announcement ? <AnnouncementBar banner={announcement} /> : undefined}
       />
       <ScrollToHash />
-      <main className={inWorkspace ? "pb-24 lg:pb-0" : undefined}>
+      <main className={`flex-1 ${inWorkspace ? "pb-24 lg:pb-0" : ""}`}>
         <Outlet />
       </main>
       {inWorkspace && <MobileDashboardNav />}
       {!showWorkspaceNav && !inWorkspace && <SiteFooter />}
-    </>
+    </div>
   );
 }

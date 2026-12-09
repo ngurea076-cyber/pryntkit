@@ -87,7 +87,7 @@ export function Home() {
       )}
 
       <section className="px-3 pt-6 pb-10 sm:px-4 sm:pt-8 sm:pb-14">
-        <div className="bg-brand-gradient relative isolate mx-auto flex max-w-[1440px] flex-col items-center gap-6 overflow-hidden rounded-[2rem] px-6 py-14 text-center text-white sm:rounded-[2.5rem] sm:py-16">
+        <div className="bg-brand-gradient relative isolate mx-auto flex max-w-[1440px] flex-col items-center gap-6 overflow-hidden rounded-[5px] px-6 py-14 text-center text-white sm:py-16">
           <div aria-hidden className="bg-grid-pattern absolute inset-0 -z-10" />
           <h2 className="text-4xl font-medium tracking-tight sm:text-5xl">Create Your Next Design Today</h2>
           <p className="max-w-xl text-[15px] leading-relaxed text-white/90">

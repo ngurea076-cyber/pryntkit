@@ -7,8 +7,8 @@ export function BundleCard({ bundle: b }: { bundle: Bundle }) {
   const savingsPct = b.originalPriceCents > 0 ? Math.round((b.savingsCents / b.originalPriceCents) * 100) : 0;
 
   return (
-    <article className="h-full rounded-[1.75rem] border bg-surface/70 p-2">
-      <Link to={`/bundles/${b.slug}`} className="group flex h-full flex-col rounded-[1.4rem] border bg-white p-4 transition-shadow hover:shadow-card sm:p-5">
+    <article className="h-full rounded-[5px] border bg-surface/70 p-2">
+      <Link to={`/bundles/${b.slug}`} className="group flex h-full flex-col rounded-[5px] border bg-white p-4 transition-shadow hover:shadow-card sm:p-5">
         <div className="bg-brand-gradient-soft relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border">
           {previews.map((t, i) => (
             <img

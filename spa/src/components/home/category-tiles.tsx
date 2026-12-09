@@ -34,12 +34,12 @@ export function CategoryTiles({ categories }: { categories: CategorySummary[] })
                 {/* Stacked back card. */}
                 <span
                   className={cn(
-                    "absolute top-3 right-6 h-[120%] w-[78%] -rotate-[10deg] rounded-[10px] transition-transform duration-300 group-hover:-rotate-[13deg]",
+                    "absolute top-3 right-6 h-[120%] w-[78%] -rotate-[10deg] rounded-[5px] transition-transform duration-300 group-hover:-rotate-[13deg]",
                     tint.back,
                   )}
                 />
                 {/* Front card: the category cover. */}
-                <span className="absolute top-0 right-0 flex h-[125%] w-[82%] rotate-[4deg] items-start justify-center overflow-hidden rounded-[10px] bg-white shadow-[0_10px_24px_-10px_rgb(11_27_63/0.35)] transition-transform duration-300 group-hover:-translate-y-1 group-hover:rotate-[2deg]">
+                <span className="absolute top-0 right-0 flex h-[125%] w-[82%] rotate-[4deg] items-start justify-center overflow-hidden rounded-[5px] bg-white shadow-[0_10px_24px_-10px_rgb(11_27_63/0.35)] transition-transform duration-300 group-hover:-translate-y-1 group-hover:rotate-[2deg]">
                   {c.coverUrl && (
                     <img src={c.coverUrl} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
                   )}

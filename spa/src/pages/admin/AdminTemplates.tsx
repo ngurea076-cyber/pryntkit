@@ -181,7 +181,7 @@ function TemplateTile({ tpl: t, onFeature, onBuilder, onEdit, onPublish, onArchi
   const action = "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors";
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card shadow-card transition-shadow hover:shadow-float">
+    <article className="group flex h-full flex-col overflow-hidden rounded-[5px] border border-border bg-card shadow-card transition-shadow hover:shadow-float">
       {/* Preview */}
       <div className="relative">
         <button type="button" onClick={onBuilder} className="flex aspect-[4/5] w-full items-center justify-center bg-surface px-5 pt-12 pb-5" aria-label={`Open ${t.title} in the builder`}>

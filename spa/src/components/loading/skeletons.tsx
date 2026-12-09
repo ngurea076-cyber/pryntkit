@@ -15,7 +15,7 @@ export function TemplateCardSkeletons({ count = 4 }: { count?: number }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4" aria-label="Loading templates" aria-busy="true">
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="overflow-hidden rounded-[20px] border bg-white p-2.5">
+        <div key={index} className="overflow-hidden rounded-[5px] border bg-white p-2.5">
           <Skeleton className="aspect-[4/4.8] w-full rounded-xl" />
           <div className="grid gap-2 px-1 pt-3 pb-1">
             <Skeleton className="h-4 w-4/5" />
@@ -60,7 +60,7 @@ export function RowSkeletons({ count = 4 }: { count?: number }) {
 export function BundleCardSkeletons({ count = 3 }: { count?: number }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading bundles" aria-busy="true">
-      {Array.from({ length: count }, (_, index) => <div key={index} className="grid gap-4 rounded-[1.75rem] border bg-white p-4"><Skeleton className="aspect-[4/3] w-full rounded-xl" /><Skeleton className="h-5 w-3/4" /><Skeleton className="h-4 w-1/2" /></div>)}
+      {Array.from({ length: count }, (_, index) => <div key={index} className="grid gap-4 rounded-[5px] border bg-white p-4"><Skeleton className="aspect-[4/3] w-full rounded-xl" /><Skeleton className="h-5 w-3/4" /><Skeleton className="h-4 w-1/2" /></div>)}
     </div>
   );
 }

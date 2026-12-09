@@ -61,7 +61,7 @@ export function DashboardEvents() {
 
   if (user && user.accountType !== "creator" && !user.isStaff) {
     return (
-      <div className="mx-auto grid max-w-lg justify-items-center gap-4 rounded-[1.75rem] border bg-surface/60 px-6 py-12 text-center">
+      <div className="mx-auto grid max-w-lg justify-items-center gap-4 rounded-[5px] border bg-surface/60 px-6 py-12 text-center">
         <h1 className="text-2xl font-medium tracking-tight">Event tools are for creator accounts</h1>
         <p className="text-sm text-muted-foreground">Run a poster campaign for your event — share a link and attendees make their own poster.</p>
         <Button asChild>

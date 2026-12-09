@@ -34,7 +34,7 @@ export function Input({ className = "", ...props }: InputHTMLAttributes<HTMLInpu
 }
 
 export function Card({ className = "", children }: { className?: string; children: ReactNode }) {
-  return <div className={`rounded-2xl border border-border bg-card shadow-card ${className}`}>{children}</div>;
+  return <div className={`rounded-[5px] border border-border bg-card shadow-card ${className}`}>{children}</div>;
 }
 
 export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "free" | "premium" }) {

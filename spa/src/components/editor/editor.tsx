@@ -12,7 +12,7 @@ import { exportDocx, exportPdf, exportRaster, imageUrl, saveBlob } from "@/lib/e
 import { Button } from "@pryntkit/ui/components/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pryntkit/ui/components/dialog";
 import { cn } from "@pryntkit/ui/lib/utils";
-import { AlertTriangle, Check, ChevronDown, ChevronLeft, Download, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronLeft, Download, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
@@ -20,7 +20,6 @@ import { ApiError, apiFetch } from "@/lib/api";
 import { loadDesignFonts } from "@/lib/google-fonts";
 import { FieldInput } from "./field-input";
 import { GUEST_UPLOADS } from "./image-field";
-import { pageSections } from "./page-sections";
 import { createEditorStore, type SaveStatus } from "./store";
 
 export interface EditorDesign {
@@ -46,7 +45,7 @@ const exportSizeKey = (size: ExportSize) => `${size.label}|${size.width}|${size.
 
 /** Guest editing (free templates, signed out): the draft lives in this browser until sign-in. */
 export interface GuestMode {
-    /** Session cache key for guest autosaves. */
+  /** Session cache key for guest autosaves. */
   storageKey: string;
   signInHref: string;
   signUpHref: string;
@@ -112,8 +111,6 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
   const [signInOpen, setSignInOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [mobileStep, setMobileStep] = useState(0);
-  // Multi-page templates: which page's field section is expanded (follows the page being previewed).
-  const [openSection, setOpenSection] = useState<number | null>(() => pageSections(design.document, design.fields)[0]?.page ?? null);
   const inFlight = useRef<Promise<boolean> | null>(null);
 
   // Live preview: the same renderer the server uses for downloads.
@@ -278,10 +275,16 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
       .map((f) => [f.label.slice(0, 80), values[f.key]!.slice(0, 300)]),
   );
   const errors = { ...clientErrors, ...Object.fromEntries(Object.entries(state.serverErrors).filter(([, v]) => v)) };
-  const sections = pageSections(design.document, visibleFields);
+  const stepNumbers = [...new Set(visibleFields.map((field) => field.step ?? 1))].sort((a, b) => a - b);
+  const stepSignature = stepNumbers.join(",");
+  const currentStepNumber = stepNumbers[Math.min(mobileStep, Math.max(stepNumbers.length - 1, 0))] ?? 1;
+  const currentStepFields = visibleFields.filter((field) => (field.step ?? 1) === currentStepNumber);
+  const isFirstStep = mobileStep === 0;
+  const isFinalStep = mobileStep >= stepNumbers.length - 1;
+  const canAdvance = currentStepFields.every((field) => !errors[field.key]);
   useEffect(() => {
-    setMobileStep((step) => Math.min(step, Math.max(visibleFields.length - 1, 0)));
-  }, [visibleFields.length]);
+    setMobileStep((step) => Math.min(step, Math.max(stepNumbers.length - 1, 0)));
+  }, [stepSignature]);
   const renderField = (field: (typeof visibleFields)[number]) => (
     <FieldInput
       key={field.key}
@@ -318,12 +321,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
           />
         </div>
 
-        {guest ? (
-          <p className="rounded-md bg-surface p-3 text-sm">
-              Your edits autosave in this tab session. Guest photos stay only in this editing session, so download before refreshing or leaving.
-              {guest.downloadWithoutAccount ? " Download without an account." : <> <a href={guest.signInHref} className="font-medium underline underline-offset-4"> Sign in</a> to download.</>}
-          </p>
-        ) : readOnly ? (
+        {readOnly ? (
           <div className="grid gap-2 rounded-md bg-surface p-3 text-sm">
             <p>
               {design.access.reason === "ACCESS_EXPIRED"
@@ -345,52 +343,20 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
           </p>
         ) : null}
 
-        <fieldset disabled={readOnly} className="hidden gap-6 lg:grid">
+        <fieldset disabled={readOnly} className="grid gap-6">
           <legend className="sr-only">Editable fields</legend>
-          {sections.length <= 1
-            ? visibleFields.map(renderField)
-            : // One collapsible section per page keeps long multi-page forms short; opening a section shows that page.
-              sections.map((s) => {
-                const open = openSection === s.page;
-                const issues = s.fields.filter((f) => errors[f.key]).length;
-                return (
-                  <div key={s.page} className="grid gap-4 border-b pb-4 last:border-b-0">
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      aria-controls={`page-fields-${s.page}`}
-                      onClick={() => {
-                        setOpenSection(open ? null : s.page);
-                        if (!open) state.setPage(s.page);
-                      }}
-                      className="flex items-center justify-between gap-2 text-left"
-                    >
-                      <span className="font-medium">{s.name}</span>
-                      <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                        {issues > 0 && <span className="rounded-sm bg-destructive/10 px-1.5 py-0.5 text-destructive">{issues} to fix</span>}
-                        {s.fields.length} {s.fields.length === 1 ? "field" : "fields"}
-                        <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
-                      </span>
-                    </button>
-                    {open && (
-                      <div id={`page-fields-${s.page}`} className="grid gap-6">
-                        {s.fields.map(renderField)}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+          {stepNumbers.length > 1 && <StepProgress steps={stepNumbers.length} activeStep={mobileStep} />}
+          {currentStepFields.length > 0 ? currentStepFields.map(renderField) : <p className="text-sm text-muted-foreground">No editable fields in this design.</p>}
         </fieldset>
 
-        <fieldset disabled={readOnly} className="grid gap-5 lg:hidden">
-          <legend className="sr-only">Editable fields</legend>
-          {visibleFields.length > 0 ? (
-            <>
-              <p className="text-xs font-medium text-muted-foreground">Step {Math.min(mobileStep + 1, visibleFields.length)} of {visibleFields.length}</p>
-              {renderField(visibleFields[Math.min(mobileStep, visibleFields.length - 1)]!)}
-            </>
-          ) : <p className="text-sm text-muted-foreground">No editable fields in this design.</p>}
-        </fieldset>
+        <div className="hidden grid-cols-2 gap-3 border-t pt-4 lg:grid">
+          {!isFirstStep && <Button type="button" variant="secondary" onClick={() => setMobileStep((step) => Math.max(0, step - 1))}><ChevronLeft /> Previous</Button>}
+          {!isFinalStep ? (
+            <Button type="button" className={isFirstStep ? "col-start-2" : ""} disabled={!canAdvance} onClick={() => setMobileStep((step) => Math.min(step + 1, stepNumbers.length - 1))}>Next</Button>
+          ) : (
+            <Button type="button" className={isFirstStep ? "col-start-2" : ""} disabled={exporting || !canStartDownload || !availableFormats.length || Object.keys(clientErrors).length > 0} onClick={() => setDownloadOpen(true)}><Download /> {exporting ? "Preparing…" : "Download"}</Button>
+          )}
+        </div>
 
         {/* Kept at the bottom, away from the fields and Download, and confirmed before anything changes. */}
         {!readOnly && design.fields.length > 0 && (
@@ -412,11 +378,6 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
           <p className="text-xs text-muted-foreground">
             Preview{design.document.pages.length > 1 ? ` · page ${page + 1} of ${design.document.pages.length}` : ""}
           </p>
-          <div className="flex items-center gap-2">
-            <Button size="sm" disabled={exporting || !canStartDownload || !availableFormats.length || Object.keys(clientErrors).length > 0} onClick={() => setDownloadOpen(true)}>
-              <Download /> {exporting ? "Preparing…" : "Download"}
-            </Button>
-          </div>
         </div>
 
         <div className="flex min-h-[50vh] flex-1 items-center justify-center p-6 sm:p-10">
@@ -436,7 +397,6 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
                 type="button"
                 onClick={() => {
                   state.setPage(i);
-                  setOpenSection(i);
                 }}
                 aria-current={i === page ? "page" : undefined}
                 className={cn("h-8 min-w-8 rounded-md px-2 text-sm", i === page ? "bg-ink text-ink-foreground" : "bg-secondary")}
@@ -448,21 +408,13 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
         )}
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_1.4fr] gap-3 border-t bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
-        <Button type="button" variant="secondary" onClick={() => setPreviewOpen(true)}>Preview</Button>
-        {mobileStep > 0 && visibleFields.length > 0 && (
-          <Button type="button" variant="secondary" className="absolute -top-12 left-3 shadow-sm" onClick={() => setMobileStep((step) => Math.max(0, step - 1))}>
-            <ChevronLeft /> Back
-          </Button>
-        )}
-        {visibleFields.length > 0 && mobileStep < visibleFields.length - 1 ? (
-          <Button type="button" disabled={!!errors[visibleFields[mobileStep]?.key ?? ""]} onClick={() => setMobileStep((step) => Math.min(step + 1, visibleFields.length - 1))}>
-            Next
-          </Button>
+      <div className={cn("fixed inset-x-0 bottom-0 z-30 grid gap-3 border-t bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden", isFirstStep && !isFinalStep ? "grid-cols-[1fr_1.4fr]" : "grid-cols-2")}>
+        {isFirstStep && <Button type="button" variant="secondary" onClick={() => setPreviewOpen(true)}>Preview</Button>}
+        {!isFirstStep && <Button type="button" variant="secondary" onClick={() => setMobileStep((step) => Math.max(0, step - 1))}><ChevronLeft /> Previous</Button>}
+        {!isFinalStep ? (
+          <Button type="button" disabled={!canAdvance} onClick={() => setMobileStep((step) => Math.min(step + 1, stepNumbers.length - 1))}>Next</Button>
         ) : (
-          <Button type="button" disabled={exporting || !canStartDownload || !availableFormats.length || Object.keys(clientErrors).length > 0} onClick={() => setDownloadOpen(true)}>
-            <Download /> {exporting ? "Preparing…" : "Download"}
-          </Button>
+          <Button type="button" disabled={exporting || !canStartDownload || !availableFormats.length || Object.keys(clientErrors).length > 0} onClick={() => setDownloadOpen(true)}><Download /> {exporting ? "Preparing…" : "Download"}</Button>
         )}
       </div>
 
@@ -598,5 +550,26 @@ function SaveIndicator({
         </button>
       )}
     </div>
+  );
+}
+
+function StepProgress({ steps, activeStep }: { steps: number; activeStep: number }) {
+  return (
+    <ol aria-label={`Form step ${activeStep + 1} of ${steps}`} className="flex w-full items-center">
+      {Array.from({ length: steps }, (_, index) => (
+        <li key={index} className="flex min-w-0 flex-1 items-center last:flex-none">
+          <span
+            aria-current={index === activeStep ? "step" : undefined}
+            className={cn(
+              "grid size-9 shrink-0 place-items-center rounded-full border-[3px] bg-background text-sm",
+              index <= activeStep ? "border-primary text-primary" : "border-border text-muted-foreground",
+            )}
+          >
+            {index + 1}
+          </span>
+          {index < steps - 1 && <span aria-hidden className={cn("mx-1 h-1 min-w-3 flex-1", index < activeStep ? "bg-primary" : "bg-border")} />}
+        </li>
+      ))}
+    </ol>
   );
 }

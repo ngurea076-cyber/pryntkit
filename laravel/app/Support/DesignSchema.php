@@ -364,6 +364,9 @@ final class DesignSchema
                     $add("$p.$k", "Between 1 and $max");
                 }
             }
+            if (isset($f['step']) && (! is_int($f['step']) || $f['step'] < 1 || $f['step'] > 10)) {
+                $add("$p.step", 'Between 1 and 10');
+            }
             if (isset($f['allowedColors'])) {
                 if (! is_array($f['allowedColors']) || count($f['allowedColors']) > 24) {
                     $add("$p.allowedColors", 'Up to 24 colours');

@@ -23,8 +23,8 @@ export function HowItWorks() {
 
       <ol className="grid gap-3 md:grid-cols-3 md:gap-5">
         {STEPS.map((s) => (
-          <li key={s.step} className="rounded-[1.4rem] border bg-surface/70 p-1.5">
-            <div className="flex h-full items-center gap-4 rounded-[1.1rem] border bg-white p-4 sm:gap-5 sm:p-5">
+          <li key={s.step} className="rounded-[5px] border bg-surface/70 p-1.5">
+            <div className="flex h-full items-center gap-4 rounded-[5px] border bg-white p-4 sm:gap-5 sm:p-5">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-linear-to-b from-primary to-accent text-white shadow-[0_8px_18px_-8px_rgb(11_79_217/0.9)] sm:size-14">
                 <s.icon className="size-5 sm:size-6" strokeWidth={1.75} />
               </span>

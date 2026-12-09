@@ -75,6 +75,7 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
         default: type === "date" ? (property === "date" ? value : "") : value,
         ...(type === "date" ? { dateFormat: "long" as const } : {}),
         required: false,
+        step: 1,
         ...(type === "text" || type === "multiline" ? { maxLength: Math.max(20, Math.ceil(value.length * 1.5)) } : {}),
         ...(type === "multiline" ? { maxLines: Math.max(2, value.split(/[;\n]/).length) } : {}),
         ...(property === "text" && el.type === "text" && el.semicolonNewLines ? { help: SEMICOLON_NEW_LINE_HELP } : {}),
@@ -191,6 +192,12 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
               <div className="grid gap-1">
                 <Label className="text-xs text-muted-foreground" htmlFor={`fh-${f.key}`}>Help text (optional)</Label>
                 <Input id={`fh-${f.key}`} className="h-8" value={f.help ?? ""} maxLength={200} onChange={(e) => patchField(f.key, { help: e.target.value || undefined })} />
+              </div>
+              <div className="grid gap-1">
+                <Label className="text-xs text-muted-foreground" htmlFor={`fs-${f.key}`}>Customer form step</Label>
+                <select id={`fs-${f.key}`} className="h-8 rounded bg-secondary px-2 text-sm" value={f.step ?? 1} onChange={(e) => patchField(f.key, { step: Number(e.target.value) })}>
+                  {Array.from({ length: 10 }, (_, index) => index + 1).map((step) => <option key={step} value={step}>Step {step}</option>)}
+                </select>
               </div>
               {(f.type === "text" || f.type === "multiline") && (
                 <div className="grid grid-cols-2 gap-2">

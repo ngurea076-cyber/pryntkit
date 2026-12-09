@@ -40,7 +40,7 @@ export function PromoPanel({ banner }: { banner: Banner }) {
   const fg = safeColor(banner.textColor, "#ffffff");
   return (
     <section className="px-3 pt-4 sm:px-4">
-      <div className="relative mx-auto flex min-h-[52svh] max-w-[1440px] flex-col items-center justify-center gap-6 overflow-hidden rounded-[2rem] px-6 py-20 text-center sm:rounded-[2.5rem]" style={{ backgroundColor: bg, color: fg }}>
+      <div className="relative mx-auto flex min-h-[52svh] max-w-[1440px] flex-col items-center justify-center gap-6 overflow-hidden rounded-[5px] px-6 py-20 text-center" style={{ backgroundColor: bg, color: fg }}>
         {banner.imageUrl && (
           <img src={banner.imageUrl} alt="" className="max-h-[36vh] max-w-[80vw] rounded-lg object-contain shadow-float" />
         )}
@@ -106,7 +106,7 @@ export function DashboardBannerCarousel({ banners }: { banners: Banner[] }) {
 
   return (
     <section aria-label="Offers for you" aria-roledescription="carousel" className="grid gap-3">
-      <div className="relative isolate flex min-h-[210px] items-end overflow-hidden rounded-[24px] bg-slate-900 text-white sm:min-h-[240px] lg:min-h-[260px]">
+      <div className="relative isolate flex min-h-[210px] items-end overflow-hidden rounded-[5px] bg-slate-900 text-white sm:min-h-[240px] lg:min-h-[260px]">
         <img key={banner.id} src={banner.imageUrl} alt="" className="absolute inset-0 -z-20 size-full object-cover" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/75 via-black/40 to-black/10" />
         <div className="max-w-2xl px-5 py-6 sm:px-8 sm:py-8">

@@ -6,10 +6,10 @@ import type { BlogPost } from "@/lib/blog";
 /** Framed blog card: image holder, title, excerpt and "Read More". */
 export function BlogCard({ post }: { post: BlogPost }) {
   return (
-    <article className="h-full rounded-[1.75rem] border bg-surface/70 p-2">
+    <article className="h-full rounded-[5px] border bg-surface/70 p-2">
       <Link
         to={`/blog/${post.slug}`}
-        className="group flex h-full flex-col rounded-[1.4rem] border bg-white p-4 transition-shadow hover:shadow-card sm:p-5"
+        className="group flex h-full flex-col rounded-[5px] border bg-white p-4 transition-shadow hover:shadow-card sm:p-5"
       >
         <ImageHolder src={post.image} alt={post.title} className="aspect-[4/3] bg-brand-gradient-soft" />
         <span className="mt-5 w-fit rounded-full bg-secondary px-3 py-1 text-xs font-medium text-primary">{post.category}</span>

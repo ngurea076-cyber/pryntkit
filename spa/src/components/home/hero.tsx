@@ -14,7 +14,7 @@ export function Hero({ images }: { images: HeroImages }) {
   const HERO_IMAGES = { left: images.left ?? undefined, center: images.center ?? undefined, right: images.right ?? undefined };
   return (
     <section className="px-3 pt-1 sm:px-4">
-      <div className="bg-brand-gradient relative isolate overflow-hidden rounded-[2rem] sm:rounded-[2.5rem]">
+      <div className="bg-brand-gradient relative isolate overflow-hidden rounded-[5px]">
         {/* Faint grid, fading out towards the bottom. */}
         <div aria-hidden className="bg-grid-pattern absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black_30%,transparent_85%)]" />
         <GlassBlocks side="left" />
@@ -92,8 +92,8 @@ export function Hero({ images }: { images: HeroImages }) {
 /** White card inside a translucent frame (the double-edge look). */
 function Bezel({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
-    <div className={cn("rounded-[1.75rem] bg-white/55 p-1.5 shadow-float ring-1 ring-white/70 backdrop-blur", className)}>
-      <div className="rounded-[1.4rem] border border-border bg-white p-4 sm:p-6">{children}</div>
+    <div className={cn("rounded-[5px] bg-white/55 p-1.5 shadow-float ring-1 ring-white/70 backdrop-blur", className)}>
+      <div className="rounded-[5px] border border-border bg-white p-4 sm:p-6">{children}</div>
     </div>
   );
 }

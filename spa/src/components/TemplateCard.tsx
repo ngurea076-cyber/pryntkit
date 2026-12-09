@@ -7,7 +7,7 @@ export function TemplateCard({ template }: { template: TemplateCardData }) {
   return (
     <Link
       to={`/templates/${template.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card transition-shadow hover:shadow-float"
+      className="group flex flex-col overflow-hidden rounded-[5px] border border-border bg-card shadow-card transition-shadow hover:shadow-float"
     >
       <div className="relative aspect-[3/4] overflow-hidden bg-surface">
         {template.previewUrl && template.previewUrl !== "/placeholder.svg" ? (

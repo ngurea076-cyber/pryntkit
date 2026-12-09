@@ -34,7 +34,7 @@ export function AuthSplit({
 
   return (
     <div className="flex justify-center px-4 py-8 sm:px-6 sm:py-12">
-      <div className="grid w-full max-w-[1240px] overflow-hidden rounded-[2rem] border border-border bg-white shadow-card lg:min-h-[720px] lg:grid-cols-[1.05fr_1fr]">
+      <div className="grid w-full max-w-[1240px] overflow-hidden rounded-[5px] border border-border bg-white shadow-card lg:min-h-[720px] lg:grid-cols-[1.05fr_1fr]">
         {/* Form side */}
         <div className="flex flex-col px-6 py-6 sm:px-12 lg:px-16 xl:px-24">
           <div className="flex items-center justify-between gap-4">
@@ -92,26 +92,21 @@ function BrandPanel({ heading, message }: { heading: string; message: string }) 
   );
 }
 
-/** Pill submit button with an arrow badge, followed by an "Or" + round Google button when offered. */
+/** Primary submit button paired with the Google icon button when offered. */
 export function AuthActions({ label, loading, google }: { label: string; loading?: boolean; google?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-4 pt-2 sm:gap-5">
+    <div className={google ? "grid grid-cols-[minmax(0,1fr)_56px] items-center gap-3 pt-2" : "pt-2"}>
       <button
         type="submit"
         disabled={loading}
-        className="group inline-flex h-14 min-w-[180px] items-center justify-between gap-4 rounded-full bg-primary pr-2 pl-6 sm:min-w-[220px] sm:gap-6 sm:pl-8 text-[15px] font-semibold text-white shadow-[0_12px_30px_-10px_rgb(11_79_217/0.7)] transition-colors hover:bg-primary-hover disabled:opacity-70"
+        className="group inline-flex h-14 w-full min-w-0 items-center justify-between gap-2 rounded-full bg-primary pr-2 pl-4 text-[15px] font-semibold text-white shadow-[0_12px_30px_-10px_rgb(11_79_217/0.7)] transition-colors hover:bg-primary-hover disabled:opacity-70 sm:gap-4 sm:pl-6"
       >
-        <span className="flex-1 text-center">{loading ? "Please wait…" : label}</span>
+        <span className="min-w-0 flex-1 text-center">{loading ? "Please wait…" : label}</span>
         <span className="grid size-10 place-items-center rounded-full bg-white/20 transition-transform group-hover:translate-x-0.5">
           <ArrowRight className="size-4" />
         </span>
       </button>
-      {google && (
-        <>
-          <span className="text-sm text-muted-foreground">Or</span>
-          {google}
-        </>
-      )}
+      {google}
     </div>
   );
 }

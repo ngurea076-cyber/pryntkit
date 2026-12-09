@@ -6,11 +6,11 @@
 
 /*
  * PryntKit design tokens.
- * Bright and friendly: royal blue on white, soft blue-tinted surfaces, generous rounding and pill buttons.
+ * Bright and friendly: royal blue on white and soft blue-tinted surfaces. Container corners stay compact.
  * Gradients are reserved for brand moments (hero, call-to-action panels) via the utilities below.
  */
 :root {
-  --radius: 0.75rem;
+  --radius: 5px;
 
   --background: #ffffff;
   --foreground: #111827;
@@ -107,12 +107,12 @@
   --color-ink-foreground: var(--ink-foreground);
   --color-surface: var(--surface);
 
-  --radius-sm: 0.5rem;
-  --radius-md: var(--radius);
-  --radius-lg: 1rem;
-  --radius-xl: 1.5rem;
-  --radius-2xl: 2rem;
-  --radius-3xl: 2.5rem;
+  --radius-sm: 5px;
+  --radius-md: 5px;
+  --radius-lg: 5px;
+  --radius-xl: 5px;
+  --radius-2xl: 5px;
+  --radius-3xl: 5px;
 
   --shadow-card: 0 1px 2px rgb(11 27 63 / 0.04), 0 8px 24px -8px rgb(11 79 217 / 0.12);
   --shadow-float: 0 24px 48px -16px rgb(11 27 63 / 0.25);

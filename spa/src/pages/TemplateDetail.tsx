@@ -45,7 +45,7 @@ export function TemplateDetail() {
     if (user) apiFetch<{ data: string[] }>("/me/favorites/ids").then((f) => setFavoriteIds(new Set(f.data))).catch(() => {});
   }, [user]);
 
-  if (t === null || loading) return <div className="mx-auto grid max-w-[1280px] gap-6 px-4 py-8 sm:px-8 lg:grid-cols-2"><Skeleton className="aspect-[4/3] w-full rounded-[24px]" /><div className="grid content-start gap-5"><Skeleton className="h-8 w-4/5" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-40 w-full" /><Skeleton className="h-12 w-full rounded-xl" /></div></div>;
+  if (t === null || loading) return <div className="mx-auto grid max-w-[1280px] gap-6 px-4 py-8 sm:px-8 lg:grid-cols-2"><Skeleton className="aspect-[4/3] w-full rounded-[5px]" /><div className="grid content-start gap-5"><Skeleton className="h-8 w-4/5" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-40 w-full" /><Skeleton className="h-12 w-full rounded-xl" /></div></div>;
   if (t === false) return <div className="mx-auto max-w-2xl px-4 py-24 text-center text-muted-foreground">Template not found. <Link to="/templates" className="text-primary">Browse templates</Link></div>;
 
   const session = !!user;
@@ -73,7 +73,7 @@ export function TemplateDetail() {
       {session && <RecordView templateId={t.id} />}
 
       <div className="mx-auto grid max-w-[1280px] gap-6 px-4 pt-5 pb-28 sm:px-8 sm:pt-8 sm:pb-28 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,.85fr)] lg:items-start lg:gap-12 lg:py-12">
-        <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[24px] bg-[#e8f7fc] p-4 sm:rounded-[30px] sm:p-7 lg:sticky lg:top-8">
+        <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[5px] bg-[#e8f7fc] p-4 sm:p-7 lg:sticky lg:top-8">
           <img src={t.previewUrl} alt={`${t.title} template preview`} className="max-h-full max-w-full rounded-xl object-contain shadow-lg sm:rounded-2xl" />
         </div>
 
