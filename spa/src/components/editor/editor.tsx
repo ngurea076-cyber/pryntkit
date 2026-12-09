@@ -12,7 +12,7 @@ import { exportDocx, exportPdf, exportRaster, imageUrl, saveBlob } from "@/lib/e
 import { Button } from "@pryntkit/ui/components/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pryntkit/ui/components/dialog";
 import { cn } from "@pryntkit/ui/lib/utils";
-import { AlertTriangle, Check, ChevronDown, Download, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronLeft, Download, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
@@ -46,7 +46,7 @@ const exportSizeKey = (size: ExportSize) => `${size.label}|${size.width}|${size.
 
 /** Guest editing (free templates, signed out): the draft lives in this browser until sign-in. */
 export interface GuestMode {
-  /** Session cache key for explicit guest saves. */
+    /** Session cache key for guest autosaves. */
   storageKey: string;
   signInHref: string;
   signUpHref: string;
@@ -107,8 +107,11 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
   const state = useStore(store);
   const { values, page, status } = state;
   const readOnly = !design.access.canEdit;
+  const canStartDownload = design.access.canDownload || !!guest;
   const [resetOpen, setResetOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [mobileStep, setMobileStep] = useState(0);
   // Multi-page templates: which page's field section is expanded (follows the page being previewed).
   const [openSection, setOpenSection] = useState<number | null>(() => pageSections(design.document, design.fields)[0]?.page ?? null);
   const inFlight = useRef<Promise<boolean> | null>(null);
@@ -126,6 +129,10 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
         imageResolver: imageUrl,
       }),
     [resolved, page],
+  );
+  const allPreviewSvgs = useMemo(
+    () => resolved.pages.map((_, pageIndex) => renderSvg(resolved, { page: pageIndex, imageResolver: imageUrl })),
+    [resolved],
   );
 
   const clientErrors = useMemo(() => validateValues(design.fields, values).errors, [design.fields, values]);
@@ -199,9 +206,9 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
     return store.getState().status === "saved";
   }, [save, store]);
 
-  // Signed-in designs autosave. Guest drafts are saved only from the explicit Save button.
+  // Signed-in designs save to the server; guest edits autosave to this tab's session cache.
   useEffect(() => {
-    if (guest || status !== "unsaved" || readOnly) return;
+    if (status !== "unsaved" || readOnly) return;
     const timer = setTimeout(() => void flush(), AUTOSAVE_MS);
     return () => clearTimeout(timer);
   }, [values, state.title, status, flush, readOnly, guest]);
@@ -272,6 +279,9 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
   );
   const errors = { ...clientErrors, ...Object.fromEntries(Object.entries(state.serverErrors).filter(([, v]) => v)) };
   const sections = pageSections(design.document, visibleFields);
+  useEffect(() => {
+    setMobileStep((step) => Math.min(step, Math.max(visibleFields.length - 1, 0)));
+  }, [visibleFields.length]);
   const renderField = (field: (typeof visibleFields)[number]) => (
     <FieldInput
       key={field.key}
@@ -290,17 +300,13 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
   return (
     <div className="grid min-h-[calc(100svh-72px)] lg:min-h-[calc(100svh-5rem)] lg:grid-cols-[400px_1fr]">
       {/* Fields panel */}
-      <aside className="grid content-start gap-6 border-b bg-background p-6 lg:h-[calc(100svh-5rem)] lg:overflow-y-auto lg:border-r lg:border-b-0">
+      <aside className="grid content-start gap-6 border-b bg-background p-6 pb-28 lg:h-[calc(100svh-5rem)] lg:overflow-y-auto lg:border-r lg:border-b-0 lg:pb-6">
         <div className="grid gap-1">
           <div className="flex items-center justify-between gap-2">
             <Link to={`/templates/${design.template.slug}`} className="truncate text-xs text-muted-foreground hover:text-foreground">
               {design.template.title} · {design.template.sizeLabel}
             </Link>
-            {guest ? (
-              <Button type="button" size="sm" variant="secondary" disabled={status === "saved" || Object.keys(clientErrors).length > 0} onClick={() => void flush()}>
-                {status === "saved" ? "Saved" : "Save"}
-              </Button>
-            ) : <SaveIndicator status={status} message={state.message} onRetry={() => void flush()} onReload={() => window.location.reload()} />}
+            <SaveIndicator status={status} message={state.message} onRetry={() => void flush()} onReload={() => window.location.reload()} />
           </div>
           <input
             aria-label="Design name"
@@ -314,7 +320,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
 
         {guest ? (
           <p className="rounded-md bg-surface p-3 text-sm">
-              Guest photos stay only in this editing session and are not saved. Save your text edits for this tab session, and download before refreshing or leaving.
+              Your edits autosave in this tab session. Guest photos stay only in this editing session, so download before refreshing or leaving.
               {guest.downloadWithoutAccount ? " Download without an account." : <> <a href={guest.signInHref} className="font-medium underline underline-offset-4"> Sign in</a> to download.</>}
           </p>
         ) : readOnly ? (
@@ -339,7 +345,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
           </p>
         ) : null}
 
-        <fieldset disabled={readOnly} className="grid gap-6">
+        <fieldset disabled={readOnly} className="hidden gap-6 lg:grid">
           <legend className="sr-only">Editable fields</legend>
           {sections.length <= 1
             ? visibleFields.map(renderField)
@@ -376,6 +382,16 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
               })}
         </fieldset>
 
+        <fieldset disabled={readOnly} className="grid gap-5 lg:hidden">
+          <legend className="sr-only">Editable fields</legend>
+          {visibleFields.length > 0 ? (
+            <>
+              <p className="text-xs font-medium text-muted-foreground">Step {Math.min(mobileStep + 1, visibleFields.length)} of {visibleFields.length}</p>
+              {renderField(visibleFields[Math.min(mobileStep, visibleFields.length - 1)]!)}
+            </>
+          ) : <p className="text-sm text-muted-foreground">No editable fields in this design.</p>}
+        </fieldset>
+
         {/* Kept at the bottom, away from the fields and Download, and confirmed before anything changes. */}
         {!readOnly && design.fields.length > 0 && (
           <div className="border-t pt-4">
@@ -391,13 +407,13 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
       </aside>
 
       {/* Preview + toolbar */}
-      <section className="flex min-w-0 flex-col bg-surface lg:h-[calc(100svh-5rem)]">
+      <section className="hidden min-w-0 flex-col bg-surface lg:flex lg:h-[calc(100svh-5rem)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-background px-4 py-2">
           <p className="text-xs text-muted-foreground">
             Preview{design.document.pages.length > 1 ? ` · page ${page + 1} of ${design.document.pages.length}` : ""}
           </p>
           <div className="flex items-center gap-2">
-            <Button size="sm" disabled={exporting || !design.access.canDownload || !availableFormats.length || Object.keys(clientErrors).length > 0} onClick={() => setDownloadOpen(true)}>
+            <Button size="sm" disabled={exporting || !canStartDownload || !availableFormats.length || Object.keys(clientErrors).length > 0} onClick={() => setDownloadOpen(true)}>
               <Download /> {exporting ? "Preparing…" : "Download"}
             </Button>
           </div>
@@ -431,6 +447,41 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
           </nav>
         )}
       </section>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_1.4fr] gap-3 border-t bg-background/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
+        <Button type="button" variant="secondary" onClick={() => setPreviewOpen(true)}>Preview</Button>
+        {mobileStep > 0 && visibleFields.length > 0 && (
+          <Button type="button" variant="secondary" className="absolute -top-12 left-3 shadow-sm" onClick={() => setMobileStep((step) => Math.max(0, step - 1))}>
+            <ChevronLeft /> Back
+          </Button>
+        )}
+        {visibleFields.length > 0 && mobileStep < visibleFields.length - 1 ? (
+          <Button type="button" disabled={!!errors[visibleFields[mobileStep]?.key ?? ""]} onClick={() => setMobileStep((step) => Math.min(step + 1, visibleFields.length - 1))}>
+            Next
+          </Button>
+        ) : (
+          <Button type="button" disabled={exporting || !canStartDownload || !availableFormats.length || Object.keys(clientErrors).length > 0} onClick={() => setDownloadOpen(true)}>
+            <Download /> {exporting ? "Preparing…" : "Download"}
+          </Button>
+        )}
+      </div>
+
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-h-[92svh] overflow-hidden sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Design preview</DialogTitle>
+            <DialogDescription>{allPreviewSvgs.length > 1 ? `Scroll to review all ${allPreviewSvgs.length} pages.` : "Review your design before downloading."}</DialogDescription>
+          </DialogHeader>
+          <div className="grid max-h-[72svh] gap-5 overflow-y-auto rounded-lg bg-surface p-3 sm:p-5">
+            {allPreviewSvgs.map((svg, index) => (
+              <div key={design.document.pages[index]?.id ?? index} className="grid gap-2">
+                {allPreviewSvgs.length > 1 && <p className="text-xs text-muted-foreground">{design.document.pages[index]?.name ?? `Page ${index + 1}`}</p>}
+                <div className="flex justify-center [&>svg]:h-auto [&>svg]:w-full [&>svg]:max-w-full [&>svg]:shadow-lg" dangerouslySetInnerHTML={{ __html: svg }} />
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={downloadOpen} onOpenChange={setDownloadOpen}>
         <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
@@ -469,8 +520,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
             <DialogHeader>
               <DialogTitle>Sign in to download</DialogTitle>
               <DialogDescription>
-                This template is free. Sign in or create a free account to download it. Your changes are saved to your account
-                when you do.
+                This template is free. Sign in or create a free account to download it. Your edits remain in this tab session.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
