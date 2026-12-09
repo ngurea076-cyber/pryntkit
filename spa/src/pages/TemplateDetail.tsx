@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Button } from "@pryntkit/ui/components/button";
 import { FavoriteButton } from "@/components/catalog/favorite-button";
 import { RecordView } from "@/components/catalog/record-view";
@@ -12,6 +12,8 @@ import { Skeleton } from "@pryntkit/ui/components/primitives";
 
 export function TemplateDetail() {
   const { slug } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { user, loading } = useAuth();
   const [t, setT] = useState<Detail | null | false>(null);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
@@ -44,6 +46,17 @@ export function TemplateDetail() {
   useEffect(() => {
     if (user) apiFetch<{ data: string[] }>("/me/favorites/ids").then((f) => setFavoriteIds(new Set(f.data))).catch(() => {});
   }, [user]);
+
+  useEffect(() => {
+    const purchaseIntent = new URLSearchParams(location.search).get("purchase") === "1";
+    if (!purchaseIntent || loading || !slug || !t || t.access !== "premium") return;
+    if (!user) {
+      const returnPath = `/templates/${slug}?purchase=1`;
+      navigate(`/sign-in?next=${encodeURIComponent(returnPath)}`, { replace: true });
+      return;
+    }
+    document.getElementById("template-access")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [location.search, loading, navigate, slug, t, user]);
 
   if (t === null || loading) return <div className="mx-auto grid max-w-[1280px] gap-6 px-4 py-8 sm:px-8 lg:grid-cols-2"><Skeleton className="aspect-[4/3] w-full rounded-[5px]" /><div className="grid content-start gap-5"><Skeleton className="h-8 w-4/5" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-40 w-full" /><Skeleton className="h-12 w-full rounded-xl" /></div></div>;
   if (t === false) return <div className="mx-auto max-w-2xl px-4 py-24 text-center text-muted-foreground">Template not found. <Link to="/templates" className="text-primary">Browse templates</Link></div>;

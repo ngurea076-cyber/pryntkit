@@ -1,10 +1,11 @@
 import {
   CalendarDays,
+  ChevronDown,
+  ChevronRight,
   Clock3,
   CreditCard,
   FolderOpen,
   Heart,
-  Headset,
   LayoutTemplate,
   MoreHorizontal,
   Package,
@@ -15,8 +16,10 @@ import {
   Share2,
   ShoppingBag,
   Sparkles,
+  UserRound,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@pryntkit/ui/lib/utils";
 
@@ -53,10 +56,6 @@ export const dashboardNavGroups: DashboardGroup[] = [
     ],
   },
   {
-    label: "Support",
-    items: [{ href: "/dashboard/support", label: "Help & support", icon: Headset }],
-  },
-  {
     label: "Account",
     items: [{ href: "/dashboard/settings", label: "Settings", icon: Settings2 }],
   },
@@ -64,47 +63,60 @@ export const dashboardNavGroups: DashboardGroup[] = [
 
 export function DashboardNav({ showEvents = true }: { showEvents?: boolean }) {
   const { pathname } = useLocation();
-  // Keep the desktop rail focused; the full set of destinations lives on More.
-  const visibleGroups = dashboardNavGroups
-    .filter((group) => !group.creatorOnly || showEvents)
-    .map((group) => group.label === "Your work"
-      ? { ...group, items: group.items.filter((item) => item.href === "/dashboard/designs") }
-      : group.label === "Purchases"
-        ? { ...group, items: group.items.filter((item) => item.href === "/dashboard/purchases") }
-        : group.label === "Creator tools"
-          ? { ...group, items: group.items.filter((item) => item.href !== "/developers") }
-          : group);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const isActive = (href: string) => href === "/dashboard"
     ? pathname === href
     : pathname === href || pathname.startsWith(`${href}/`);
+  const itemClass = (active: boolean) => cn(
+    "flex h-9 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-colors duration-200",
+    active ? "bg-secondary text-primary" : "text-muted-foreground hover:bg-white hover:text-foreground",
+  );
 
   return (
     <nav aria-label="Dashboard" className="hidden lg:grid lg:gap-5">
-        {visibleGroups.map((group) => (
-          <section key={group.label} className="grid gap-1">
-            <h2 className="px-3 pb-1 text-[10px] font-semibold tracking-[0.1em] text-muted-foreground/70 uppercase">
-              {group.label}
-            </h2>
-            {group.items.map(({ href, label, icon: Icon }) => {
-              const active = isActive(href);
-              return (
-                <Link
-                  key={href}
-                  to={href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex h-9 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-colors duration-200",
-                    active ? "bg-secondary text-primary" : "text-muted-foreground hover:bg-white hover:text-foreground",
-                  )}
-                >
-                  <Icon className="size-[17px]" strokeWidth={1.8} aria-hidden />
-                  {label}
-                </Link>
-              );
-            })}
-          </section>
-        ))}
+      <Link to="/dashboard/designs" aria-current={isActive("/dashboard/designs") ? "page" : undefined} className={itemClass(isActive("/dashboard/designs"))}>
+        <FolderOpen className="size-[17px]" strokeWidth={1.8} aria-hidden />
+        My designs
+      </Link>
+
+      {showEvents && (
+        <section className="grid gap-1">
+          <h2 className="px-3 pb-1 text-[10px] font-semibold tracking-[0.1em] text-muted-foreground/70 uppercase">Campaigns</h2>
+          {[
+            { href: "/dashboard/events", label: "Event posters", icon: CalendarDays },
+            { href: "/dashboard/poster-templates", label: "Templates", icon: LayoutTemplate },
+          ].map(({ href, label, icon: Icon }) => {
+            const active = isActive(href);
+            return <Link key={href} to={href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
+              <Icon className="size-[17px]" strokeWidth={1.8} aria-hidden />
+              {label}
+            </Link>;
+          })}
+        </section>
+      )}
+
+      <section className="grid gap-1">
+        <button
+          type="button"
+          aria-expanded={settingsOpen}
+          onClick={() => setSettingsOpen((open) => !open)}
+          className={cn(itemClass(settingsOpen || isActive("/dashboard/settings") || isActive("/dashboard/integrations")), "w-full justify-between")}
+        >
+          <span className="flex items-center gap-3"><Settings2 className="size-[17px]" strokeWidth={1.8} aria-hidden />Settings</span>
+          {settingsOpen ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
+        </button>
+        {settingsOpen && (
+          <div className="ml-4 grid gap-1 border-l border-border/70 pl-2">
+            <Link to="/dashboard/settings" aria-current={isActive("/dashboard/settings") ? "page" : undefined} className={itemClass(isActive("/dashboard/settings"))}>
+              <UserRound className="size-[17px]" strokeWidth={1.8} aria-hidden />Account
+            </Link>
+            <Link to="/dashboard/integrations" aria-current={isActive("/dashboard/integrations") ? "page" : undefined} className={itemClass(isActive("/dashboard/integrations"))}>
+              <Plug className="size-[17px]" strokeWidth={1.8} aria-hidden />API Integrations
+            </Link>
+          </div>
+        )}
+      </section>
     </nav>
   );
 }

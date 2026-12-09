@@ -11,7 +11,7 @@ const dateFormat = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeS
 
 /** Purchase / customize actions for the template page (entitlement-aware). */
 export function TemplatePurchasePanel({ template: t, signedIn }: { template: TemplateDetail; signedIn: boolean }) {
-  const signInHref = `/sign-in?next=${encodeURIComponent(`/templates/${t.slug}`)}`;
+  const signInHref = `/sign-in?next=${encodeURIComponent(`/templates/${t.slug}?purchase=1`)}`;
   const isPremium = t.customizable && t.access === "premium" && signedIn;
 
   const access = useQuery({

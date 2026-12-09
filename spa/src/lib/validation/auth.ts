@@ -42,6 +42,7 @@ export const changePasswordSchema = z
 
 export const profileSchema = z.object({
   name: z.string().trim().min(2, "Enter your name").max(100),
+  username: z.string().trim().regex(/^[a-zA-Z0-9_]{3,30}$/, "Use 3–30 letters, numbers or underscores").or(z.literal("")),
   phone: z
     .string()
     .trim()

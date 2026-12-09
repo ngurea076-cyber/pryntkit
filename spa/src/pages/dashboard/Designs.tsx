@@ -120,13 +120,13 @@ export function Designs() {
         </div>
       </header>
 
-      <form onSubmit={(event) => { event.preventDefault(); setQuery(searchText); }} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <form onSubmit={(event) => { event.preventDefault(); setQuery(searchText); }} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
         <label className="relative block">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-slate-400" aria-hidden />
           <Input value={searchText} onChange={(event) => setSearchText(event.target.value)} placeholder="Search your designs" aria-label="Search your designs" className="h-12 rounded-2xl border-0 bg-white pl-11 shadow-sm ring-1 ring-black/5 placeholder:text-slate-400 focus-visible:ring-primary/40" />
         </label>
-        <Button type="submit" className="h-12 justify-center gap-2 rounded-2xl px-5">
-          <Search className="size-4" />Search
+        <Button type="submit" className="h-12 justify-center gap-2 rounded-2xl px-3 sm:px-5">
+          <Search className="size-4" /><span>Search</span>
         </Button>
       </form>
 

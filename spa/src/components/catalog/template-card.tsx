@@ -16,7 +16,7 @@ export function TemplateCard({
 }) {
   const isNew = !!template.publishedAt && Date.now() - new Date(template.publishedAt).getTime() < 14 * 24 * 60 * 60 * 1000;
   const badge = isNew ? "NEW" : template.isFeatured ? "POPULAR" : template.access === "premium" ? "PREMIUM" : null;
-  const cardHref = href ?? (template.access === "free" ? `/templates/${template.slug}/edit` : `/templates/${template.slug}`);
+  const cardHref = href ?? (template.access === "free" ? `/templates/${template.slug}/edit` : `/templates/${template.slug}?purchase=1`);
   // Keep portrait cards consistent and give the footer separate rows for title, size and price.
   return (
     <div className="group relative min-w-0">

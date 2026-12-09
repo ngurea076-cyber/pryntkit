@@ -1,9 +1,9 @@
 import type { DesignDocument, TemplateField } from "@pryntkit/design-schema";
-import { defaultValues } from "@pryntkit/design-schema";
+import { defaultValues, parseImageValue } from "@pryntkit/design-schema";
 import { Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiUpload } from "@/lib/api";
 import { Editor, type EditorDesign, type GuestDraft } from "./editor";
 
 export interface GuestTemplate {
@@ -13,10 +13,13 @@ export interface GuestTemplate {
 }
 
 export const guestDraftKey = (templateId: string) => `pryntkit:guest-draft:${templateId}`;
+export const guestHandoffKey = (templateId: string) => `pryntkit:guest-handoff:${templateId}`;
 
-function readDraft(templateId: string): GuestDraft | null {
+function readDraft(templateId: string, includeHandoff = false): GuestDraft | null {
   try {
-    const raw = sessionStorage.getItem(guestDraftKey(templateId));
+    const raw = includeHandoff
+      ? sessionStorage.getItem(guestHandoffKey(templateId)) ?? sessionStorage.getItem(guestDraftKey(templateId))
+      : sessionStorage.getItem(guestDraftKey(templateId));
     const draft = raw ? (JSON.parse(raw) as GuestDraft) : null;
     return draft && typeof draft.values === "object" && typeof draft.title === "string" ? draft : null;
   } catch {
@@ -29,7 +32,7 @@ export function GuestEditor({ data }: { data: GuestTemplate }) {
   const { template } = data;
   // The draft is only readable in the browser, so render after mount (avoids a hydration mismatch).
   const [draft, setDraft] = useState<GuestDraft | null | undefined>(undefined);
-  useEffect(() => setDraft(readDraft(template.id)), [template.id]);
+  useEffect(() => setDraft(readDraft(template.id, true)), [template.id]);
 
   if (draft === undefined) return <Loading />;
 
@@ -48,7 +51,7 @@ export function GuestEditor({ data }: { data: GuestTemplate }) {
   return (
     <Editor
       design={design}
-      guest={{ storageKey: guestDraftKey(template.id), signInHref: `/sign-in?next=${next}`, signUpHref: `/sign-up?next=${next}`, downloadWithoutAccount: template.allowGuestDownload }}
+      guest={{ storageKey: guestDraftKey(template.id), handoffStorageKey: guestHandoffKey(template.id), signInHref: `/sign-in?next=${next}`, signUpHref: `/sign-up?next=${next}`, downloadWithoutAccount: template.allowGuestDownload }}
     />
   );
 }
@@ -62,24 +65,38 @@ export function ClaimGuestDraft({ templateId, slug, fields }: { templateId: stri
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const draft = readDraft(templateId);
+    const handoffKey = guestHandoffKey(templateId);
+    const draft = readDraft(templateId, true);
     const values = { ...draft?.values };
-    for (const field of fields) {
-      if (field.type !== "image" || !values[field.key]) continue;
-      try {
-        const parsed = JSON.parse(values[field.key]!) as { upload?: unknown; dataUrl?: unknown };
-        if (typeof parsed.upload === "string" || typeof parsed.dataUrl === "string") values[field.key] = "";
-      } catch {
-        // Invalid image values are ignored when the design is created.
+    const transferDraft = async () => {
+      for (const field of fields) {
+        if (field.type !== "image" || !values[field.key]) continue;
+        const parsed = parseImageValue(values[field.key]!);
+        if (!parsed || !("dataUrl" in parsed)) continue;
+        const response = await fetch(parsed.dataUrl);
+        const blob = await response.blob();
+        const imageFile = new File([blob], `${field.key}.webp`, { type: blob.type || "image/webp" });
+        const body = new FormData();
+        body.append("file", imageFile);
+        const uploaded = await apiUpload<{ id: string }>("/uploads", body);
+        const { dataUrl: _dataUrl, width: _width, height: _height, ...crop } = parsed;
+        values[field.key] = JSON.stringify({ upload: uploaded.id, ...crop });
+        try {
+          sessionStorage.setItem(handoffKey, JSON.stringify({ values, title: draft?.title ?? "" }));
+        } catch {
+          // Keep the full handoff until the design is created successfully.
+        }
       }
-    }
-    apiFetch<{ id: string }>("/designs", {
-      method: "POST",
-      body: JSON.stringify(draft ? { templateId, values, title: draft.title } : { templateId }),
-    })
+      return apiFetch<{ id: string }>("/designs", {
+        method: "POST",
+        body: JSON.stringify(draft ? { templateId, values, title: draft.title } : { templateId }),
+      });
+    };
+    transferDraft()
       .then(({ id }) => {
         try {
           sessionStorage.removeItem(guestDraftKey(templateId));
+          sessionStorage.removeItem(handoffKey);
         } catch {}
         navigate(`/designs/${id}`, { replace: true });
       })

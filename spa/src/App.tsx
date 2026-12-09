@@ -21,7 +21,6 @@ const Payments = lazy(() => import("./pages/dashboard/Payments").then((m) => ({ 
 const Settings = lazy(() => import("./pages/dashboard/Settings").then((m) => ({ default: m.Settings })));
 const DashboardMore = lazy(() => import("./pages/dashboard/More").then((m) => ({ default: m.DashboardMore })));
 const PrintOrders = lazy(() => import("./pages/dashboard/PrintOrders").then((m) => ({ default: m.PrintOrders })));
-const Support = lazy(() => import("./pages/dashboard/Support").then((m) => ({ default: m.Support })));
 const Integrations = lazy(() => import("./pages/dashboard/CreatorPages").then((m) => ({ default: m.Integrations })));
 const PosterTemplates = lazy(() => import("./pages/dashboard/PosterTemplates").then((m) => ({ default: m.PosterTemplates })));
 const Blog = lazy(() => import("./pages/Blog").then((m) => ({ default: m.Blog })));
@@ -124,7 +123,7 @@ export default function App() {
               <Route path="integrations" element={<Integrations />} />
               <Route path="settings" element={<Settings />} />
               <Route path="more" element={<DashboardMore />} />
-              <Route path="support" element={<Support />} />
+              <Route path="support" element={<Navigate to="/dashboard/settings#support" replace />} />
             </Route>
             <Route path="/events/:slug" element={<EventPage />} />
             <Route path="/checkout/callback" element={<CheckoutCallback />} />

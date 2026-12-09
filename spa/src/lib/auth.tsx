@@ -4,6 +4,7 @@ import { api } from "./api";
 export interface AuthUser {
   id: string;
   name: string;
+  username: string | null;
   email: string;
   emailVerified: boolean;
   image: string | null;

@@ -47,6 +47,8 @@ const exportSizeKey = (size: ExportSize) => `${size.label}|${size.width}|${size.
 export interface GuestMode {
   /** Session cache key for guest autosaves. */
   storageKey: string;
+  /** Short-lived full draft used only while a guest signs in to download. */
+  handoffStorageKey: string;
   signInHref: string;
   signUpHref: string;
   downloadWithoutAccount?: boolean;
@@ -119,6 +121,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
   const [signInOpen, setSignInOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [handoffError, setHandoffError] = useState<string | null>(null);
   const [mobileStep, setMobileStep] = useState(0);
   const inFlight = useRef<Promise<boolean> | null>(null);
   const physical = design.document.physical;
@@ -175,6 +178,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
       const draft: GuestDraft = { values: savedValues, title: s.title.trim() || design.template.title };
       try {
         sessionStorage.setItem(guest.storageKey, JSON.stringify(draft));
+        sessionStorage.removeItem(guest.handoffStorageKey);
       } catch {
         // Session cache can be unavailable; the edits are still available in memory.
       }
@@ -246,6 +250,16 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
   async function downloadSelected() {
     if (!(await flush())) return;
     if (guest && !guest.downloadWithoutAccount) {
+      const current = store.getState();
+      try {
+        sessionStorage.setItem(guest.handoffStorageKey, JSON.stringify({
+          values: current.values,
+          title: current.title.trim() || design.template.title,
+        }));
+        setHandoffError(null);
+      } catch {
+        setHandoffError("This design is too large to keep safely while you sign in. Keep this tab open and remove one or more photos before trying again.");
+      }
       setDownloadOpen(false);
       setSignInOpen(true);
       return;
@@ -504,15 +518,16 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
             <DialogHeader>
               <DialogTitle>Sign in to download</DialogTitle>
               <DialogDescription>
-                This template is free. Sign in or create a free account to download it. Your edits remain in this tab session.
+                This template is free. Sign in or create a free account to download it. Your design and photos will be carried into your account.
               </DialogDescription>
             </DialogHeader>
+            {handoffError && <p role="alert" className="text-sm text-destructive">{handoffError}</p>}
             <DialogFooter>
               <Button asChild variant="secondary">
-                <a href={guest.signUpHref}>Create account</a>
+                <a href={guest.signUpHref} aria-disabled={!!handoffError} onClick={(event) => handoffError && event.preventDefault()}>Create account</a>
               </Button>
               <Button asChild>
-                <a href={guest.signInHref}>Sign in</a>
+                <a href={guest.signInHref} aria-disabled={!!handoffError} onClick={(event) => handoffError && event.preventDefault()}>Sign in</a>
               </Button>
             </DialogFooter>
           </DialogContent>

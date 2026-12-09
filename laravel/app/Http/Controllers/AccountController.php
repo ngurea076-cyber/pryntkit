@@ -12,9 +12,13 @@ class AccountController extends Controller
     public function update(Request $request): JsonResponse
     {
         $user = $request->user();
+        if (is_string($request->input('username'))) {
+            $request->merge(['username' => mb_strtolower(trim($request->input('username')))]);
+        }
 
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:120'],
+            'username' => ['sometimes', 'nullable', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_]+$/', Rule::unique('users', 'username')->ignore($user->id)],
             'phone' => ['sometimes', 'nullable', 'string', 'max:40'],
             'recently_viewed_enabled' => ['sometimes', 'boolean'],
             'marketing_opt_in' => ['sometimes', 'boolean'],

@@ -6,7 +6,7 @@ import { useAuth } from "../lib/auth";
 import type { TemplateCardData } from "../lib/types";
 import { TemplateCard } from "../components/TemplateCard";
 import { Uploads } from "../components/Uploads";
-import { Button, Card, Section, Spinner } from "../components/ui";
+import { Card, Section, Spinner } from "../components/ui";
 
 interface DesignSummary {
   id: string;
@@ -24,13 +24,12 @@ interface Order {
 }
 
 export function Dashboard() {
-  const { user, loading, setAccountType } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [designs, setDesigns] = useState<DesignSummary[] | null>(null);
   const [recent, setRecent] = useState<TemplateCardData[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [switching, setSwitching] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) navigate("/sign-in?next=/dashboard");
@@ -112,27 +111,6 @@ export function Dashboard() {
       {/* Brand uploads */}
       <div className="mt-10"><Uploads /></div>
 
-      {/* Account type */}
-      <h2 className="mb-3 mt-10 text-lg font-medium">Account type</h2>
-      <Card className="flex items-center justify-between p-5">
-        <div>
-          <p className="font-medium capitalize">{user.accountType} account</p>
-          <p className="text-sm text-muted-foreground">
-            {user.accountType === "creator" ? "You have event poster tools." : "Switch to a creator account for event poster campaigns."}
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          disabled={switching}
-          onClick={async () => {
-            setSwitching(true);
-            await setAccountType(user.accountType === "creator" ? "personal" : "creator");
-            setSwitching(false);
-          }}
-        >
-          {user.accountType === "creator" ? "Switch to personal" : "Become a creator"}
-        </Button>
-      </Card>
     </Section>
   );
 }

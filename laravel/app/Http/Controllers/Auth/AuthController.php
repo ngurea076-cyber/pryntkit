@@ -141,6 +141,7 @@ class AuthController extends Controller
         return [
             'id' => $user->id,
             'name' => $user->name,
+            'username' => $user->username,
             'email' => $user->email,
             'emailVerified' => $user->hasVerifiedEmail(),
             'image' => $user->image,
