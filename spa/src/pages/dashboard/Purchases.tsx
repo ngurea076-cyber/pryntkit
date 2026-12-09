@@ -12,8 +12,13 @@ function List({ rows }: { rows: EntitlementRow[] }) {
     <ul className="divide-y border-y">
       {rows.map((r) => (
         <li key={r.templateId} className="flex items-center gap-4 py-4">
-          <div className="flex size-16 shrink-0 items-center justify-center rounded-md bg-surface p-2">
+          <div className="relative flex size-16 shrink-0 items-center justify-center rounded-md bg-surface p-2">
             <img src={r.template.previewUrl} alt="" className="max-h-full max-w-full object-contain" />
+            <span className={`absolute -top-2 -right-2 rounded-full px-2 py-1 text-[10px] font-semibold shadow-sm ${r.active ? "bg-amber-100 text-amber-900" : "bg-slate-200 text-slate-700"}`}>
+              {r.active
+                ? `${Math.max(1, Math.ceil((new Date(r.expiresAt).getTime() - Date.now()) / 86_400_000))}d left`
+                : "Expired"}
+            </span>
           </div>
           <div className="min-w-0 flex-1">
             <Link to={`/templates/${r.template.slug}`} className="block truncate font-medium hover:underline">

@@ -103,6 +103,8 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
     height: design.document.physical.height,
     unit: design.document.physical.unit,
   }));
+  const [selectedPageIndices, setSelectedPageIndices] = useState<number[]>(() => design.document.pages.map((_, index) => index));
+  const [previewScroll, setPreviewScroll] = useState<"vertical" | "horizontal">("vertical");
   useEffect(() => {
     setSelectedFormats((current) => {
       const next = current.filter((format) => availableFormats.some((choice) => choice.id === format));
@@ -267,7 +269,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
     const base = (design.title || design.template.slug).replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "") || "design";
     const size = availableSizes.find((item) => exportSizeKey(item) === selectedSizeKey) ?? availableSizes[0]!;
     const sizeSuffix = size.label.replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "");
-    const exportDocument: DesignDocument = { ...resolved, physical: { width: size.width, height: size.height, unit: size.unit } };
+    const exportDocument: DesignDocument = { ...resolved, pages: resolved.pages.filter((_, index) => selectedPageIndices.includes(index)), physical: { width: size.width, height: size.height, unit: size.unit } };
     setDownloadOpen(false);
     setExporting(true);
     try {
@@ -454,7 +456,8 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
             <DialogTitle>Design preview</DialogTitle>
             <DialogDescription>{allPreviewSvgs.length > 1 ? `Scroll to review all ${allPreviewSvgs.length} pages.` : "Review your design before downloading."}</DialogDescription>
           </DialogHeader>
-          <div className="grid max-h-[72svh] gap-5 overflow-y-auto rounded-lg bg-surface p-3 sm:p-5">
+          {allPreviewSvgs.length > 1 && <div className="flex items-center gap-2 text-sm"><span className="text-muted-foreground">Scroll direction</span><Button type="button" size="sm" variant={previewScroll === "vertical" ? "default" : "secondary"} onClick={() => setPreviewScroll("vertical")}>Vertical</Button><Button type="button" size="sm" variant={previewScroll === "horizontal" ? "default" : "secondary"} onClick={() => setPreviewScroll("horizontal")}>Horizontal</Button></div>}
+          <div className={cn("flex max-h-[72svh] gap-5 overflow-auto rounded-lg bg-surface p-3 sm:p-5", previewScroll === "horizontal" ? "flex-row snap-x snap-mandatory" : "flex-col snap-y snap-mandatory")}>
             {allPreviewSvgs.map((svg, index) => (
               <div key={design.document.pages[index]?.id ?? index} className="grid gap-2">
                 {allPreviewSvgs.length > 1 && <p className="text-xs text-muted-foreground">{design.document.pages[index]?.name ?? `Page ${index + 1}`}</p>}
@@ -485,9 +488,10 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
         <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Download your design</DialogTitle>
-            <DialogDescription>Choose a size and one or more file formats for this design.</DialogDescription>
+            <DialogDescription>Choose pages, a size and one or more file formats for this design.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-5 py-2">
+            {design.document.pages.length > 1 && <fieldset className="grid gap-2"><legend className="mb-1 text-sm font-medium">Pages to download</legend><label className="flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"><input type="radio" name="download-pages" checked={selectedPageIndices.length === design.document.pages.length} onChange={() => setSelectedPageIndices(design.document.pages.map((_, index) => index))} />All pages</label><label className="flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"><input type="radio" name="download-pages" checked={selectedPageIndices.length !== design.document.pages.length} onChange={() => setSelectedPageIndices((current) => current.length === design.document.pages.length ? [0] : current)} />Select specific pages</label>{selectedPageIndices.length !== design.document.pages.length && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{design.document.pages.map((designPage, index) => <label key={designPage.id} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><input type="checkbox" checked={selectedPageIndices.includes(index)} onChange={(event) => setSelectedPageIndices((current) => event.target.checked ? [...current, index].sort((a, b) => a - b) : current.filter((pageIndex) => pageIndex !== index))} />{designPage.name || `Page ${index + 1}`}</label>)}</div>}{selectedPageIndices.length === 0 && <p className="text-xs text-destructive">Select at least one page.</p>}</fieldset>}
             <label className="grid gap-1.5 text-sm">
               <span className="font-medium">Design size</span>
               <select className="h-10 rounded-lg border bg-background px-3" value={selectedSizeKey} disabled={availableSizes.length <= 1} onChange={(event) => setSelectedSizeKey(event.target.value)}>
@@ -507,7 +511,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
           </div>
           <DialogFooter>
             <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-            <Button disabled={!selectedFormats.length || exporting} onClick={() => void downloadSelected()}>{exporting ? "Preparing…" : "Download"}</Button>
+            <Button disabled={!selectedFormats.length || !selectedPageIndices.length || exporting} onClick={() => void downloadSelected()}>{exporting ? "Preparing…" : "Download"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

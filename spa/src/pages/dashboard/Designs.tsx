@@ -1,6 +1,6 @@
 import { Button } from "@pryntkit/ui/components/button";
 import { Input } from "@pryntkit/ui/components/input";
-import { Bell, Check, Clock3, Gift, Printer, Search, Share2, Trophy } from "lucide-react";
+import { Bell, Check, Clock3, Gift, Printer, Search, Share2, Trash2, Trophy } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -168,11 +168,19 @@ const normalized = (value: string) => value.trim().toLocaleLowerCase();
 const matchesQuery = (query: string, ...values: (string | null | undefined)[]) =>
   !query || values.some((value) => value?.toLocaleLowerCase().includes(query));
 
-function DesignCards({ designs }: { designs: DesignSummary[] }) {
+function DesignCards({
+  designs,
+  onDelete,
+  deletingId,
+}: {
+  designs: DesignSummary[];
+  onDelete: (id: string) => void;
+  deletingId: string | null;
+}) {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
       {designs.map((design) => (
-        <li key={design.id}>
+        <li key={design.id} className="relative">
           <Link to={`/designs/${design.id}`} className="group block overflow-hidden rounded-2xl border border-[#e8eaf2] bg-white transition-shadow hover:shadow-card">
             <div className="flex aspect-[4/4.8] items-center justify-center overflow-hidden bg-[#f0f2f8] p-4 sm:p-6">
             <img src={design.previewUrl} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full object-contain shadow-sm transition-transform duration-300 group-hover:scale-[1.025]" />
@@ -184,6 +192,16 @@ function DesignCards({ designs }: { designs: DesignSummary[] }) {
               </p>
             </div>
           </Link>
+          <button
+            type="button"
+            aria-label={`Delete ${design.title}`}
+            title="Delete saved design"
+            disabled={deletingId === design.id}
+            onClick={(event) => { event.preventDefault(); event.stopPropagation(); onDelete(design.id); }}
+            className="absolute top-2 right-2 z-10 grid size-8 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-600 shadow-sm transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+          >
+            <Trash2 className="size-4" aria-hidden />
+          </button>
         </li>
       ))}
     </ul>
@@ -197,6 +215,8 @@ export function Designs() {
   const [query, setQuery] = useState("");
   const [searchText, setSearchText] = useState("");
   const [designs, setDesigns] = useState<DesignSummary[] | null>(null);
+  const [deletingDesignId, setDeletingDesignId] = useState<string | null>(null);
+  const [designDeleteError, setDesignDeleteError] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<TemplateCard[] | null>(null);
   const [shared, setShared] = useState<{ data: SharedCard[]; verificationRequired: boolean } | null>(null);
   const [bundles, setBundles] = useState<Bundle[]>([]);
@@ -257,6 +277,21 @@ export function Designs() {
       action={!search ? { href: "/templates", label: "Browse templates" } : undefined}
     />
   );
+
+  async function deleteDesign(id: string) {
+    const design = designs?.find((item) => item.id === id);
+    if (!design || !window.confirm(`Delete “${design.title}” from My designs? This cannot be undone.`)) return;
+    setDeletingDesignId(id);
+    setDesignDeleteError(null);
+    try {
+      await api.del(`/designs/${id}`);
+      setDesigns((current) => current?.filter((item) => item.id !== id) ?? []);
+    } catch {
+      setDesignDeleteError("This design could not be deleted. Please try again.");
+    } finally {
+      setDeletingDesignId(null);
+    }
+  }
 
   return (
     <div className="grid gap-6 sm:gap-8">
@@ -336,7 +371,7 @@ export function Designs() {
         {loading ? (
           tab === "all" ? <DesignCardSkeletons count={8} /> : <TemplateCardSkeletons count={8} />
         ) : tab === "all" ? (
-          designRows.length ? <DesignCards designs={designRows} /> : emptyState("No designs yet", "Customize a template and your saved designs will appear here.")
+          designRows.length ? <><DesignCards designs={designRows} onDelete={deleteDesign} deletingId={deletingDesignId} />{designDeleteError && <p role="alert" className="text-sm text-destructive">{designDeleteError}</p>}</> : emptyState("No designs yet", "Customize a template and your saved designs will appear here.")
         ) : tab === "favorites" ? (
           favoriteRows.length ? <TemplateGrid templates={favoriteRows} favoriteIds={favoriteIds} /> : emptyState("No favorites yet", "Save templates with the heart button to find them here.")
         ) : shared?.verificationRequired ? (
