@@ -1,7 +1,8 @@
 import { cn } from "@pryntkit/ui/lib/utils";
-import { SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
+import { DropdownMenu } from "radix-ui";
 import { FilterSelect } from "./filter-select";
 import { Button } from "@pryntkit/ui/components/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pryntkit/ui/components/dialog";
@@ -208,22 +209,47 @@ export function FilterBar({ categories, sizes, search, total }: FilterBarProps) 
 }
 
 function MultiFilter({ label, options, selected, onChange }: { label: string; options: Option[]; selected: string[]; onChange: (values: string[]) => void }) {
+  const selectedLabel = selected.length === 0
+    ? `Any ${label.toLowerCase()}`
+    : selected.length === 1
+      ? options.find((option) => option.value === selected[0])?.label.replace(/\s*\(\d+\)$/, "") ?? selected[0]
+      : `${selected.length} selected`;
+
   return (
-    <fieldset className="grid min-w-0 gap-2 rounded-md border p-3">
-      <legend className="px-1 text-sm font-medium">{label}</legend>
-      <div className="grid max-h-40 gap-1 overflow-y-auto">
-        {options.map((option) => (
-          <label key={option.value} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-secondary">
-            <input
-              type="checkbox"
+    <DropdownMenu.Root modal={false}>
+      <DropdownMenu.Trigger
+        aria-label={`${label}: ${selectedLabel}`}
+        className="group inline-flex h-11 min-w-0 w-full items-center justify-between gap-3 rounded-full border bg-white px-4 text-left text-sm outline-none transition-colors hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/30 data-[state=open]:border-primary/60"
+      >
+        <span className="flex min-w-0 items-baseline gap-1.5">
+          <span className="shrink-0 text-muted-foreground">{label}:</span>
+          <span className={cn("truncate font-medium", selected.length > 0 && "text-primary-text")}>{selectedLabel}</span>
+        </span>
+        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="start"
+          sideOffset={8}
+          className="z-[60] max-h-[min(18rem,var(--radix-dropdown-menu-content-available-height))] min-w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto rounded-2xl border bg-popover p-1.5 shadow-[0_16px_40px_-12px_rgb(11_27_63/0.25)] data-[state=open]:animate-in data-[state=open]:fade-in-0"
+        >
+          <DropdownMenu.Label className="px-3 pt-1.5 pb-1 text-[11px] font-medium tracking-[0.15em] text-muted-foreground uppercase">
+            {label}
+          </DropdownMenu.Label>
+          {options.length > 0 ? options.map((option) => (
+            <DropdownMenu.CheckboxItem
+              key={option.value}
               checked={selected.includes(option.value)}
-              onChange={(event) => onChange(event.target.checked ? [...selected, option.value] : selected.filter((value) => value !== option.value))}
-            />
-            <span className="truncate">{option.label.replace(/\s*\(\d+\)$/, "")}</span>
-          </label>
-        ))}
-        {options.length === 0 && <span className="px-2 py-1 text-xs text-muted-foreground">No options available.</span>}
-      </div>
-    </fieldset>
+              onCheckedChange={(checked) => onChange(checked ? [...selected, option.value] : selected.filter((value) => value !== option.value))}
+              onSelect={(event) => event.preventDefault()}
+              className="relative flex cursor-pointer items-center justify-between gap-6 rounded-xl px-3 py-2.5 text-sm outline-none select-none data-[highlighted]:bg-secondary data-[state=checked]:font-medium data-[state=checked]:text-primary-text"
+            >
+              <span className="truncate">{option.label.replace(/\s*\(\d+\)$/, "")}</span>
+              <DropdownMenu.ItemIndicator><Check className="size-4" aria-hidden /></DropdownMenu.ItemIndicator>
+            </DropdownMenu.CheckboxItem>
+          )) : <DropdownMenu.Item disabled className="px-3 py-2.5 text-sm text-muted-foreground">No options available.</DropdownMenu.Item>}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }

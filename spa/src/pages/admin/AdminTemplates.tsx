@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Archive, Copy, Eye, Lock, Plus, Rocket, Star, Wand2 } from "lucide-react";
+import { Archive, Copy, Eye, Lock, Plus, Rocket, RotateCcw, Star, Wand2 } from "lucide-react";
 import { api, formatKsh } from "../../lib/api";
 import type { Paginated } from "../../lib/types";
 import { Button, Input, Spinner } from "../../components/ui";
@@ -10,13 +10,13 @@ import { renderSvg } from "@pryntkit/renderer";
 import { imageUrl } from "../../lib/export";
 import { EditTemplateDialog, type EditableTemplate } from "./EditTemplateDialog";
 
-interface AdminTpl extends EditableTemplate { id: string; slug: string; title: string; status: string; access: string; priceCents: number; isFeatured: boolean; isPrivate: boolean; hasDraft: boolean; hasUnpublishedChanges?: boolean; thumbnailKey: string | null; previewUrl: string | null; viewCount: number; category: { slug: string; name: string } | null; design?: { document: DesignDocument | null; fields: TemplateField[] } }
+interface AdminTpl extends EditableTemplate { id: string; slug: string; title: string; status: string; access: string; priceCents: number; isFeatured: boolean; isPrivate: boolean; hasDraft: boolean; deletedAt?: string | null; hasUnpublishedChanges?: boolean; thumbnailKey: string | null; previewUrl: string | null; viewCount: number; category: { slug: string; name: string } | null; design?: { document: DesignDocument | null; fields: TemplateField[] } }
 interface Cat { id: string; name: string }
 
 export function AdminTemplates() {
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
-  const { data, loading, reload } = useResource<Paginated<AdminTpl>>(`/admin/templates?perPage=50&status=${status}&q=${encodeURIComponent(q)}`, { data: [], meta: { page: 1, lastPage: 1, total: 0 } });
+  const { data, loading, reload, error: loadError } = useResource<Paginated<AdminTpl>>(`/admin/templates?perPage=50${status ? `&status=${status}` : ""}&q=${encodeURIComponent(q)}`, { data: [], meta: { page: 1, lastPage: 1, total: 0 } });
   const [cats, setCats] = useState<Cat[]>([]);
   const [creating, setCreating] = useState(false);
   const [meta, setMeta] = useState<AdminTpl | null>(null);
@@ -39,18 +39,27 @@ export function AdminTemplates() {
       navigate(`/builder/${copy.id}`);
     } catch (e) { alert(errorText(e)); }
   }
+  async function restore(t: AdminTpl) {
+    try { await api.post(`/admin/templates/${t.id}/restore`); reload(); } catch (e) { alert(errorText(e)); }
+  }
+  async function restoreAll() {
+    if (!window.confirm("Restore all removed templates to their previous catalogue status?")) return;
+    try { await api.post("/admin/templates/restore-deleted"); setStatus(""); } catch (e) { alert(errorText(e)); }
+  }
 
   if (loading) return <Spinner />;
 
   return (
     <div>
-      <AdminHeading title="Templates" action={<Button onClick={() => setCreating(true)}><Plus className="size-4" /> New template</Button>} />
+      <AdminHeading title="Templates" action={<div className="flex gap-2">{status === "DELETED" && <Button variant="outline" onClick={restoreAll}><RotateCcw className="size-4" /> Restore all</Button>}<Button onClick={() => setCreating(true)}><Plus className="size-4" /> New template</Button></div>} />
       <div className="mb-4 flex gap-2">
         <form onSubmit={(e) => { e.preventDefault(); reload(); }} className="flex-1"><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" /></form>
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-xl border border-border px-3 py-2 text-sm">
-          <option value="">All statuses</option><option value="DRAFT">Draft</option><option value="PUBLISHED">Published</option><option value="ARCHIVED">Archived</option>
+          <option value="">All statuses</option><option value="DRAFT">Draft</option><option value="PUBLISHED">Published</option><option value="ARCHIVED">Archived</option><option value="DELETED">Deleted</option>
         </select>
       </div>
+
+      {loadError && <p role="alert" className="mb-4 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Could not load templates: {loadError}. If this appeared after deployment, run <code>php artisan migrate --force</code> in the Laravel directory.</p>}
 
       {data.data.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">No templates match. Try another search or status.</p>
@@ -58,7 +67,7 @@ export function AdminTemplates() {
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {data.data.map((t) => (
             <li key={t.id}>
-              <TemplateTile tpl={t} onFeature={() => feature(t)} onBuilder={() => navigate(`/builder/${t.id}`)} onDuplicate={() => duplicate(t)} onEdit={() => setMeta(t)} onPublish={() => act(t.id, "publish")} onArchive={() => act(t.id, "archive")} onDelete={() => remove(t)} />
+              <TemplateTile tpl={t} onFeature={() => feature(t)} onBuilder={() => navigate(`/builder/${t.id}`)} onDuplicate={() => duplicate(t)} onRestore={() => restore(t)} onEdit={() => setMeta(t)} onPublish={() => act(t.id, "publish")} onArchive={() => act(t.id, "archive")} onDelete={() => remove(t)} />
             </li>
           ))}
         </ul>
@@ -165,9 +174,9 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 /** One template in the admin grid: live design preview, status, price and actions. */
-function TemplateTile({ tpl: t, onFeature, onBuilder, onDuplicate, onEdit, onPublish, onArchive, onDelete }: {
+function TemplateTile({ tpl: t, onFeature, onBuilder, onDuplicate, onRestore, onEdit, onPublish, onArchive, onDelete }: {
   tpl: AdminTpl;
-  onFeature: () => void; onBuilder: () => void; onDuplicate: () => void; onEdit: () => void; onPublish: () => void; onArchive: () => void; onDelete: () => void;
+  onFeature: () => void; onBuilder: () => void; onDuplicate: () => void; onRestore: () => void; onEdit: () => void; onPublish: () => void; onArchive: () => void; onDelete: () => void;
 }) {
   // Published preview image when there is one; otherwise draw the draft with the design renderer.
   const hasImage = !!t.previewUrl && !t.previewUrl.endsWith("placeholder.svg");
@@ -203,13 +212,13 @@ function TemplateTile({ tpl: t, onFeature, onBuilder, onDuplicate, onEdit, onPub
             )}
           </div>
         </button>
-        <span className={`absolute top-3 left-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[t.status] ?? STATUS_STYLE.DRAFT}`}>
-          {t.status.charAt(0) + t.status.slice(1).toLowerCase()}
+        <span className={`absolute top-3 left-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${t.deletedAt ? "bg-destructive/10 text-destructive" : STATUS_STYLE[t.status] ?? STATUS_STYLE.DRAFT}`}>
+          {t.deletedAt ? "Deleted" : t.status.charAt(0) + t.status.slice(1).toLowerCase()}
         </span>
         {pending && t.status === "PUBLISHED" && (
           <span className="absolute top-3 left-[6.5rem] rounded-full bg-warning/10 px-2.5 py-0.5 text-[11px] font-medium text-warning">Unpublished changes</span>
         )}
-        <button
+        {!t.deletedAt && <button
           type="button"
           onClick={onFeature}
           title={t.isFeatured ? "Featured — click to unfeature" : "Feature on the homepage"}
@@ -217,17 +226,17 @@ function TemplateTile({ tpl: t, onFeature, onBuilder, onDuplicate, onEdit, onPub
           className={`absolute top-2.5 right-2.5 grid size-8 place-items-center rounded-full shadow-sm transition-colors ${t.isFeatured ? "bg-primary text-primary-foreground" : "bg-white text-muted-foreground hover:text-primary-text"}`}
         >
           <Star className={`size-4 ${t.isFeatured ? "fill-current" : ""}`} />
-        </button>
+        </button>}
       </div>
 
       {/* Details */}
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="grid gap-0.5">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-            <button type="button" onClick={onEdit} title="Template settings" className="truncate text-left hover:text-primary-text hover:underline">{t.title}</button>
+          <h3 className="flex min-w-0 items-start gap-1.5 text-sm font-semibold leading-snug">
+            <button type="button" onClick={onEdit} title="Template settings" className="line-clamp-2 min-w-0 flex-1 break-words text-left hover:text-primary-text hover:underline">{t.title}</button>
             {t.isPrivate && <Lock className="size-3.5 shrink-0 text-muted-foreground" aria-label="Private (invite only)" />}
           </h3>
-          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
             <span>{t.category?.name ?? "No category"}</span>·
             <span className={t.access === "FREE" ? "font-medium text-success" : "font-medium text-foreground"}>{t.access === "FREE" ? "Free" : formatKsh(t.priceCents)}</span>·
             <span className="inline-flex items-center gap-1"><Eye className="size-3" />{t.viewCount ?? 0}</span>
@@ -235,16 +244,18 @@ function TemplateTile({ tpl: t, onFeature, onBuilder, onDuplicate, onEdit, onPub
         </div>
 
         <div className="mt-auto grid gap-2.5 border-t border-border/70 pt-3">
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={onBuilder} className={`${action} bg-primary text-primary-foreground hover:bg-primary-hover`}><Wand2 className="size-3.5" /> Builder</button>
-            {canPublish && <button type="button" onClick={onPublish} className={`${action} bg-success-soft text-success hover:bg-success hover:text-white`}><Rocket className="size-3.5" /> {t.status === "PUBLISHED" ? "Publish changes" : "Publish"}</button>}
-          </div>
-          <div className="grid grid-cols-4 items-center gap-1 border-t border-border/50 pt-2">
-            <button type="button" onClick={onDuplicate} className={`${action} justify-center whitespace-nowrap px-2 text-muted-foreground hover:bg-secondary hover:text-foreground`} title="Duplicate template"><Copy className="size-3.5" /><span className="sr-only">Duplicate</span></button>
-            {t.status !== "ARCHIVED" && <button type="button" onClick={onArchive} className={`${action} justify-center whitespace-nowrap px-2 text-muted-foreground hover:bg-secondary hover:text-destructive`} title="Deactivate template"><Archive className="size-3.5" /><span className="sr-only">Deactivate</span></button>}
-            <button type="button" onClick={onEdit} className={`${action} justify-center whitespace-nowrap px-2 text-muted-foreground hover:bg-secondary hover:text-foreground`}>Edit</button>
-            <button type="button" onClick={onDelete} className={`${action} justify-center whitespace-nowrap px-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive`}>Delete</button>
-          </div>
+          {t.deletedAt ? <button type="button" onClick={onRestore} className={`${action} w-full justify-center rounded-[5px] bg-primary text-primary-foreground hover:bg-primary-hover`}><RotateCcw className="size-3.5" /> Restore template</button> : <>
+            <div className={`grid ${canPublish ? "grid-cols-2" : "grid-cols-1"} gap-2`}>
+              <button type="button" onClick={onBuilder} className={`${action} min-w-0 justify-center rounded-[5px] bg-primary px-2 text-primary-foreground hover:bg-primary-hover`}><Wand2 className="size-3.5 shrink-0" /> Builder</button>
+              {canPublish && <button type="button" onClick={onPublish} title={t.status === "PUBLISHED" ? "Publish changes" : "Publish template"} className={`${action} min-w-0 justify-center rounded-[5px] bg-success-soft px-2 text-success hover:bg-success hover:text-white`}><Rocket className="size-3.5 shrink-0" /><span className="truncate">{t.status === "PUBLISHED" ? "Publish changes" : "Publish"}</span></button>}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 border-t border-border/50 pt-2">
+              <button type="button" onClick={onDuplicate} className={`${action} justify-center rounded-[5px] border border-border px-2 text-muted-foreground hover:bg-secondary hover:text-foreground`} title="Duplicate template"><Copy className="size-3.5 shrink-0" /> Duplicate</button>
+              {t.status !== "ARCHIVED" ? <button type="button" onClick={onArchive} className={`${action} justify-center rounded-[5px] border border-border px-2 text-muted-foreground hover:bg-secondary hover:text-destructive`} title="Deactivate template"><Archive className="size-3.5 shrink-0" /> Deactivate</button> : <span />}
+              <button type="button" onClick={onEdit} className={`${action} justify-center rounded-[5px] border border-border px-2 text-muted-foreground hover:bg-secondary hover:text-foreground`}>Edit</button>
+              <button type="button" onClick={onDelete} className={`${action} justify-center rounded-[5px] border border-border px-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive`}>Delete</button>
+            </div>
+          </>}
         </div>
       </div>
     </article>

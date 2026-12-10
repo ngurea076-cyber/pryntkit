@@ -31,7 +31,7 @@ export function GoogleIconButton({ next = "/dashboard", accountType }: { next?: 
       disabled={busy}
       title="Continue with Google"
       aria-label="Continue with Google"
-      className="grid size-14 place-items-center rounded-full border border-border bg-white shadow-sm transition-colors hover:border-primary/40 hover:bg-secondary disabled:opacity-60"
+      className="grid size-14 place-items-center rounded-full border border-border bg-white transition-colors hover:border-primary/40 hover:bg-secondary disabled:opacity-60"
     >
       <GoogleLogo className="size-6" />
     </button>

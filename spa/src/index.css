@@ -122,6 +122,9 @@
 }
 
 @layer base {
+  button {
+    box-shadow: none !important;
+  }
   * {
     @apply border-border outline-ring/50;
   }
@@ -158,6 +161,10 @@
   }
   .bg-brand-gradient-soft {
     background-image: linear-gradient(180deg, #eef3fd 0%, #ffffff 100%);
+  }
+  .bg-pink-banner-pattern {
+    background-image: radial-gradient(circle, rgb(255 255 255 / 0.34) 1.2px, transparent 1.6px);
+    background-size: 18px 18px;
   }
   /* Faint square grid laid over the brand gradient. */
   .bg-grid-pattern {

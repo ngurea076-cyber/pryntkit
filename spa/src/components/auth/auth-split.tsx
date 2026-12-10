@@ -100,7 +100,7 @@ export function AuthActions({ label, loading, google }: { label: string; loading
       <button
         type="submit"
         disabled={loading}
-        className="group inline-flex h-14 w-full min-w-0 items-center justify-between gap-2 rounded-full bg-primary pr-2 pl-4 text-[15px] font-semibold text-primary-foreground shadow-[0_12px_30px_-10px_rgb(4_171_239/0.45)] transition-colors hover:bg-primary-hover disabled:opacity-70 sm:gap-4 sm:pl-6"
+        className="group inline-flex h-14 w-full min-w-0 items-center justify-between gap-2 rounded-full bg-primary pr-2 pl-4 text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-70 sm:gap-4 sm:pl-6"
       >
         <span className="min-w-0 flex-1 text-center">{loading ? "Please wait…" : label}</span>
         <span className="grid size-10 place-items-center rounded-full bg-white/20 transition-transform group-hover:translate-x-0.5">

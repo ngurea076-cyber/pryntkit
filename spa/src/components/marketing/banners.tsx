@@ -107,7 +107,7 @@ export function DashboardBannerCarousel({ banners }: { banners: Banner[] }) {
     }
   }
 
-  const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-semibold text-slate-900 shadow-md transition hover:bg-white/90";
+  const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-semibold text-slate-900 transition hover:bg-white/90";
 
   return (
     <section aria-label="Offers for you" aria-roledescription="carousel" className="grid gap-3">

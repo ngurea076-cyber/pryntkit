@@ -21,10 +21,11 @@ class AdminTemplateController extends Controller
     public function index(Request $request): JsonResponse
     {
         // Marketplace templates only; organizers' private poster templates are theirs.
-        $query = Template::query()->whereNull('owner_id')->with(['category:id,slug,name', 'currentVersion:id,document,fields,content_hash'])->orderByDesc('updated_at');
+        $query = ($request->query('status') === 'DELETED' ? Template::withTrashed()->whereNotNull('deleted_at') : Template::query())
+            ->whereNull('owner_id')->with(['category:id,slug,name', 'currentVersion:id,document,fields,content_hash'])->orderByDesc('updated_at');
 
         if ($status = $request->query('status')) {
-            $query->where('status', $status);
+            if ($status !== 'DELETED') $query->where('status', $status);
         }
         if ($q = $request->query('q')) {
             $query->where('title', 'like', '%'.$q.'%');
@@ -376,6 +377,23 @@ class AdminTemplateController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** Restore an accidentally removed template from the admin recovery view. */
+    public function restore(string $template): JsonResponse
+    {
+        $record = Template::withTrashed()->findOrFail($template);
+        $record->restore();
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Bulk recovery for a deployment where multiple templates were removed unintentionally. */
+    public function restoreDeleted(): JsonResponse
+    {
+        $count = Template::onlyTrashed()->whereNull('owner_id')->restore();
+
+        return response()->json(['ok' => true, 'restored' => $count]);
+    }
+
     /** Duplicate the current editable design and metadata into a new, unpublished draft. */
     public function duplicate(Template $template): JsonResponse
     {
@@ -467,6 +485,7 @@ class AdminTemplateController extends Controller
             'hasUnpublishedChanges' => $this->hasUnpublishedChanges($t, $t->currentVersion),
             'currentVersionId' => $t->current_version_id,
             'updatedAt' => $t->updated_at?->toIso8601String(),
+            'deletedAt' => $t->deleted_at?->toIso8601String(),
             // For the admin grid's live preview: the working draft if there is one, else the published version.
             'design' => [
                 'document' => $t->draft_document ?? $t->currentVersion?->document,

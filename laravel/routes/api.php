@@ -249,6 +249,8 @@ Route::prefix('admin')->middleware(['web', 'auth:web'])->group(function () {
     // Templates & builder.
     Route::get('templates', [AdminTemplateController::class, 'index'])->middleware('permission:template:read');
     Route::post('templates', [AdminTemplateController::class, 'store'])->middleware('permission:template:create');
+    Route::post('templates/restore-deleted', [AdminTemplateController::class, 'restoreDeleted'])->middleware('permission:template:update');
+    Route::post('templates/{template}/restore', [AdminTemplateController::class, 'restore'])->middleware('permission:template:update');
     Route::post('templates/{template}/duplicate', [AdminTemplateController::class, 'duplicate'])->middleware('permission:template:create');
     Route::get('builder/sizes', [AdminTemplateController::class, 'sizes'])->middleware('permission:template:create');
     Route::get('templates/{template}/builder', [AdminTemplateController::class, 'builder'])->middleware('permission:template:update');

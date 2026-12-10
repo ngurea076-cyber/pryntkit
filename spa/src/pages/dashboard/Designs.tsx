@@ -207,7 +207,7 @@ function DesignCards({
             title={design.template?.access === "premium" ? "Duplicate (new purchase required)" : "Duplicate design"}
             disabled={duplicatingId === design.id}
             onClick={(event) => { event.preventDefault(); event.stopPropagation(); onDuplicate(design); }}
-            className="grid size-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary-text disabled:opacity-50"
+            className="grid size-8 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 transition-colors hover:border-primary/30 hover:bg-primary/10 hover:text-primary-text disabled:opacity-50"
           >
             <Copy className="size-4" aria-hidden />
           </button>
@@ -218,7 +218,7 @@ function DesignCards({
             title="Delete saved design"
             disabled={deletingId === design.id}
             onClick={(event) => { event.preventDefault(); event.stopPropagation(); onDelete(design); }}
-            className="absolute top-2 right-2 z-10 grid size-8 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-600 shadow-sm transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+            className="absolute top-2 right-2 z-10 grid size-8 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
           >
             <Trash2 className="size-4" aria-hidden />
           </button>
@@ -361,7 +361,7 @@ export function Designs() {
           <p className="mt-1 text-sm text-muted-foreground">Find your next design today.</p>
         </div>
         <div className="relative">
-          <button type="button" onClick={() => setShowNotifications((shown) => !shown)} aria-label={`Notifications${notifications.length ? `, ${notifications.length} updates` : ""}`} aria-expanded={showNotifications} className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-white text-foreground shadow-sm ring-1 ring-black/5 transition hover:bg-slate-50">
+          <button type="button" onClick={() => setShowNotifications((shown) => !shown)} aria-label={`Notifications${notifications.length ? `, ${notifications.length} updates` : ""}`} aria-expanded={showNotifications} className="relative grid size-10 shrink-0 place-items-center rounded-xl bg-white text-foreground ring-1 ring-black/5 transition hover:bg-slate-50">
             <Bell className="size-[19px]" strokeWidth={1.8} />
             {notifications.length > 0 && <span className="absolute -top-1 -right-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-semibold leading-none text-primary-foreground ring-2 ring-[#f8f9fc]">{notifications.length > 9 ? "9+" : notifications.length}</span>}
           </button>
