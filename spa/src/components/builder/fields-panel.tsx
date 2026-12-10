@@ -247,6 +247,15 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
                 <Label className="text-xs text-muted-foreground" htmlFor={`fh-${f.key}`}>Help text (optional)</Label>
                 <Input id={`fh-${f.key}`} className="h-8" value={f.help ?? ""} maxLength={200} onChange={(e) => patchField(f.key, { help: e.target.value || undefined })} />
               </div>
+              {(f.type === "text" || f.type === "multiline") && f.targets.some((target) => target.property === "text") && (
+                <div className="grid gap-1 rounded-md bg-surface p-3">
+                  <Label className="font-normal">
+                    <Checkbox checked={f.defaultAsCanvasPlaceholder ?? false} onCheckedChange={(checked) => patchField(f.key, { defaultAsCanvasPlaceholder: checked === true })} />
+                    Keep the original text on the design as a placeholder
+                  </Label>
+                  <p className="pl-6 text-xs text-muted-foreground">The customer text field starts empty. The text on the design stays until they enter a replacement. Add optional help text above to guide them.</p>
+                </div>
+              )}
               <div className="grid gap-2 rounded-md bg-surface p-3">
                 <div className="grid gap-1">
                   <Label className="text-xs text-muted-foreground" htmlFor={`fg-${f.key}`}>Flex section (optional)</Label>

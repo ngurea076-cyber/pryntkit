@@ -36,6 +36,8 @@ export const templateField = z.object({
   type: z.enum(FIELD_TYPES),
   targets: z.array(fieldTarget).min(1).max(20),
   default: z.string().max(2000),
+  /** Keep the template's existing text visible until the customer supplies a replacement. */
+  defaultAsCanvasPlaceholder: z.boolean().optional(),
   help: z.string().max(200).optional(),
   required: z.boolean().default(false),
   maxLength: z.number().int().min(1).max(2000).optional(),
@@ -124,7 +126,7 @@ export function checkFieldTargets(doc: DesignDocument, fields: TemplateField[]):
 }
 
 export function defaultValues(fields: TemplateField[]): FieldValues {
-  return Object.fromEntries(fields.map((f) => [f.key, f.default]));
+  return Object.fromEntries(fields.map((f) => [f.key, f.defaultAsCanvasPlaceholder ? "" : f.default]));
 }
 
 export function isFieldVisible(field: TemplateField, values: FieldValues): boolean {
@@ -151,7 +153,7 @@ export function validateValues(fields: TemplateField[], input: Record<string, un
 
   for (const field of fields) {
     const raw = input[field.key];
-    const value = raw === undefined ? field.default : raw;
+    const value = raw === undefined ? (field.defaultAsCanvasPlaceholder ? "" : field.default) : raw;
     if (typeof value !== "string") {
       errors[field.key] = "Invalid value";
       continue;
@@ -220,11 +222,14 @@ export function applyFields(doc: DesignDocument, fields: TemplateField[], values
   out.pages.forEach((p) => p.elements.forEach((e) => index.set(e.id, e)));
 
   for (const field of fields) {
-    const raw = values[field.key] ?? field.default;
+    const raw = values[field.key] ?? (field.defaultAsCanvasPlaceholder ? "" : field.default);
     const value = field.type === "date" ? formatDateValue(raw, field.dateFormat) : raw;
     for (const target of field.targets) {
       const el = index.get(target.elementId) as (DesignElement & Record<string, unknown>) | undefined;
       if (!el) continue;
+      // The saved template text is a visual prompt on the canvas; keep it until the customer
+      // actually enters replacement text. The corresponding form value intentionally starts empty.
+      if (field.defaultAsCanvasPlaceholder && target.property === "text" && !raw.trim()) continue;
       if (target.property === "visible") el.visible = value === "true";
       // Calendars take the raw ISO date, not the formatted text.
       else if (target.property === "date") el.date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : "";
