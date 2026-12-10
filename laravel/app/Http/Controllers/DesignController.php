@@ -222,14 +222,27 @@ class DesignController extends Controller
         $t = $design->template;
         abort_if(! $version?->document || ! $t, 422, 'This design is missing its published template version.');
 
+        // Existing customer designs keep their original document and field definitions, but
+        // AI writing is template behavior. Carry the latest published opt-in to saved designs
+        // too, so enabling AI on a template does not require customers to start a new design.
+        $latestFieldsByKey = collect($t->currentVersion?->fields ?? [])->keyBy('key');
+        $fields = collect($version->fields ?? [])->map(function (array $field) use ($latestFieldsByKey): array {
+            $latest = $latestFieldsByKey->get($field['key']);
+            if ($latest && ($field['type'] ?? null) === ($latest['type'] ?? null)) {
+                $field['aiEnabled'] = (bool) ($latest['aiEnabled'] ?? false);
+            }
+
+            return $field;
+        })->all();
+
         return [
             ...$this->summary($design),
             'templateId' => $design->template_id,
             'templateSlug' => $t?->slug,
             'templateVersionId' => $design->template_version_id,
             'folderId' => $design->folder_id,
-            'values' => (object) array_merge(DesignSchema::defaultValues($version?->fields ?? []), (array) ($design->values ?? [])),
-            'fields' => $version?->fields ?? [],
+            'values' => (object) array_merge(DesignSchema::defaultValues($fields), (array) ($design->values ?? [])),
+            'fields' => $fields,
             'document' => $version?->document,
             'template' => $t ? [
                 'slug' => $t->slug,
