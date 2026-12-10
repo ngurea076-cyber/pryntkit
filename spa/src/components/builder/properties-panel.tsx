@@ -4,7 +4,7 @@ import { Input, Textarea } from "@pryntkit/ui/components/input";
 import { AiWrite } from "@/components/ai/ai-write";
 import { Checkbox, Label } from "@pryntkit/ui/components/primitives";
 import { Button } from "@pryntkit/ui/components/button";
-import { AlignCenter, AlignLeft, AlignRight, Bold, Frame, ImagePlus, Italic } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, Bold, Frame, ImagePlus, Italic, List, ListOrdered } from "lucide-react";
 import { useId, useState } from "react";
 import { AlignPanel } from "./align-panel";
 import { AssetPicker } from "./asset-picker";
@@ -44,6 +44,62 @@ function spanFormatAt(el: TextElement, index: number): SpanFormat {
   const format: SpanFormat = { color: el.color, fontWeight: el.fontWeight, italic: el.italic };
   for (const span of el.textSpanStyles ?? []) if (span.start <= index && index < span.end) Object.assign(format, span);
   return format;
+}
+
+function listSelection(text: string, spans: TextElement["textSpanStyles"], start: number, end: number, kind: "bullet" | "number"): { text: string; spans?: TextElement["textSpanStyles"]; selection: [number, number] } {
+  const blockStart = text.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+  const nextNewline = text.indexOf("\n", end);
+  const blockEnd = nextNewline < 0 ? text.length : nextNewline;
+  const block = text.slice(blockStart, blockEnd);
+  const lines = block.split("\n");
+  const prefixPattern = /^\s*(?:[•*-]\s+|\d+[.)]\s+)/;
+  const alreadyListed = lines.filter((line) => line.trim()).length > 0 && lines.filter((line) => line.trim()).every((line) => kind === "bullet" ? /^\s*[•*-]\s+/.test(line) : /^\s*\d+[.)]\s+/.test(line));
+  const oldStyles: Array<SpanFormat | undefined> = Array.from({ length: text.length });
+  for (const span of spans ?? []) {
+    for (let i = Math.max(0, span.start); i < Math.min(text.length, span.end); i++) {
+      oldStyles[i] = { ...(oldStyles[i] ?? {}), ...(span.color ? { color: span.color } : {}), ...(span.fontWeight ? { fontWeight: span.fontWeight } : {}), ...(span.italic !== undefined ? { italic: span.italic } : {}) };
+    }
+  }
+  const mappedStyles: Array<SpanFormat | undefined> = [];
+  const outputLines = lines.map((line, lineIndex) => {
+    const lineOffset = blockStart + lines.slice(0, lineIndex).reduce((sum, part) => sum + part.length + 1, 0);
+    const existing = prefixPattern.exec(line);
+    const removePrefix = alreadyListed || !!existing;
+    const contentStart = removePrefix && existing ? existing[0].length : 0;
+    const content = line.slice(contentStart);
+    if (!content.trim()) {
+      for (let i = 0; i < line.length; i++) mappedStyles.push(oldStyles[lineOffset + i]);
+      if (lineIndex < lines.length - 1) mappedStyles.push(oldStyles[lineOffset + line.length]);
+      return line;
+    }
+    const marker = alreadyListed ? "" : kind === "bullet" ? "• " : `${lineIndex + 1}. `;
+    for (let i = 0; i < marker.length; i++) mappedStyles.push(undefined);
+    for (let i = contentStart; i < line.length; i++) {
+      mappedStyles.push(oldStyles[lineOffset + i]);
+    }
+    if (lineIndex < lines.length - 1) mappedStyles.push(oldStyles[lineOffset + line.length]);
+    return `${marker}${content}`;
+  });
+  const replacement = outputLines.join("\n");
+  const result = `${text.slice(0, blockStart)}${replacement}${text.slice(blockEnd)}`;
+  const nextSpans: NonNullable<TextElement["textSpanStyles"]> = [];
+  let index = 0;
+  while (index < mappedStyles.length) {
+    const style = mappedStyles[index];
+    let endIndex = index + 1;
+    const same = (a?: SpanFormat, b?: SpanFormat) => a?.color === b?.color && a?.fontWeight === b?.fontWeight && a?.italic === b?.italic;
+    while (endIndex < mappedStyles.length && same(style, mappedStyles[endIndex])) endIndex++;
+    if (style && (style.color || style.fontWeight || style.italic !== undefined)) nextSpans.push({ start: blockStart + index, end: blockStart + endIndex, ...style });
+    index = endIndex;
+  }
+  // Keep styles outside the edited block and shift later ranges by the block's length change.
+  const delta = replacement.length - (blockEnd - blockStart);
+  const adjusted = [
+    ...(spans ?? []).filter((span) => span.start < blockStart).map((span) => ({ ...span, end: Math.min(span.end, blockStart) })).filter((span) => span.end > span.start),
+    ...nextSpans,
+    ...(spans ?? []).filter((span) => span.end > blockEnd).map((span) => ({ ...span, start: Math.max(span.start, blockEnd) + delta, end: span.end + delta })).filter((span) => span.end > span.start),
+  ];
+  return { text: result, spans: adjusted.length ? adjusted : undefined, selection: [blockStart, blockStart + replacement.length] };
 }
 
 function Num({ label, value, onChange, step = 1, min, max }: { label: string; value: number | undefined; onChange: (v: number) => void; step?: number; min?: number; max?: number }) {
@@ -276,6 +332,20 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
                   const textSpanStyles = spanStylesForRange(el.text, el.textSpanStyles, start, end, { italic: !isItalic });
                   up({ textSpanStyles: textSpanStyles.length ? textSpanStyles : undefined });
                 }} className="inline-flex size-8 items-center justify-center rounded border bg-background text-sm italic disabled:opacity-40">I</button>
+                <button type="button" title="Bulleted list for selected lines" aria-label="Bulleted list" disabled={textSelection[1] <= textSelection[0]} onMouseDown={(event) => event.preventDefault()} onClick={() => {
+                  const result = listSelection(el.text, el.textSpanStyles, textSelection[0], textSelection[1], "bullet");
+                  if (result.text.length <= 2000) {
+                    up({ text: result.text, textSpanStyles: result.spans });
+                    setTextSelection(result.selection);
+                  }
+                }} className="inline-flex size-8 items-center justify-center rounded border bg-background disabled:opacity-40"><List className="size-4" /></button>
+                <button type="button" title="Numbered list for selected lines" aria-label="Numbered list" disabled={textSelection[1] <= textSelection[0]} onMouseDown={(event) => event.preventDefault()} onClick={() => {
+                  const result = listSelection(el.text, el.textSpanStyles, textSelection[0], textSelection[1], "number");
+                  if (result.text.length <= 2000) {
+                    up({ text: result.text, textSpanStyles: result.spans });
+                    setTextSelection(result.selection);
+                  }
+                }} className="inline-flex size-8 items-center justify-center rounded border bg-background disabled:opacity-40"><ListOrdered className="size-4" /></button>
                 <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   Colour
                   <input type="color" aria-label="Colour selected text" disabled={textSelection[1] <= textSelection[0]} value={spanFormatAt(el, textSelection[0]).color ?? el.color} onChange={(event) => {
