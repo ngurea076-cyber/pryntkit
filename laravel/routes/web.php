@@ -32,7 +32,16 @@ $renderSpa = static function (array $seo = []) {
     $title = $seo['title'] ?? 'Editable Design Templates for Posters, Cards & Invitations | PryntKit';
     $description = $seo['description'] ?? 'Choose a design, customize it online, then download print-ready files or order to print. Create posters, flyers, invitations, business cards and more with PryntKit.';
     $url = $seo['url'] ?? $origin.'/';
-    $image = $seo['image'] ?? null;
+    $image = $seo['image'] ?? $origin.'/images/main-logo.png';
+    if ($image && str_starts_with($image, '/')) $image = $origin.$image;
+    $imagePath = parse_url($image, PHP_URL_PATH) ?: '';
+    $imageExtension = strtolower(pathinfo($imagePath, PATHINFO_EXTENSION));
+    $imageType = match ($imageExtension) {
+        'jpg', 'jpeg' => 'image/jpeg',
+        'webp' => 'image/webp',
+        'svg' => 'image/svg+xml',
+        default => 'image/png',
+    };
     $type = $seo['type'] ?? 'website';
     $robots = $seo['robots'] ?? 'index, follow';
     $escape = static fn (?string $value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -46,12 +55,14 @@ $renderSpa = static function (array $seo = []) {
         '<meta property="og:title" content="'.$escape($title).'">',
         '<meta property="og:description" content="'.$escape($description).'">',
         '<meta property="og:url" content="'.$escape($url).'">',
-        $image ? '<meta property="og:image" content="'.$escape($image).'">' : null,
-        $image ? '<meta property="og:image:alt" content="'.$escape($title).'">' : null,
-        '<meta name="twitter:card" content="'.($image ? 'summary_large_image' : 'summary').'">',
+        '<meta property="og:image" content="'.$escape($image).'">',
+        '<meta property="og:image:secure_url" content="'.$escape($image).'">',
+        '<meta property="og:image:type" content="'.$escape($imageType).'">',
+        '<meta property="og:image:alt" content="'.$escape($title).'">',
+        '<meta name="twitter:card" content="summary_large_image">',
         '<meta name="twitter:title" content="'.$escape($title).'">',
         '<meta name="twitter:description" content="'.$escape($description).'">',
-        $image ? '<meta name="twitter:image" content="'.$escape($image).'">' : null,
+        '<meta name="twitter:image" content="'.$escape($image).'">',
         ! empty($seo['keywords']) ? '<meta name="keywords" content="'.$escape($seo['keywords']).'">' : null,
         ! empty($seo['jsonLd']) ? '<script type="application/ld+json">'.json_encode($seo['jsonLd'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).'</script>' : null,
     ];
@@ -79,7 +90,10 @@ Route::get('/sitemap.xml', function () {
         $urls[] = ['loc' => $origin.'/templates?category='.rawurlencode($category->slug), 'lastmod' => null, 'image' => null];
     });
     Template::query()->published()->orderBy('slug')->get(['id', 'slug', 'thumbnail_key', 'preview_url', 'updated_at'])->each(function (Template $template) use (&$urls, $origin) {
-        $urls[] = ['loc' => $origin.'/templates/'.rawurlencode($template->slug), 'lastmod' => $template->updated_at?->toAtomString(), 'image' => Template::thumbnailUrl($template) ?? Template::apiUrl($template->preview_url)];
+        $image = $template->thumbnail_key
+            ? $origin.'/api/template-thumbnails/'.$template->id.'/'.rawurlencode(basename($template->thumbnail_key))
+            : $origin.'/api/templates/'.rawurlencode($template->slug).'/preview.jpg';
+        $urls[] = ['loc' => $origin.'/templates/'.rawurlencode($template->slug), 'lastmod' => $template->updated_at?->toAtomString(), 'image' => $image];
     });
     TemplateBundle::query()->where('status', 'PUBLISHED')->orderBy('slug')->get(['slug', 'updated_at', 'cover_url'])->each(function (TemplateBundle $bundle) use (&$urls, $origin) {
         $urls[] = ['loc' => $origin.'/bundles/'.rawurlencode($bundle->slug), 'lastmod' => $bundle->updated_at?->toAtomString(), 'image' => $bundle->cover_url];
@@ -109,7 +123,11 @@ Route::get('/templates/{slug}', function (string $slug) use ($renderSpa) {
     $url = $origin.'/templates/'.rawurlencode($template->slug);
     $title = $template->seo_title ?: $template->title.' Template | Customize Online | PryntKit';
     $description = $template->seo_description ?: ($template->description ?: 'Customize '.$template->title.' online and download a print-ready design.');
-    $image = Template::thumbnailUrl($template) ?? Template::apiUrl($template->preview_url);
+    // Share crawlers need a directly fetchable raster image. Uploaded listing thumbnails are JPEG;
+    // the public preview endpoint renders JPEG when no listing thumbnail has been uploaded.
+    $image = $template->thumbnail_key
+        ? $origin.'/api/template-thumbnails/'.$template->id.'/'.rawurlencode(basename($template->thumbnail_key))
+        : $origin.'/api/templates/'.rawurlencode($template->slug).'/preview.jpg';
     $schema = [
         ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
             ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => $origin],

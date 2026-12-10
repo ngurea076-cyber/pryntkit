@@ -15,8 +15,8 @@ export const metadata: Metadata = {
   description: DEFAULT_DESCRIPTION,
   keywords: SITE_KEYWORDS,
   applicationName: SITE_NAME,
-  openGraph: { type: "website", siteName: SITE_NAME, locale: "en_KE", title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION },
-  twitter: { card: "summary_large_image", title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION },
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "en_KE", title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION, images: [{ url: "/images/main-logo.png", alt: "PryntKit" }] },
+  twitter: { card: "summary_large_image", title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION, images: ["/images/main-logo.png"] },
   robots: { index: true, follow: true, googleBot: { "max-image-preview": "large", "max-snippet": -1 } },
   formatDetection: { telephone: false },
 };
