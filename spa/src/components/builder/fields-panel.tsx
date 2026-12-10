@@ -2,7 +2,7 @@ import { EDITABLE_PROPERTIES, SEMICOLON_NEW_LINE_HELP, type DesignElement, type 
 import { Button } from "@pryntkit/ui/components/button";
 import { Input } from "@pryntkit/ui/components/input";
 import { Checkbox, Label } from "@pryntkit/ui/components/primitives";
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Trash2 } from "lucide-react";
 import { useStore } from "zustand";
 import { type BuilderStore, uniqueFieldKey } from "./builder-store";
 import { colorProp, linkedColorTargets } from "./color-links";
@@ -113,6 +113,11 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
   const identicalTextPages = el?.type === "text"
     ? new Set(doc.pages.flatMap((p, pageIndex) => el.text.trim() && p.elements.some((item) => item.type === "text" && item.text.trim() === el.text.trim()) ? [pageIndex + 1] : [])).size
     : 0;
+  const matchingTextIds = el?.type === "text"
+    ? doc.pages.flatMap((p) => p.elements).filter((item) => item.type === "text" && item.text.trim() === el.text.trim()).map((item) => item.id)
+    : [];
+  const matchingTextField = el?.type === "text" ? fieldFor(el.id, "text") : undefined;
+  const matchingTextLinked = !!matchingTextField && matchingTextIds.length > 1 && matchingTextIds.every((id) => matchingTextField.targets.some((target) => target.elementId === id && target.property === "text"));
 
   const disable = (el: DesignElement, property: Property) =>
     apply((s) => {
@@ -191,7 +196,10 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
             );
           })}
           {el.type === "text" && identicalTextPages > 1 && <div className="grid gap-1">
-            <Button type="button" variant="secondary" className="justify-start text-xs" onClick={() => linkMatchingText(el)}>Link matching text on {identicalTextPages} pages</Button>
+            <Button type="button" variant={matchingTextLinked ? "default" : "secondary"} aria-pressed={matchingTextLinked} className="justify-start text-xs" onClick={() => linkMatchingText(el)}>
+              {matchingTextLinked && <Check aria-hidden className="size-3.5" />}
+              {matchingTextLinked ? `Linked across ${identicalTextPages} pages` : `Link matching text on ${identicalTextPages} pages`}
+            </Button>
             <p className="text-xs text-muted-foreground">This connects text layers with the same wording across pages. When customers edit the field, every linked page updates.</p>
           </div>}
           <p className="text-xs text-muted-foreground">Everything not ticked stays locked for customers.</p>
