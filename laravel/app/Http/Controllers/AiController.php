@@ -15,14 +15,7 @@ class AiController extends Controller
 
     public function config(Request $request): JsonResponse
     {
-        $user = $request->user();
-
-        return response()->json([
-            'enabled' => $this->ai->enabled(),
-            'dailyLimit' => $this->ai->dailyLimit($user),
-            'usedToday' => $this->ai->usageToday($user),
-            'model' => config('services.ai.model'),
-        ]);
+        return response()->json(['enabled' => $this->ai->enabled()]);
     }
 
     public function text(Request $request): JsonResponse

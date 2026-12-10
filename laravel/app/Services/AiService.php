@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-/** AI text generation via an OpenAI-compatible endpoint (OpenRouter + Gemini by default). */
+/** AI text generation through OpenAI-compatible endpoints such as OpenRouter. */
 class AiService
 {
     public function enabled(): bool
@@ -44,58 +44,67 @@ class AiService
             ['role' => 'user', 'content' => trim($prompt.($context ? "\n\nContext: ".$context : ''))],
         ];
 
-        $model = (string) config('services.ai.model');
+        $primaryModel = (string) config('services.ai.model');
+        $models = array_values(array_unique(array_filter([$primaryModel, ...config('services.ai.fallback_models', [])])));
+        $model = $primaryModel;
         $success = false;
         $text = '';
+        $suggestions = [];
         $promptTokens = 0;
         $completionTokens = 0;
 
         try {
-            $res = Http::withToken((string) config('services.ai.api_key'))
-                ->acceptJson()
-                ->timeout(60)
-                ->post(rtrim((string) config('services.ai.base_url'), '/').'/chat/completions', [
-                    'model' => $model,
-                    'messages' => $messages,
-                    'max_tokens' => 400,
-                    'temperature' => 0.8,
-                ]);
+            $lastFailure = null;
+            foreach ($models as $index => $candidate) {
+                $model = $candidate;
+                try {
+                    $res = Http::withToken((string) config('services.ai.api_key'))
+                        ->acceptJson()
+                        ->timeout(60)
+                        ->post(rtrim((string) config('services.ai.base_url'), '/').'/chat/completions', [
+                            'model' => $candidate,
+                            'messages' => $messages,
+                            'max_tokens' => 400,
+                            'temperature' => 0.8,
+                        ]);
+                } catch (ConnectionException $e) {
+                    Log::warning('Could not connect to AI provider.', ['model' => $candidate, 'message' => Str::limit($e->getMessage(), 300)]);
+                    $lastFailure = new \RuntimeException('PryntKit could not connect to OpenRouter. Check the host connection and try again.');
+                    if ($index < count($models) - 1) continue;
+                    throw $lastFailure;
+                }
 
-            if (! $res->successful()) {
-                $providerMessage = (string) ($res->json('error.message') ?? $res->json('message') ?? 'No provider error message returned');
-                Log::warning('OpenRouter rejected a text generation request.', [
-                    'status' => $res->status(),
-                    'model' => $model,
-                    'provider_message' => Str::limit($providerMessage, 500),
-                ]);
+                if (! $res->successful()) {
+                    $providerMessage = (string) ($res->json('error.message') ?? $res->json('message') ?? 'No provider error message returned');
+                    Log::warning('AI provider rejected a text generation request.', ['status' => $res->status(), 'model' => $candidate, 'provider_message' => Str::limit($providerMessage, 500)]);
+                    $lastFailure = new \RuntimeException(match ($res->status()) {
+                        401, 403 => 'OpenRouter rejected the API key. Recheck AI_API_KEY in .env.',
+                        402 => 'OpenRouter requires billing or credits for this request. Check the model access and account billing settings.',
+                        404 => 'OpenRouter could not find an AI model. Check AI_MODEL and AI_FALLBACK_MODELS in .env.',
+                        429 => 'All configured free AI models are rate-limited right now. Try again later.',
+                        default => 'The AI provider returned HTTP '.$res->status().'. Check the Laravel log for details.',
+                    });
+                    if ($index < count($models) - 1 && in_array($res->status(), [402, 404, 429, 500, 502, 503, 504], true)) continue;
+                    throw $lastFailure;
+                }
 
-                throw new \RuntimeException(match ($res->status()) {
-                    401, 403 => 'OpenRouter rejected the API key. Recheck AI_API_KEY in .env.',
-                    402 => 'OpenRouter requires billing or credits for this request. Check the model access and account billing settings.',
-                    404 => 'OpenRouter could not find the configured AI model. Check AI_MODEL in .env.',
-                    429 => 'The free AI model is rate-limited right now. Wait a little and try again.',
-                    default => 'OpenRouter returned HTTP '.$res->status().'. Check the Laravel log for the provider response.',
-                });
+                $candidateText = trim((string) $res->json('choices.0.message.content', ''));
+                $candidateSuggestions = array_values(array_filter(array_map('trim', preg_split('/\R/u', $candidateText) ?: []), fn ($line) => $line !== ''));
+                if ($candidateText === '' || count($candidateSuggestions) < 3) {
+                    Log::warning('AI provider returned fewer than three suggestions.', ['model' => $candidate, 'suggestion_count' => count($candidateSuggestions), 'request_id' => $res->header('x-openrouter-request-id')]);
+                    $lastFailure = new \RuntimeException('The AI provider returned fewer than 3 suggestions. Try generating again.');
+                    if ($index < count($models) - 1) continue;
+                    throw $lastFailure;
+                }
+                $text = $candidateText;
+                $suggestions = array_slice($candidateSuggestions, 0, 3);
+                $promptTokens = (int) $res->json('usage.prompt_tokens', 0);
+                $completionTokens = (int) $res->json('usage.completion_tokens', 0);
+                $success = true;
+                break;
             }
-            $text = trim((string) $res->json('choices.0.message.content', ''));
-            if ($text === '' && $res->json('error.message')) {
-                $providerMessage = (string) $res->json('error.message');
-                Log::warning('OpenRouter returned an empty AI response.', [
-                    'model' => $model,
-                    'provider_message' => Str::limit($providerMessage, 500),
-                    'request_id' => $res->header('x-openrouter-request-id'),
-                ]);
-                throw new \RuntimeException('The AI provider returned no text. Check the Laravel log for the provider response.');
-            }
-            $promptTokens = (int) $res->json('usage.prompt_tokens', 0);
-            $completionTokens = (int) $res->json('usage.completion_tokens', 0);
-            $success = $text !== '';
-        } catch (ConnectionException $e) {
-            Log::warning('Could not connect to OpenRouter.', [
-                'model' => $model,
-                'message' => Str::limit($e->getMessage(), 300),
-            ]);
-            throw new \RuntimeException('PryntKit could not connect to OpenRouter. Check the host connection and try again.');
+
+            if (! $success) throw $lastFailure ?? new \RuntimeException('No AI model is configured.');
         } finally {
             AiUsage::create([
                 'user_id' => $user->id,
@@ -111,9 +120,6 @@ class AiService
             throw new \RuntimeException('The AI service did not return any text. Please try again.');
         }
 
-        // Split multi-line replies into pickable suggestions.
-        $lines = array_values(array_filter(array_map('trim', explode("\n", $text)), fn ($l) => $l !== ''));
-
-        return ['text' => $text, 'suggestions' => array_slice($lines, 0, 5)];
+        return ['text' => $text, 'suggestions' => $suggestions];
     }
 }

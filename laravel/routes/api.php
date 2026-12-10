@@ -104,6 +104,8 @@ Route::get('banners', [ContentController::class, 'banners']);
 Route::post('banners/{banner}/events', [ContentController::class, 'recordBannerEvent'])->middleware('throttle:120,1');
 Route::post('contact', [ContactController::class, 'store'])->middleware('throttle:5,1');
 Route::get('offers', [App\Http\Controllers\OfferController::class, 'index']);
+// Public AI status so the editor can show the field-level action or a clear setup message.
+Route::get('ai/config', [AiController::class, 'config']);
 
 // ── Public events (attendee poster flow) ──────────────────────────
 Route::get('events/{slug}', [EventController::class, 'show']);
@@ -191,7 +193,6 @@ Route::middleware(['web', 'auth:web'])->group(function () {
     Route::delete('designs/{design}', [DesignController::class, 'destroy']);
 
     // AI writing.
-    Route::get('ai/config', [AiController::class, 'config']);
     Route::post('ai/text', [AiController::class, 'text'])->middleware('throttle:20,1');
 
     // Templates shared with me.

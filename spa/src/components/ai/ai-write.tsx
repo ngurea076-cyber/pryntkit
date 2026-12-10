@@ -54,8 +54,6 @@ export function AiWrite({
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [remaining, setRemaining] = useState<number | null>(null);
 
-  if (!enabled) return null;
-
   async function generate() {
     setBusy(true);
     setError(null);
@@ -84,7 +82,7 @@ export function AiWrite({
     return (
       <button
         type="button"
-        onClick={() => { setOpen(true); void generate(); }}
+        onClick={() => { setOpen(true); if (enabled && !signInHref) void generate(); }}
         className={cn("inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-primary-text transition-colors hover:bg-secondary", className)}
       >
         <Sparkles className="size-3.5" aria-hidden /> Generate with AI
@@ -103,7 +101,9 @@ export function AiWrite({
         </button>
       </div>
 
-      {signInHref ? (
+      {!enabled ? (
+        <p className="text-xs text-muted-foreground">AI writing is enabled for this field, but the site&apos;s AI API key is not configured yet.</p>
+      ) : signInHref ? (
         <p className="text-xs text-muted-foreground">
           <a href={signInHref} className="font-medium text-primary-text underline underline-offset-4">
             Sign in
@@ -158,7 +158,9 @@ export function AiWrite({
           {error && <p className="text-xs text-destructive">{error}</p>}
 
           {suggestions.length > 0 && (
-            <ul className="grid gap-1.5" aria-live="polite">
+            <div className="grid gap-1.5">
+              <p className="text-xs font-medium text-muted-foreground">Choose one of 3 suggestions</p>
+              <ul className="grid gap-1.5" aria-live="polite">
               {suggestions.map((s) => (
                 <li key={s}>
                   <button
@@ -173,7 +175,8 @@ export function AiWrite({
                   </button>
                 </li>
               ))}
-            </ul>
+              </ul>
+            </div>
           )}
           {remaining !== null && <p className="text-[11px] text-muted-foreground">{remaining} suggestions left today · AI can make mistakes, so check names and dates.</p>}
         </>
