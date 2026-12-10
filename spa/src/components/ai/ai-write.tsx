@@ -84,10 +84,10 @@ export function AiWrite({
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => { setOpen(true); void generate(); }}
         className={cn("inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium text-primary-text transition-colors hover:bg-secondary", className)}
       >
-        <Sparkles className="size-3.5" aria-hidden /> Write for me
+        <Sparkles className="size-3.5" aria-hidden /> Generate with AI
       </button>
     );
   }
@@ -127,7 +127,7 @@ export function AiWrite({
                   if (!busy) void generate();
                 }
               }}
-              placeholder="Optional: what should it say? e.g. youth night, formal"
+              placeholder="Optional direction, e.g. warm, formal, youth event"
               className="h-9 rounded-full border bg-white px-3.5 text-xs outline-none focus-visible:border-primary/60 focus-visible:ring-[3px] focus-visible:ring-ring/20"
             />
             <div className="flex items-center justify-between gap-2">
@@ -147,9 +147,12 @@ export function AiWrite({
               </div>
               <Button type="button" size="sm" onClick={generate} disabled={busy}>
                 {busy ? <Loader2 className="animate-spin" /> : suggestions.length ? <RefreshCw /> : <Sparkles />}
-                {suggestions.length ? "Try again" : "Suggest"}
+                {suggestions.length ? "Generate again" : "Generate"}
               </Button>
             </div>
+            <p className="text-[11px] text-muted-foreground">
+              Uses this field&apos;s {context.maxLength ? `${context.maxLength}-character limit` : "text limit"}, current wording, and other filled fields for context.
+            </p>
           </div>
 
           {error && <p className="text-xs text-destructive">{error}</p>}

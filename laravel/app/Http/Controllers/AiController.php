@@ -75,6 +75,24 @@ class AiController extends Controller
             abort(502, $e instanceof \RuntimeException ? $e->getMessage() : 'AI writing is temporarily unavailable. Please try again.');
         }
 
-        return response()->json($result + ['remainingToday' => max(0, $this->ai->dailyLimit($user) - $this->ai->usageToday($user))]);
+        // Treat model output as suggestions, then enforce the same bounds as the destination field.
+        $maxLength = (int) ($data['maxLength'] ?? 2000);
+        $maxLines = (int) ($data['maxLines'] ?? 1);
+        $suggestions = collect($result['suggestions'] ?? [])
+            ->map(function ($suggestion) use ($maxLength, $maxLines) {
+                $lines = preg_split('/\R/u', trim((string) $suggestion)) ?: [];
+                $text = implode("\n", array_slice($lines, 0, $maxLines));
+                $text = preg_replace('/^\s*(?:[-*•]|\d+[.)])\s*/u', '', $text) ?? $text;
+
+                return mb_substr(trim($text), 0, $maxLength);
+            })
+            ->filter(fn ($suggestion) => $suggestion !== '')
+            ->values()
+            ->all();
+
+        return response()->json(array_merge($result, [
+            'suggestions' => $suggestions,
+            'remainingToday' => max(0, $this->ai->dailyLimit($user) - $this->ai->usageToday($user)),
+        ]));
     }
 }
