@@ -55,7 +55,7 @@ return [
     'ai' => [
         'provider' => env('AI_PROVIDER', 'openrouter'),
         'api_key' => env('AI_API_KEY'),
-        'model' => env('AI_MODEL', 'google/gemini-2.5-flash'),
+        'model' => env('AI_MODEL', 'google/gemma-4-26b-a4b-it:free'),
         'base_url' => env('AI_BASE_URL', 'https://openrouter.ai/api/v1'),
         'daily_limit' => (int) env('AI_DAILY_LIMIT', 30),
     ],

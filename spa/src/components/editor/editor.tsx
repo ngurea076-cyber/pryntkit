@@ -1,6 +1,7 @@
 import {
   applyFields,
   defaultValues,
+  parseRichTextValue,
   type DesignDocument,
   type FieldValues,
   isFieldVisible,
@@ -315,9 +316,9 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
   // Other text already on the design helps the AI keep suggestions consistent (names, dates…).
   const aiOtherFields = Object.fromEntries(
     design.fields
-      .filter((f) => (f.type === "text" || f.type === "multiline") && values[f.key]?.trim())
+      .filter((f) => (f.type === "text" || f.type === "multiline" || f.type === "richtext") && values[f.key]?.trim())
       .slice(0, 12)
-      .map((f) => [f.label.slice(0, 80), values[f.key]!.slice(0, 300)]),
+      .map((f) => [f.label.slice(0, 80), (f.type === "richtext" ? parseRichTextValue(values[f.key]!).text : values[f.key]!).slice(0, 300)]),
   );
   const errors = { ...clientErrors, ...Object.fromEntries(Object.entries(state.serverErrors).filter(([, v]) => v)) };
   const stepNumbers = [...new Set(visibleFields.map((field) => field.step ?? 1))].sort((a, b) => a - b);
@@ -350,7 +351,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
       document={design.document}
       uploadTarget={guest ? GUEST_UPLOADS : undefined}
       signInHref={guest?.signInHref}
-      ai={readOnly ? undefined : { templateTitle: design.template.title, otherFields: aiOtherFields }}
+      ai={!readOnly && field.aiEnabled ? { templateTitle: design.template.title, otherFields: aiOtherFields } : undefined}
     />
   );
 

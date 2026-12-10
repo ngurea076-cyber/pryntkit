@@ -13,7 +13,7 @@ namespace App\Support;
  */
 final class DesignSchema
 {
-    public const FIELD_TYPES = ['text', 'multiline', 'date', 'color', 'select', 'checkbox', 'qr', 'image'];
+    public const FIELD_TYPES = ['text', 'multiline', 'richtext', 'date', 'color', 'select', 'checkbox', 'qr', 'image'];
 
     public const FONT_FAMILIES = [
         'sans', 'serif', 'display', 'arial', 'poppins', 'montserrat', 'roboto', 'openSans', 'playfairDisplay', 'merriweather', 'oswald', 'dmSans',
@@ -214,6 +214,9 @@ final class DesignSchema
         if (isset($el['locked']) && ! is_bool($el['locked'])) {
             $this->add("$path.locked", 'Must be true or false');
         }
+        if (isset($el['repeatOnPages']) && ! is_bool($el['repeatOnPages'])) {
+            $this->add("$path.repeatOnPages", 'Must be true or false');
+        }
         foreach (['groupId', 'colorLink'] as $k) {
             if (isset($el[$k]) && (! is_string($el[$k]) || ! preg_match(self::ID, $el[$k]))) {
                 $this->add("$path.$k", 'Invalid id');
@@ -399,6 +402,9 @@ final class DesignSchema
             if (isset($f['help']) && (! is_string($f['help']) || mb_strlen($f['help']) > 200)) {
                 $add("$p.help", 'Up to 200 characters');
             }
+            if (isset($f['aiEnabled']) && ! is_bool($f['aiEnabled'])) {
+                $add("$p.aiEnabled", 'Must be true or false');
+            }
         }
 
         return array_slice($issues, 0, 10);
@@ -469,10 +475,31 @@ final class DesignSchema
 
                 continue;
             }
+            $plainText = $value;
+            if (($f['type'] ?? null) === 'richtext' && str_starts_with(ltrim($value), '{')) {
+                $rich = json_decode($value, true);
+                if (! is_array($rich) || ! is_string($rich['text'] ?? null) || ! is_array($rich['spans'] ?? null) || ! array_is_list($rich['spans'])) {
+                    $errors[$key] = 'Invalid rich text';
+
+                    continue;
+                }
+                $plainText = $rich['text'];
+                foreach ($rich['spans'] as $span) {
+                    if (! is_array($span) || ! is_int($span['start'] ?? null) || ! is_int($span['end'] ?? null)
+                        || $span['start'] < 0 || $span['end'] <= $span['start'] || $span['end'] > mb_strlen($plainText)
+                        || (isset($span['color']) && (! is_string($span['color']) || ! preg_match(self::HEX, $span['color'])))
+                        || (isset($span['fontWeight']) && ! in_array($span['fontWeight'], [400, 500, 600, 700, 800], true))
+                        || (isset($span['italic']) && ! is_bool($span['italic']))) {
+                        $errors[$key] = 'Invalid rich text formatting';
+                        break;
+                    }
+                }
+                if (isset($errors[$key])) continue;
+            }
             if (isset($f['visibleWhen']['field']) && ($effective[$f['visibleWhen']['field']] ?? null) !== ($f['visibleWhen']['equals'] ?? null)) {
                 continue;
             }
-            if (! empty($f['required']) && trim($value) === '') {
+            if (! empty($f['required']) && trim($plainText) === '') {
                 $errors[$key] = "{$f['label']} is required";
 
                 continue;
@@ -485,6 +512,13 @@ final class DesignSchema
                     } elseif (! empty($f['maxLength']) && mb_strlen($value) > $f['maxLength']) {
                         $errors[$key] = "Keep it under {$f['maxLength']} characters";
                     } elseif (! empty($f['maxLines']) && count(explode("\n", $value)) > $f['maxLines']) {
+                        $errors[$key] = "Use at most {$f['maxLines']} lines";
+                    }
+                    break;
+                case 'richtext':
+                    if (! empty($f['maxLength']) && mb_strlen($plainText) > $f['maxLength']) {
+                        $errors[$key] = "Keep it under {$f['maxLength']} characters";
+                    } elseif (! empty($f['maxLines']) && count(explode("\n", $plainText)) > $f['maxLines']) {
                         $errors[$key] = "Use at most {$f['maxLines']} lines";
                     }
                     break;

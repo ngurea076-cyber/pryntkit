@@ -29,6 +29,8 @@ const base = {
   locked: z.boolean().optional(),
   /** Elements sharing a groupId are selected, moved and aligned together in the builder. */
   groupId: id.optional(),
+  /** Repeat this layer from page 1 on every later page (useful for footers and page numbers). */
+  repeatOnPages: z.boolean().optional(),
   /** Elements sharing a colorLink change their main colour together in the builder. */
   colorLink: id.optional(),
 };

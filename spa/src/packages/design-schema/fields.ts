@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type DesignDocument, type DesignElement, findElement, hexColor, imageCrop } from "./document.js";
+import { type DesignDocument, type DesignElement, findElement, hexColor, imageCrop, textSpanStyle } from "./document.js";
 import { QR_CONTENT_TYPES, validateQrContent } from "./qr.js";
 
 /**
@@ -7,8 +7,19 @@ import { QR_CONTENT_TYPES, validateQrContent } from "./qr.js";
  * element properties chosen by the template designer; everything else is locked.
  */
 
-export const FIELD_TYPES = ["text", "multiline", "date", "color", "select", "checkbox", "qr", "image"] as const;
+export const FIELD_TYPES = ["text", "multiline", "richtext", "date", "color", "select", "checkbox", "qr", "image"] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
+
+export const richTextPayload = z.object({ text: z.string().max(2000), spans: z.array(textSpanStyle).max(2000) });
+export type RichTextPayload = z.infer<typeof richTextPayload>;
+export function parseRichTextValue(value: string): RichTextPayload {
+  try {
+    const parsed = richTextPayload.safeParse(JSON.parse(value));
+    if (parsed.success) return parsed.data;
+  } catch { /* Plain text is accepted for existing field defaults. */ }
+  return { text: value, spans: [] };
+}
+export function serializeRichTextValue(value: RichTextPayload): string { return JSON.stringify(value); }
 
 export const SEMICOLON_NEW_LINE_HELP = "Separate each item with a semicolon (;) to put it on a new line.";
 
@@ -49,6 +60,8 @@ export const templateField = z.object({
   qrTypes: z.array(z.enum(QR_CONTENT_TYPES)).min(1).optional(),
   /** Show this field only when another checkbox/select field has a given value. */
   visibleWhen: z.object({ field: fieldKey, equals: z.string() }).optional(),
+  /** Expose AI writing suggestions only on fields explicitly enabled by the template author. */
+  aiEnabled: z.boolean().optional(),
   group: z.string().max(40).optional(),
   /** Customer form layout for fields sharing a group name. */
   layoutColumns: z.number().int().min(1).max(3).optional(),
@@ -162,7 +175,8 @@ export function validateValues(fields: TemplateField[], input: Record<string, un
     const active = isFieldVisible(field, { ...defaultValues(fields), ...(input as FieldValues) });
     if (!active) continue;
 
-    if (field.required && !value.trim()) {
+    const content = field.type === "richtext" ? parseRichTextValue(value).text : value;
+    if (field.required && !content.trim()) {
       errors[field.key] = `${field.label} is required`;
       continue;
     }
@@ -175,6 +189,12 @@ export function validateValues(fields: TemplateField[], input: Record<string, un
         } else if (field.maxLines && value.split("\n").length > field.maxLines) {
           errors[field.key] = `Use at most ${field.maxLines} lines`;
         }
+        break;
+      }
+      case "richtext": {
+        const rich = parseRichTextValue(value);
+        if (field.maxLength && rich.text.length > field.maxLength) errors[field.key] = `Keep it under ${field.maxLength} characters`;
+        else if (field.maxLines && rich.text.split("\n").length > field.maxLines) errors[field.key] = `Use at most ${field.maxLines} lines`;
         break;
       }
       case "date":
@@ -229,7 +249,7 @@ export function applyFields(doc: DesignDocument, fields: TemplateField[], values
       if (!el) continue;
       // The saved template text is a visual prompt on the canvas; keep it until the customer
       // actually enters replacement text. The corresponding form value intentionally starts empty.
-      if (field.defaultAsCanvasPlaceholder && target.property === "text" && !raw.trim()) continue;
+      if (field.defaultAsCanvasPlaceholder && target.property === "text" && !(field.type === "richtext" ? parseRichTextValue(raw).text : raw).trim()) continue;
       if (target.property === "visible") el.visible = value === "true";
       // Calendars take the raw ISO date, not the formatted text.
       else if (target.property === "date") el.date = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : "";
@@ -237,6 +257,10 @@ export function applyFields(doc: DesignDocument, fields: TemplateField[], values
         const img = parseImageValue(value);
         el.src = img ? (isInlineImageValue(img) ? img.dataUrl : `upload:${img.upload}`) : "";
         if (img) el.crop = { zoom: img.zoom, x: img.x, y: img.y, rotate: img.rotate, flipX: img.flipX, aspect: img.aspect };
+      } else if (field.type === "richtext" && target.property === "text" && el.type === "text") {
+        const rich = parseRichTextValue(raw);
+        el.text = rich.text;
+        el.textSpanStyles = rich.spans.length ? rich.spans : undefined;
       } else el[target.property] = value;
     }
   }

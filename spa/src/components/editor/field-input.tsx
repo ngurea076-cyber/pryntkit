@@ -1,9 +1,10 @@
-import type { DesignDocument, TemplateField } from "@pryntkit/design-schema";
+import { parseRichTextValue, serializeRichTextValue, type DesignDocument, type RichTextPayload, type TemplateField } from "@pryntkit/design-schema";
 import { Input, Textarea } from "@pryntkit/ui/components/input";
 import { Checkbox, Label } from "@pryntkit/ui/components/primitives";
 import { cn } from "@pryntkit/ui/lib/utils";
-import { Check } from "lucide-react";
+import { Bold, Check, Italic } from "lucide-react";
 import { AiWrite, type AiContext } from "@/components/ai/ai-write";
+import { useState } from "react";
 import { ImageField, type UploadTarget } from "./image-field";
 import { QrField } from "./qr-field";
 
@@ -34,9 +35,10 @@ export function FieldInput({
   onChange: (value: string) => void;
 }) {
   const id = `field-${field.key}`;
+  const rich = field.type === "richtext" ? parseRichTextValue(value) : null;
   const describedBy = error ? `${id}-error` : field.help ? `${id}-help` : undefined;
   const counter =
-    field.maxLength && (field.type === "text" || field.type === "multiline") ? `${value.length}/${field.maxLength}` : null;
+    field.maxLength && (field.type === "text" || field.type === "multiline" || field.type === "richtext") ? `${rich?.text.length ?? value.length}/${field.maxLength}` : null;
 
   let control: React.ReactNode;
   if (locked) {
@@ -62,6 +64,9 @@ export function FieldInput({
           onChange={(e) => onChange(e.target.value)}
         />
       );
+      break;
+    case "richtext":
+      control = <RichTextInput id={id} value={value} maxLength={field.maxLength} onChange={onChange} describedBy={describedBy} invalid={!!error} />;
       break;
     case "date":
       control = (
@@ -158,10 +163,10 @@ export function FieldInput({
         )}
       </div>
       {control}
-      {ai && (field.type === "text" || field.type === "multiline") && (
+      {ai && (field.type === "text" || field.type === "multiline" || field.type === "richtext") && (
         <AiWrite
-          context={{ ...ai, fieldLabel: field.label, currentValue: value, maxLength: field.maxLength, maxLines: field.type === "multiline" ? (field.maxLines ?? 3) : 1 }}
-          onApply={onChange}
+          context={{ ...ai, fieldLabel: field.label, currentValue: rich?.text ?? value, maxLength: field.maxLength, maxLines: field.type === "multiline" || field.type === "richtext" ? (field.maxLines ?? 3) : 1 }}
+          onApply={(text) => onChange(field.type === "richtext" ? serializeRichTextValue({ text, spans: [] }) : text)}
           signInHref={signInHref}
         />
       )}
@@ -178,4 +183,59 @@ export function FieldInput({
       ) : null}
     </div>
   );
+}
+
+function RichTextInput({ id, value, maxLength, onChange, describedBy, invalid }: {
+  id: string; value: string; maxLength?: number; onChange: (value: string) => void; describedBy?: string; invalid: boolean;
+}) {
+  const rich = parseRichTextValue(value);
+  const [selection, setSelection] = useState<[number, number]>([0, 0]);
+  const update = (next: RichTextPayload) => onChange(serializeRichTextValue(next));
+  const format = (patch: Partial<NonNullable<RichTextPayload["spans"][number]>>) => {
+    const [start, end] = selection;
+    if (start >= end) return;
+    const styles: Array<Record<string, string | number | boolean>> = Array.from({ length: rich.text.length }, () => ({}));
+    for (const span of rich.spans) for (let i = span.start; i < Math.min(span.end, rich.text.length); i++) styles[i] = { ...styles[i], ...(span.color ? { color: span.color } : {}), ...(span.fontWeight ? { fontWeight: span.fontWeight } : {}), ...(span.italic !== undefined ? { italic: span.italic } : {}) };
+    for (let i = start; i < Math.min(end, rich.text.length); i++) styles[i] = { ...styles[i], ...patch };
+    const spans: RichTextPayload["spans"] = [];
+    for (let i = 0; i < styles.length;) {
+      const current = styles[i]!;
+      let endAt = i + 1;
+      while (endAt < styles.length && JSON.stringify(styles[endAt]) === JSON.stringify(current)) endAt++;
+      if (Object.keys(current).length) spans.push({ start: i, end: endAt, ...current } as RichTextPayload["spans"][number]);
+      i = endAt;
+    }
+    update({ ...rich, spans });
+  };
+  const toggle = (key: "fontWeight" | "italic") => {
+    const [start, end] = selection;
+    const active = start < end && Array.from({ length: end - start }, (_, index) => {
+      const span = rich.spans.find((item) => item.start <= start + index && item.end > start + index);
+      return key === "italic" ? !!span?.italic : (span?.fontWeight ?? 400) >= 700;
+    }).every(Boolean);
+    format({ [key]: key === "italic" ? !active : active ? 400 : 700 } as Partial<NonNullable<RichTextPayload["spans"][number]>>);
+  };
+  const updateText = (text: string) => {
+    const [start, end] = selection;
+    const delta = text.length - (rich.text.length - (end - start));
+    const spans = rich.spans.map((span) => {
+      if (span.end <= start) return span;
+      if (span.start >= end) return { ...span, start: Math.max(start, span.start + delta), end: Math.max(start, span.end + delta) };
+      return { ...span, end: Math.max(span.start + 1, span.end + delta) };
+    }).filter((span) => span.end > span.start && span.start < text.length);
+    update({ text, spans });
+  };
+  return <div className="grid gap-2">
+    <div className="flex items-center gap-1 rounded-md border bg-surface p-1" role="toolbar" aria-label="Text formatting">
+      <button type="button" aria-label="Bold selected text" title="Bold" disabled={selection[0] >= selection[1]} onMouseDown={(e) => e.preventDefault()} onClick={() => toggle("fontWeight")} className="grid size-8 place-items-center rounded hover:bg-background disabled:opacity-40"><Bold className="size-4" /></button>
+      <button type="button" aria-label="Italic selected text" title="Italic" disabled={selection[0] >= selection[1]} onMouseDown={(e) => e.preventDefault()} onClick={() => toggle("italic")} className="grid size-8 place-items-center rounded hover:bg-background disabled:opacity-40"><Italic className="size-4" /></button>
+      <label className="ml-1 flex items-center gap-1 text-xs text-muted-foreground">Text colour<input type="color" aria-label="Selected text colour" disabled={selection[0] >= selection[1]} onChange={(e) => format({ color: e.target.value })} className="size-7 rounded border bg-background disabled:opacity-40" /></label>
+      <span className="ml-auto text-[11px] text-muted-foreground">Select text, then format</span>
+    </div>
+    <Textarea id={id} value={rich.text} maxLength={maxLength} rows={4} aria-invalid={invalid} aria-describedby={describedBy} onSelect={(e) => setSelection([e.currentTarget.selectionStart, e.currentTarget.selectionEnd])} onChange={(e) => updateText(e.target.value)} />
+    {rich.spans.length > 0 && <div aria-label="Formatted text preview" className="rounded-md border bg-background p-2 text-sm whitespace-pre-wrap">{Array.from(rich.text).map((char, index) => {
+      const span = rich.spans.find((item) => item.start <= index && item.end > index);
+      return <span key={index} style={{ color: span?.color, fontWeight: span?.fontWeight, fontStyle: span?.italic ? "italic" : undefined }}>{char}</span>;
+    })}</div>}
+  </div>;
 }

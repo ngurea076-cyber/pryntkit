@@ -209,6 +209,15 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
       <p className="text-sm font-medium capitalize">
         {el.type === "rect" ? "Rectangle" : el.type === "ellipse" ? "Ellipse" : el.type === "qr" ? "QR code" : el.type === "image" ? "Photo frame / image" : el.type === "calendar" ? "Calendar" : el.type} <span className="font-mono text-xs text-muted-foreground">{el.id}</span>
       </p>
+      {page === 0 && (
+        <div className="grid gap-1 rounded-md bg-surface p-3">
+          <Label className="font-normal">
+            <Checkbox checked={!!el.repeatOnPages} onCheckedChange={(checked) => up({ repeatOnPages: checked === true })} />
+            Repeat on every page after page 1
+          </Label>
+          <p className="pl-6 text-xs text-muted-foreground">Use this for footer details and page numbers. Leave it off for first-page-only headers.</p>
+        </div>
+      )}
       <ColorLinkNote store={store} el={el} />
       {canFrame(el) && (
         <div className="grid gap-1 rounded-md bg-surface p-3">
@@ -236,6 +245,22 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
               const textSpanStyles = el.textSpanStyles?.map((span) => ({ ...span, end: Math.min(span.end, text.length) })).filter((span) => span.end > span.start);
               up({ text, textSpanStyles: textSpanStyles?.length ? textSpanStyles : undefined });
             }} />
+            <div className="grid gap-1">
+              <Button type="button" size="sm" variant="secondary" className="w-fit" disabled={el.text.length - (textSelection[1] - textSelection[0]) + 8 > 2000} onClick={() => {
+                const [start, end] = textSelection;
+                const token = "{{page}}";
+                const text = `${el.text.slice(0, start)}${token}${el.text.slice(end)}`;
+                const delta = token.length - (end - start);
+                const textSpanStyles = el.textSpanStyles?.map((span) => {
+                  if (span.end <= start) return span;
+                  if (span.start >= end) return { ...span, start: span.start + delta, end: span.end + delta };
+                  return { ...span, end: Math.max(span.start + 1, span.end + delta) };
+                }).filter((span) => span.end > span.start);
+                up({ text, textSpanStyles: textSpanStyles?.length ? textSpanStyles : undefined });
+                setTextSelection([start + token.length, start + token.length]);
+              }}>Insert page number</Button>
+              <p className="text-xs text-muted-foreground">Page number updates in preview and downloads. Mark its layer to repeat it on every page.</p>
+            </div>
             <div className="grid gap-1.5 rounded-md bg-surface p-2.5">
               <p className="text-xs text-muted-foreground">Select text above, then apply inline formatting.</p>
               <div className="flex items-center gap-2">
@@ -279,7 +304,7 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
                     fieldLabel: field?.label ?? "Text on the design",
                     currentValue: el.text,
                     maxLength: field?.maxLength ?? 200,
-                    maxLines: field ? (field.type === "multiline" ? (field.maxLines ?? 3) : 1) : Math.max(1, el.text.split("\n").length),
+                    maxLines: field ? (field.type === "multiline" || field.type === "richtext" ? (field.maxLines ?? 3) : 1) : Math.max(1, el.text.split("\n").length),
                   }}
                   onApply={(text) => up({ text })}
                 />

@@ -601,7 +601,17 @@ export function renderSvg(doc: DesignDocument, options: RenderOptions = {}): str
     : `width="${num(W + bleed * 2)}" height="${num(H + bleed * 2)}"`;
 
   const clipId = `c${pageIndex}`;
-  const body = page.elements.map((el) => renderElement(extendToBleed(el, doc.canvas, bleed), clipId, options.fontResolver, { imageResolver: options.imageResolver, hidePlaceholders: options.hidePlaceholders })).join("");
+  // Page 1 is the master for repeating footer layers. Header layers stay on page 1 unless
+  // explicitly marked for repetition. Page-number tokens resolve per output page.
+  const pageElements = pageIndex === 0
+    ? page.elements
+    : [...page.elements, ...doc.pages[0]!.elements.filter((el) => el.repeatOnPages)];
+  const body = pageElements.map((source) => {
+    const el = source.type === "text" && (source.text.includes("{{page}}") || source.text.includes("{{pages}}"))
+      ? { ...source, text: source.text.replaceAll("{{page}}", String(pageIndex + 1)).replaceAll("{{pages}}", String(doc.pages.length)) }
+      : source;
+    return renderElement(extendToBleed(el, doc.canvas, bleed), clipId, options.fontResolver, { imageResolver: options.imageResolver, hidePlaceholders: options.hidePlaceholders });
+  }).join("");
   const background = `<rect x="${num(-bleed)}" y="${num(-bleed)}" width="${num(W + bleed * 2)}" height="${num(H + bleed * 2)}" fill="${escapeXml(page.background)}"/>`;
   // Clip artwork to the artboard (plus bleed) so off-canvas shapes never show.
   const frame = `<clipPath id="${clipId}-frame"><rect x="${num(-bleed)}" y="${num(-bleed)}" width="${num(W + bleed * 2)}" height="${num(H + bleed * 2)}"/></clipPath>`;

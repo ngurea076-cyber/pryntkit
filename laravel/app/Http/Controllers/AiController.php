@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Services\AiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class AiController extends Controller
 {
@@ -30,9 +32,17 @@ class AiController extends Controller
         }
 
         $data = $request->validate([
-            'prompt' => ['required', 'string', 'max:500'],
-            'context' => ['sometimes', 'nullable', 'string', 'max:500'],
             'purpose' => ['sometimes', Rule::in(['field', 'builder', 'description'])],
+            'templateTitle' => ['sometimes', 'nullable', 'string', 'max:160'],
+            'category' => ['sometimes', 'nullable', 'string', 'max:80'],
+            'fieldLabel' => ['required', 'string', 'max:80'],
+            'currentValue' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'instruction' => ['sometimes', 'nullable', 'string', 'max:300'],
+            'language' => ['sometimes', Rule::in(['en', 'sw'])],
+            'maxLength' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:2000'],
+            'maxLines' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:40'],
+            'otherFields' => ['sometimes', 'array', 'max:12'],
+            'otherFields.*' => ['string', 'max:300'],
         ]);
 
         $user = $request->user();
@@ -40,12 +50,31 @@ class AiController extends Controller
             abort(429, "You've reached today's AI writing limit. Try again tomorrow.");
         }
 
+        $language = ($data['language'] ?? 'en') === 'sw' ? 'Kiswahili' : 'English';
+        $constraints = [];
+        if (! empty($data['maxLength'])) $constraints[] = 'Each suggestion must be no more than '.$data['maxLength'].' characters.';
+        if (! empty($data['maxLines'])) $constraints[] = 'Each suggestion must use no more than '.$data['maxLines'].' lines.';
+        $prompt = implode("\n", array_filter([
+            'Write 3 distinct, ready-to-use options for the customer field "'.$data['fieldLabel'].'" in '.$language.'.',
+            ! empty($data['templateTitle']) ? 'Design: '.$data['templateTitle'].'.' : null,
+            ! empty($data['category']) ? 'Design category: '.$data['category'].'.' : null,
+            ! empty($data['instruction']) ? 'Customer direction: '.$data['instruction'] : null,
+            ! empty($data['currentValue']) ? 'Improve or use this existing text as a reference: '.$data['currentValue'] : null,
+            $constraints ? implode(' ', $constraints) : null,
+            'Use the related values only to keep names, dates and details consistent. Do not invent contact details, prices, dates or promises.',
+            'Return exactly 3 options, one option per line, without bullets, numbering, quotes or explanations.',
+        ]));
+        $context = collect(Arr::get($data, 'otherFields', []))
+            ->map(fn ($value, $label) => mb_substr((string) $label, 0, 80).': '.mb_substr((string) $value, 0, 300))
+            ->implode("\n");
+
         try {
-            $result = $this->ai->generate($user, $data['purpose'] ?? 'field', $data['prompt'], $data['context'] ?? null);
-        } catch (\RuntimeException $e) {
-            abort(502, $e->getMessage());
+            $result = $this->ai->generate($user, $data['purpose'] ?? 'field', $prompt, $context ?: null);
+        } catch (Throwable $e) {
+            report($e);
+            abort(502, $e instanceof \RuntimeException ? $e->getMessage() : 'AI writing is temporarily unavailable. Please try again.');
         }
 
-        return response()->json($result);
+        return response()->json($result + ['remainingToday' => max(0, $this->ai->dailyLimit($user) - $this->ai->usageToday($user))]);
     }
 }

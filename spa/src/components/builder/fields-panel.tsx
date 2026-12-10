@@ -39,7 +39,8 @@ function currentValue(el: DesignElement, property: Property): string {
   return typeof v === "string" ? v : "";
 }
 
-const compatible = (a: FieldType, b: FieldType) => a === b || ((a === "text" || a === "multiline") && (b === "text" || b === "multiline"));
+const isTextField = (type: FieldType) => type === "text" || type === "multiline" || type === "richtext";
+const compatible = (a: FieldType, b: FieldType) => a === b || (isTextField(a) && isTextField(b));
 
 export function FieldsPanel({ store }: { store: BuilderStore }) {
   const doc = useStore(store, (s) => s.doc);
@@ -235,7 +236,7 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
                   <Label className="text-xs text-muted-foreground" htmlFor={`fl-${f.key}`}>Label</Label>
                   <Input id={`fl-${f.key}`} className="h-8" value={f.label} maxLength={60} onChange={(e) => patchField(f.key, { label: e.target.value || " " })} />
                 </div>
-                {(f.type === "text" || f.type === "multiline" || f.type === "date") && (
+                {(isTextField(f.type) || f.type === "date") && (
                   <div className="grid gap-1">
                     <Label className="text-xs text-muted-foreground" htmlFor={`ft-${f.key}`}>Input type</Label>
                     <select
@@ -244,11 +245,12 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
                       value={f.type}
                       onChange={(e) => {
                         const type = e.target.value as FieldType;
-                        patchField(f.key, type === "date" ? { type, default: "2026-12-12", dateFormat: "long", maxLength: undefined, maxLines: undefined } : { type, dateFormat: undefined });
+                        patchField(f.key, type === "date" ? { type, default: "2026-12-12", dateFormat: "long", maxLength: undefined, maxLines: undefined } : { type, dateFormat: undefined, ...(type === "richtext" ? { maxLines: f.maxLines ?? 3 } : {}) });
                       }}
                     >
                       <option value="text">Single line</option>
                       <option value="multiline">Several lines</option>
+                      <option value="richtext">Rich text</option>
                       <option value="date">Date picker</option>
                     </select>
                   </div>
@@ -258,7 +260,16 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
                 <Label className="text-xs text-muted-foreground" htmlFor={`fh-${f.key}`}>Help text (optional)</Label>
                 <Input id={`fh-${f.key}`} className="h-8" value={f.help ?? ""} maxLength={200} onChange={(e) => patchField(f.key, { help: e.target.value || undefined })} />
               </div>
-              {(f.type === "text" || f.type === "multiline") && f.targets.some((target) => target.property === "text") && (
+              {isTextField(f.type) && (
+                <div className="grid gap-1 rounded-md bg-surface p-3">
+                  <Label className="font-normal">
+                    <Checkbox checked={f.aiEnabled ?? false} onCheckedChange={(checked) => patchField(f.key, { aiEnabled: checked === true })} />
+                    Allow AI writing suggestions for this field
+                  </Label>
+                  <p className="pl-6 text-xs text-muted-foreground">Customers can request short copy suggestions that fit this field. AI stays off on every other field.</p>
+                </div>
+              )}
+              {isTextField(f.type) && f.targets.some((target) => target.property === "text") && (
                 <div className="grid gap-1 rounded-md bg-surface p-3">
                   <Label className="font-normal">
                     <Checkbox checked={f.defaultAsCanvasPlaceholder ?? false} onCheckedChange={(checked) => patchField(f.key, { defaultAsCanvasPlaceholder: checked === true })} />
@@ -293,13 +304,13 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
                   {Array.from({ length: 10 }, (_, index) => index + 1).map((step) => <option key={step} value={step}>Step {step}</option>)}
                 </select>
               </div>
-              {(f.type === "text" || f.type === "multiline") && (
+              {isTextField(f.type) && (
                 <div className="grid grid-cols-2 gap-2">
                   <div className="grid gap-1">
                     <Label className="text-xs text-muted-foreground" htmlFor={`fm-${f.key}`}>Max characters</Label>
                     <Input id={`fm-${f.key}`} className="h-8" type="number" min={1} max={2000} value={f.maxLength ?? ""} onChange={(e) => patchField(f.key, { maxLength: e.target.value ? Number(e.target.value) : undefined })} />
                   </div>
-                  {f.type === "multiline" && (
+                  {(f.type === "multiline" || f.type === "richtext") && (
                     <div className="grid gap-1">
                       <Label className="text-xs text-muted-foreground" htmlFor={`fn-${f.key}`}>Max lines</Label>
                       <Input id={`fn-${f.key}`} className="h-8" type="number" min={1} max={40} value={f.maxLines ?? ""} onChange={(e) => patchField(f.key, { maxLines: e.target.value ? Number(e.target.value) : undefined })} />
