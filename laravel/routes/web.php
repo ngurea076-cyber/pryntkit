@@ -76,7 +76,7 @@ $renderSpa = static function (array $seo = []) {
 
 Route::get('/robots.txt', function () {
     $origin = rtrim((string) config('app.url'), '/');
-    $body = "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /dashboard\nDisallow: /designs\nDisallow: /builder\nDisallow: /design-studio\nDisallow: /shared/\nDisallow: /sign-in\nDisallow: /sign-up\nDisallow: /forgot-password\nDisallow: /reset-password\nDisallow: /checkout/\nDisallow: /templates/*/edit\nDisallow: /api/\nDisallow: /sanctum/\nSitemap: {$origin}/sitemap.xml\n";
+    $body = "User-agent: *\nAllow: /\nAllow: /api/template-thumbnails/\nAllow: /api/templates/*/preview.jpg\nDisallow: /admin\nDisallow: /dashboard\nDisallow: /designs\nDisallow: /builder\nDisallow: /design-studio\nDisallow: /shared/\nDisallow: /sign-in\nDisallow: /sign-up\nDisallow: /forgot-password\nDisallow: /reset-password\nDisallow: /checkout/\nDisallow: /templates/*/edit\nDisallow: /api/\nDisallow: /sanctum/\nSitemap: {$origin}/sitemap.xml\n";
     return response($body, 200)->header('Content-Type', 'text/plain; charset=UTF-8')->header('Cache-Control', 'public, max-age=3600');
 });
 

@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /api/template-thumbnails/
+Allow: /api/templates/*/preview.jpg
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /designs
