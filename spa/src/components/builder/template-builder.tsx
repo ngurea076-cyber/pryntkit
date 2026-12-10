@@ -5,6 +5,7 @@ import { cn } from "@pryntkit/ui/lib/utils";
 import {
   CalendarDays,
   Check,
+  Copy,
   Image as ImageIcon,
   ImagePlus,
   Loader2,
@@ -105,6 +106,7 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
   const [publishing, setPublishing] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [imagePickerOpen, setImagePickerOpen] = useState(false);
+  const [copyTargetPage, setCopyTargetPage] = useState<number | null>(null);
   const [access, setAccess] = useState({
     visibility: data.template.isPrivate ? "PRIVATE" : "PUBLIC",
     tier: data.template.access,
@@ -314,6 +316,47 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
       return s;
     });
 
+  const copySelectionToPage = (targetPage: number) => {
+    if (targetPage === page || selectedIds.length === 0) return;
+    const selected = new Set(selectedIds);
+    const copiedIds: string[] = [];
+    store.getState().apply((s) => {
+      const sourcePage = s.doc.pages[page];
+      const destination = s.doc.pages[targetPage];
+      if (!sourcePage || !destination) return s;
+      const sources = sourcePage.elements.filter((el) => selected.has(el.id) && !el.locked);
+      if (!sources.length) return s;
+      const elementIds = new Map<string, string>();
+      const groupIds = new Map<string, string>();
+      for (const source of sources) {
+        const copy = structuredClone(source);
+        copy.id = uniqueId(s.doc, source.type);
+        copy.x += 12;
+        copy.y += 12;
+        if (source.groupId) {
+          if (!groupIds.has(source.groupId)) groupIds.set(source.groupId, uniqueGroupId(s.doc));
+          copy.groupId = groupIds.get(source.groupId);
+        }
+        destination.elements.push(copy);
+        elementIds.set(source.id, copy.id);
+        copiedIds.push(copy.id);
+      }
+      // Preserve editable field links, so copied text/photos can stay in sync across pages.
+      for (const field of s.fields) {
+        const targets = field.targets.filter((target) => elementIds.has(target.elementId));
+        for (const target of targets) {
+          if (field.targets.length >= 20) break;
+          field.targets.push({ ...target, elementId: elementIds.get(target.elementId)! });
+        }
+      }
+      return s;
+    });
+    if (copiedIds.length) queueMicrotask(() => {
+      store.getState().setPage(targetPage);
+      store.getState().setSelection(copiedIds);
+    });
+  };
+
   /** Deletes every selected element and any field targets pointing at them. */
   const removeSelection = () => {
     const els = store.getState().doc.pages[page]!.elements;
@@ -407,6 +450,8 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
   }, [store, page]);
 
   const elements = doc.pages[page]?.elements ?? [];
+  const firstOtherPage = doc.pages.findIndex((_, index) => index !== page);
+  const resolvedCopyTarget = copyTargetPage !== null && copyTargetPage !== page ? copyTargetPage : firstOtherPage;
 
   return (
     <BuilderEndpointsContext.Provider value={endpoints}>
@@ -479,6 +524,12 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
                 <Plus className="size-3.5" />
               </button>
             </div>
+            {doc.pages.length > 1 && selectedIds.length > 0 && <div className="grid grid-cols-[1fr_auto] gap-2">
+              <select aria-label="Copy selected layers to page" className="h-8 min-w-0 rounded-md border bg-background px-2 text-xs" value={resolvedCopyTarget} onChange={(event) => setCopyTargetPage(Number(event.target.value))}>
+                {doc.pages.map((p, index) => index !== page && <option key={p.id} value={index}>Copy selection to page {index + 1}</option>)}
+              </select>
+              <Button type="button" size="sm" variant="secondary" onClick={() => copySelectionToPage(resolvedCopyTarget)}><Copy className="size-3.5" /> Copy</Button>
+            </div>}
             <button
               type="button"
               className="justify-self-start text-xs underline"
