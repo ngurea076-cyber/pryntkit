@@ -15,6 +15,36 @@ import { type BuilderStore, uniqueId } from "./builder-store";
 import { boxedSize } from "@pryntkit/renderer";
 
 const sel = "h-9 w-full rounded-md bg-secondary px-2 text-sm";
+type TextElement = Extract<DesignElement, { type: "text" }>;
+type TextSpanStyle = NonNullable<TextElement["textSpanStyles"]>[number];
+type SpanFormat = Pick<TextSpanStyle, "color" | "fontWeight" | "italic">;
+
+function spanStylesForRange(text: string, spans: TextElement["textSpanStyles"], start: number, end: number, patch: SpanFormat): TextSpanStyle[] {
+  const characters: SpanFormat[] = Array.from({ length: text.length }, () => ({}));
+  for (const span of spans ?? []) {
+    for (let index = Math.max(0, span.start); index < Math.min(text.length, span.end); index++) {
+      characters[index] = { ...characters[index], ...(span.color ? { color: span.color } : {}), ...(span.fontWeight ? { fontWeight: span.fontWeight } : {}), ...(span.italic !== undefined ? { italic: span.italic } : {}) };
+    }
+  }
+  for (let index = Math.max(0, start); index < Math.min(text.length, end); index++) characters[index] = { ...characters[index], ...patch };
+  const out: TextSpanStyle[] = [];
+  let runStart = 0;
+  const same = (a: SpanFormat, b: SpanFormat) => a.color === b.color && a.fontWeight === b.fontWeight && a.italic === b.italic;
+  while (runStart < characters.length) {
+    const style = characters[runStart]!;
+    let runEnd = runStart + 1;
+    while (runEnd < characters.length && same(style, characters[runEnd]!)) runEnd++;
+    if (style.color || style.fontWeight || style.italic !== undefined) out.push({ start: runStart, end: runEnd, ...style });
+    runStart = runEnd;
+  }
+  return out;
+}
+
+function spanFormatAt(el: TextElement, index: number): SpanFormat {
+  const format: SpanFormat = { color: el.color, fontWeight: el.fontWeight, italic: el.italic };
+  for (const span of el.textSpanStyles ?? []) if (span.start <= index && index < span.end) Object.assign(format, span);
+  return format;
+}
 
 function Num({ label, value, onChange, step = 1, min, max }: { label: string; value: number | undefined; onChange: (v: number) => void; step?: number; min?: number; max?: number }) {
   const id = useId();
@@ -115,6 +145,7 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
   const fields = useStore(store, (s) => s.fields);
   const el = doc.pages[page]?.elements.find((e) => e.id === selectedId);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [textSelection, setTextSelection] = useState<[number, number]>([0, 0]);
   const up = (patch: Partial<DesignElement>) => el && store.getState().updateElement(el.id, patch);
   const toggleSemicolonLines = (enabled: boolean) => {
     if (!el || el.type !== "text") return;
@@ -200,7 +231,36 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
         <>
           <div className="grid gap-1">
             <Label htmlFor="p-text" className="text-xs text-muted-foreground">Text</Label>
-            <Textarea id="p-text" rows={3} value={el.text} maxLength={2000} onChange={(e) => up({ text: e.target.value })} />
+            <Textarea id="p-text" rows={3} value={el.text} maxLength={2000} onSelect={(e) => setTextSelection([e.currentTarget.selectionStart, e.currentTarget.selectionEnd])} onChange={(e) => {
+              const text = e.target.value;
+              const textSpanStyles = el.textSpanStyles?.map((span) => ({ ...span, end: Math.min(span.end, text.length) })).filter((span) => span.end > span.start);
+              up({ text, textSpanStyles: textSpanStyles?.length ? textSpanStyles : undefined });
+            }} />
+            <div className="grid gap-1.5 rounded-md bg-surface p-2.5">
+              <p className="text-xs text-muted-foreground">Select text above, then apply inline formatting.</p>
+              <div className="flex items-center gap-2">
+                <button type="button" title="Bold selected text" aria-label="Bold selected text" aria-pressed={textSelection[1] > textSelection[0] && Array.from({ length: textSelection[1] - textSelection[0] }, (_, i) => (spanFormatAt(el, textSelection[0] + i).fontWeight ?? 400) >= 700).every(Boolean)} disabled={textSelection[1] <= textSelection[0]} onMouseDown={(event) => event.preventDefault()} onClick={() => {
+                  const [start, end] = textSelection;
+                  const isBold = Array.from({ length: end - start }, (_, i) => (spanFormatAt(el, start + i).fontWeight ?? 400) >= 700).every(Boolean);
+                  const textSpanStyles = spanStylesForRange(el.text, el.textSpanStyles, start, end, { fontWeight: isBold ? 400 : 700 });
+                  up({ textSpanStyles: textSpanStyles.length ? textSpanStyles : undefined });
+                }} className="inline-flex size-8 items-center justify-center rounded border bg-background text-sm font-bold disabled:opacity-40">B</button>
+                <button type="button" title="Italic selected text" aria-label="Italic selected text" aria-pressed={textSelection[1] > textSelection[0] && Array.from({ length: textSelection[1] - textSelection[0] }, (_, i) => spanFormatAt(el, textSelection[0] + i).italic).every(Boolean)} disabled={textSelection[1] <= textSelection[0]} onMouseDown={(event) => event.preventDefault()} onClick={() => {
+                  const [start, end] = textSelection;
+                  const isItalic = Array.from({ length: end - start }, (_, i) => spanFormatAt(el, start + i).italic).every(Boolean);
+                  const textSpanStyles = spanStylesForRange(el.text, el.textSpanStyles, start, end, { italic: !isItalic });
+                  up({ textSpanStyles: textSpanStyles.length ? textSpanStyles : undefined });
+                }} className="inline-flex size-8 items-center justify-center rounded border bg-background text-sm italic disabled:opacity-40">I</button>
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  Colour
+                  <input type="color" aria-label="Colour selected text" disabled={textSelection[1] <= textSelection[0]} value={spanFormatAt(el, textSelection[0]).color ?? el.color} onChange={(event) => {
+                    const [start, end] = textSelection;
+                    const textSpanStyles = spanStylesForRange(el.text, el.textSpanStyles, start, end, { color: event.target.value });
+                    up({ textSpanStyles: textSpanStyles.length ? textSpanStyles : undefined });
+                  }} className="size-7 cursor-pointer rounded border border-border bg-background p-0.5 disabled:opacity-40" />
+                </label>
+              </div>
+            </div>
             <div className="grid gap-1">
               <Label className="font-normal">
                 <Checkbox checked={!!el.semicolonNewLines} onCheckedChange={(value) => toggleSemicolonLines(value === true)} />

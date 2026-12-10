@@ -325,7 +325,8 @@ function wrappedTextLines(text: string, el: TextElement): string[] {
 function renderText(el: TextElement, clipId: string, fontResolver?: FontResolver): string {
   if (el.boxes) return renderBoxedText(el, fontResolver);
   const sourceText = el.semicolonNewLines ? el.text.replace(/;/g, "\n") : el.text;
-  const lines = wrappedTextLines(el.uppercase ? sourceText.toUpperCase() : sourceText, el);
+  const displayText = el.uppercase ? sourceText.toUpperCase() : sourceText;
+  const lines = wrappedTextLines(displayText, el);
   const anchor = el.align === "center" ? "middle" : el.align === "right" ? "end" : "start";
   const x = el.align === "center" ? el.x + el.width / 2 : el.align === "right" ? el.x + el.width : el.x;
   const lineGap = el.fontSize * el.lineHeight;
@@ -346,9 +347,35 @@ function renderText(el: TextElement, clipId: string, fontResolver?: FontResolver
   ]
     .filter(Boolean)
     .join(" ");
-  const tspans = lines
-    .map((line, i) => `<tspan x="${num(x)}"${i === 0 ? "" : ` dy="${num(lineGap)}"`}>${escapeXml(line)}</tspan>`)
-    .join("");
+  let searchFrom = 0;
+  const tspans = lines.map((line, i) => {
+    const foundAt = displayText.indexOf(line, searchFrom);
+    const start = foundAt >= 0 ? foundAt : searchFrom;
+    searchFrom = start + line.length;
+    const fragments: Array<{ text: string; style: { color?: string; fontWeight?: number; italic?: boolean } }> = [];
+    for (let offset = 0; offset < line.length;) {
+      const code = line.codePointAt(offset)!;
+      const char = String.fromCodePoint(code);
+      const position = start + offset;
+      const style: { color?: string; fontWeight?: number; italic?: boolean } = {};
+      for (const span of el.textSpanStyles ?? []) {
+        if (span.start <= position && position < span.end) {
+          if (span.color) style.color = span.color;
+          if (span.fontWeight) style.fontWeight = span.fontWeight;
+          if (span.italic !== undefined) style.italic = span.italic;
+        }
+      }
+      const last = fragments[fragments.length - 1];
+      if (last && last.style.color === style.color && last.style.fontWeight === style.fontWeight && last.style.italic === style.italic) last.text += char;
+      else fragments.push({ text: char, style });
+      offset += char.length;
+    }
+    const content = fragments.map(({ text, style }) => {
+      const attrs = [style.color ? `fill="${escapeXml(style.color)}"` : "", style.fontWeight ? `font-weight="${style.fontWeight}"` : "", style.italic !== undefined ? `font-style="${style.italic ? "italic" : "normal"}"` : ""].filter(Boolean).join(" ");
+      return attrs ? `<tspan ${attrs}>${escapeXml(text)}</tspan>` : escapeXml(text);
+    }).join("");
+    return `<tspan x="${num(x)}"${i === 0 ? "" : ` dy="${num(lineGap)}"`}>${content}</tspan>`;
+  }).join("");
   const safeId = el.id.replace(/[^a-zA-Z0-9_-]/g, "-");
   const textClipId = `${clipId}-text-${safeId}`;
   return `<defs><clipPath id="${textClipId}" clipPathUnits="userSpaceOnUse"><rect x="${num(el.x)}" y="${num(el.y)}" width="${num(el.width)}" height="${num(el.height)}"/></clipPath></defs><g${commonAttrs(el)} clip-path="url(#${textClipId})"><text ${attrs}>${tspans}</text></g>`;

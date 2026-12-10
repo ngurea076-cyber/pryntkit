@@ -92,10 +92,20 @@ export const FONT_LABELS: Record<(typeof FONT_FAMILIES)[number], string> = {
   pacifico: "Pacifico", greatVibes: "Great Vibes",
 };
 
+export const textSpanStyle = z.object({
+  start: z.number().int().min(0).max(2000),
+  end: z.number().int().min(1).max(2000),
+  color: hexColor.optional(),
+  fontWeight: z.union([z.literal(400), z.literal(500), z.literal(600), z.literal(700), z.literal(800)]).optional(),
+  italic: z.boolean().optional(),
+}).refine((span) => span.end > span.start, "Text span end must follow its start");
+
 export const textElement = z.object({
   ...base,
   type: z.literal("text"),
   text: z.string().max(2000),
+  /** Inline formatting for selected character ranges. Positions use JavaScript string offsets. */
+  textSpanStyles: z.array(textSpanStyle).max(2000).optional(),
   fontFamily: z.enum(FONT_FAMILIES),
   fontSize: finite.positive(),
   fontWeight: z.union([z.literal(400), z.literal(500), z.literal(600), z.literal(700), z.literal(800)]).default(400),

@@ -190,7 +190,10 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
               </div>
             );
           })}
-          {el.type === "text" && identicalTextPages > 1 && <Button type="button" variant="secondary" className="justify-start text-xs" onClick={() => linkMatchingText(el)}>Link this text across {identicalTextPages} pages</Button>}
+          {el.type === "text" && identicalTextPages > 1 && <div className="grid gap-1">
+            <Button type="button" variant="secondary" className="justify-start text-xs" onClick={() => linkMatchingText(el)}>Link matching text on {identicalTextPages} pages</Button>
+            <p className="text-xs text-muted-foreground">This connects text layers with the same wording across pages. When customers edit the field, every linked page updates.</p>
+          </div>}
           <p className="text-xs text-muted-foreground">Everything not ticked stays locked for customers.</p>
         </div>
       ) : (
