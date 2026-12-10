@@ -31,6 +31,7 @@ const GOOGLE_FONTS: Partial<Record<TextElement["fontFamily"], string>> = {
   sourceSans3: "Source Sans 3", sourceSerif4: "Source Serif 4", ubuntu: "Ubuntu", rubik: "Rubik", manrope: "Manrope", outfit: "Outfit",
   plusJakartaSans: "Plus Jakarta Sans", spaceGrotesk: "Space Grotesk", lexend: "Lexend", barlow: "Barlow", barlowCondensed: "Barlow Condensed",
   titilliumWeb: "Titillium Web", bebasNeue: "Bebas Neue", anton: "Anton", teko: "Teko", archivo: "Archivo", archivoBlack: "Archivo Black",
+  bigShouldersDisplay: "Big Shoulders Display", sairaCondensed: "Saira Condensed", robotoCondensed: "Roboto Condensed", fjallaOne: "Fjalla One", leagueSpartan: "League Spartan", archivoNarrow: "Archivo Narrow",
   urbanist: "Urbanist", quicksand: "Quicksand", comfortaa: "Comfortaa", josefinSans: "Josefin Sans", josefinSlab: "Josefin Slab",
   cormorantGaramond: "Cormorant Garamond", libreBaskerville: "Libre Baskerville", bitter: "Bitter", crimsonText: "Crimson Text",
   ebGaramond: "EB Garamond", spectral: "Spectral", abrilFatface: "Abril Fatface", caveat: "Caveat", dancingScript: "Dancing Script",
@@ -280,11 +281,13 @@ export async function exportPdf(doc: DesignDocument, opts: PdfOptions = {}): Pro
     pdf.addFont(`${face}.ttf`, face, "normal");
   }
   const usesGoogleFonts = doc.pages.some((p) => p.elements.some((el) => (el.type === "text" || el.type === "calendar") && GOOGLE_FONTS[el.fontFamily]));
-  const resolver = usesGoogleFonts ? undefined : await embeddedImages(doc);
+  const hasBlendModes = doc.pages.some((p) => p.elements.some((el) => el.blendMode && el.blendMode !== "normal"));
+  const requiresRasterPdf = usesGoogleFonts || hasBlendModes || doc.pages.some((p) => p.elements.some((el) => (el.type === "text" || el.type === "calendar") && el.fontFamily === "arial"));
+  const resolver = requiresRasterPdf ? undefined : await embeddedImages(doc);
 
   for (let page = 0; page < doc.pages.length; page++) {
     if (page > 0) pdf.addPage([pageW, pageH], pageW > pageH ? "landscape" : "portrait");
-    if (usesGoogleFonts) {
+    if (requiresRasterPdf) {
       const raster = await exportRaster(doc, { page, dpi: 600, bleed: bleedMm > 0, format: "png" });
       pdf.addImage(await blobToDataUrl(raster), "PNG", slugMm * PT_PER_MM, slugMm * PT_PER_MM, artW * PT_PER_MM, artH * PT_PER_MM, undefined, "FAST");
       if (opts.cropMarks) {

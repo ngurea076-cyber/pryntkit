@@ -13,6 +13,8 @@ export const hexColor = z.string().regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/,
 const finite = z.number().finite();
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 
+export const BLEND_MODES = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion"] as const;
+
 const base = {
   id,
   x: finite,
@@ -21,6 +23,7 @@ const base = {
   height: finite.nonnegative(),
   rotation: finite.optional(),
   opacity: z.number().min(0).max(1).optional(),
+  blendMode: z.enum(BLEND_MODES).optional(),
   visible: z.boolean().optional(),
   /** Builder lock state; renderer ignores it, while the builder prevents canvas edits. */
   locked: z.boolean().optional(),
@@ -68,20 +71,21 @@ export const pathElement = z.object({
 });
 
 export const FONT_FAMILIES = [
-  "sans", "serif", "display", "poppins", "montserrat", "roboto", "openSans", "playfairDisplay", "merriweather", "oswald", "dmSans",
+  "sans", "serif", "display", "arial", "poppins", "montserrat", "roboto", "openSans", "playfairDisplay", "merriweather", "oswald", "dmSans",
   "inter", "lato", "nunito", "nunitoSans", "raleway", "workSans", "sourceSans3", "sourceSerif4", "ubuntu", "rubik", "manrope", "outfit",
   "plusJakartaSans", "spaceGrotesk", "lexend", "barlow", "barlowCondensed", "titilliumWeb", "bebasNeue", "anton", "teko", "archivo",
-  "archivoBlack", "urbanist", "quicksand", "comfortaa", "josefinSans", "josefinSlab", "cormorantGaramond", "libreBaskerville", "bitter",
+  "archivoBlack", "bigShouldersDisplay", "sairaCondensed", "robotoCondensed", "fjallaOne", "leagueSpartan", "archivoNarrow", "urbanist", "quicksand", "comfortaa", "josefinSans", "josefinSlab", "cormorantGaramond", "libreBaskerville", "bitter",
   "crimsonText", "ebGaramond", "spectral", "abrilFatface", "caveat", "dancingScript", "pacifico", "greatVibes",
 ] as const;
 
 export const FONT_LABELS: Record<(typeof FONT_FAMILIES)[number], string> = {
-  sans: "Inter (default)", serif: "Lora", display: "Inter Display", poppins: "Poppins", montserrat: "Montserrat", roboto: "Roboto",
+  sans: "Inter (default)", serif: "Lora", display: "Inter Display", arial: "Arial", poppins: "Poppins", montserrat: "Montserrat", roboto: "Roboto",
   openSans: "Open Sans", playfairDisplay: "Playfair Display", merriweather: "Merriweather", oswald: "Oswald", dmSans: "DM Sans",
   inter: "Inter", lato: "Lato", nunito: "Nunito", nunitoSans: "Nunito Sans", raleway: "Raleway", workSans: "Work Sans",
   sourceSans3: "Source Sans 3", sourceSerif4: "Source Serif 4", ubuntu: "Ubuntu", rubik: "Rubik", manrope: "Manrope", outfit: "Outfit",
   plusJakartaSans: "Plus Jakarta Sans", spaceGrotesk: "Space Grotesk", lexend: "Lexend", barlow: "Barlow", barlowCondensed: "Barlow Condensed",
   titilliumWeb: "Titillium Web", bebasNeue: "Bebas Neue", anton: "Anton", teko: "Teko", archivo: "Archivo", archivoBlack: "Archivo Black",
+  bigShouldersDisplay: "Big Shoulders Display", sairaCondensed: "Saira Condensed", robotoCondensed: "Roboto Condensed", fjallaOne: "Fjalla One", leagueSpartan: "League Spartan", archivoNarrow: "Archivo Narrow",
   urbanist: "Urbanist", quicksand: "Quicksand", comfortaa: "Comfortaa", josefinSans: "Josefin Sans", josefinSlab: "Josefin Slab",
   cormorantGaramond: "Cormorant Garamond", libreBaskerville: "Libre Baskerville", bitter: "Bitter", crimsonText: "Crimson Text",
   ebGaramond: "EB Garamond", spectral: "Spectral", abrilFatface: "Abril Fatface", caveat: "Caveat", dancingScript: "Dancing Script",

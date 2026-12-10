@@ -16,10 +16,10 @@ final class DesignSchema
     public const FIELD_TYPES = ['text', 'multiline', 'date', 'color', 'select', 'checkbox', 'qr', 'image'];
 
     public const FONT_FAMILIES = [
-        'sans', 'serif', 'display', 'poppins', 'montserrat', 'roboto', 'openSans', 'playfairDisplay', 'merriweather', 'oswald', 'dmSans',
+        'sans', 'serif', 'display', 'arial', 'poppins', 'montserrat', 'roboto', 'openSans', 'playfairDisplay', 'merriweather', 'oswald', 'dmSans',
         'inter', 'lato', 'nunito', 'nunitoSans', 'raleway', 'workSans', 'sourceSans3', 'sourceSerif4', 'ubuntu', 'rubik', 'manrope', 'outfit',
         'plusJakartaSans', 'spaceGrotesk', 'lexend', 'barlow', 'barlowCondensed', 'titilliumWeb', 'bebasNeue', 'anton', 'teko', 'archivo',
-        'archivoBlack', 'urbanist', 'quicksand', 'comfortaa', 'josefinSans', 'josefinSlab', 'cormorantGaramond', 'libreBaskerville', 'bitter',
+        'archivoBlack', 'bigShouldersDisplay', 'sairaCondensed', 'robotoCondensed', 'fjallaOne', 'leagueSpartan', 'archivoNarrow', 'urbanist', 'quicksand', 'comfortaa', 'josefinSans', 'josefinSlab', 'cormorantGaramond', 'libreBaskerville', 'bitter',
         'crimsonText', 'ebGaramond', 'spectral', 'abrilFatface', 'caveat', 'dancingScript', 'pacifico', 'greatVibes',
     ];
 
@@ -205,6 +205,9 @@ final class DesignSchema
         if (isset($el['opacity']) && (! self::num($el['opacity']) || $el['opacity'] < 0 || $el['opacity'] > 1)) {
             $this->add("$path.opacity", 'Must be between 0 and 1');
         }
+        if (isset($el['blendMode']) && ! in_array($el['blendMode'], ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion'], true)) {
+            $this->add("$path.blendMode", 'Unsupported blend mode');
+        }
         if (isset($el['visible']) && ! is_bool($el['visible'])) {
             $this->add("$path.visible", 'Must be true or false');
         }
@@ -366,6 +369,18 @@ final class DesignSchema
             }
             if (isset($f['step']) && (! is_int($f['step']) || $f['step'] < 1 || $f['step'] > 10)) {
                 $add("$p.step", 'Between 1 and 10');
+            }
+            if (isset($f['group']) && (! is_string($f['group']) || mb_strlen($f['group']) > 40)) {
+                $add("$p.group", 'Section name up to 40 characters');
+            }
+            if (isset($f['layoutColumns']) && (! is_int($f['layoutColumns']) || $f['layoutColumns'] < 1 || $f['layoutColumns'] > 3)) {
+                $add("$p.layoutColumns", 'Between 1 and 3 columns');
+            }
+            if (isset($f['layoutGap']) && (! is_int($f['layoutGap']) || $f['layoutGap'] < 0 || $f['layoutGap'] > 48)) {
+                $add("$p.layoutGap", 'Between 0 and 48 pixels');
+            }
+            if (isset($f['allowLayoutChoice']) && ! is_bool($f['allowLayoutChoice'])) {
+                $add("$p.allowLayoutChoice", 'Must be true or false');
             }
             if (isset($f['allowedColors'])) {
                 if (! is_array($f['allowedColors']) || count($f['allowedColors']) > 24) {

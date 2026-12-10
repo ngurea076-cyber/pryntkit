@@ -12,7 +12,7 @@ export function loadDesignFonts(doc: DesignDocument): void {
   }
 
   const names = [...codes]
-    .filter((code) => code !== "sans" && code !== "serif" && code !== "display")
+    .filter((code) => code !== "sans" && code !== "serif" && code !== "display" && code !== "arial")
     .map((code) => FONT_LABELS[code as keyof typeof FONT_LABELS])
     .filter((name) => name && !loadedFamilies.has(name));
   if (!names.length) return;

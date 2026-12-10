@@ -1,5 +1,5 @@
 import { imageUrl } from "@/lib/export";
-import { EDITABLE_PROPERTIES, FONT_FAMILIES, FONT_LABELS, SEMICOLON_NEW_LINE_HELP, type DesignElement, type DesignPage } from "@pryntkit/design-schema";
+import { BLEND_MODES, EDITABLE_PROPERTIES, FONT_FAMILIES, FONT_LABELS, SEMICOLON_NEW_LINE_HELP, type DesignElement, type DesignPage } from "@pryntkit/design-schema";
 import { Input, Textarea } from "@pryntkit/ui/components/input";
 import { AiWrite } from "@/components/ai/ai-write";
 import { Checkbox, Label } from "@pryntkit/ui/components/primitives";
@@ -483,7 +483,8 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
         <Num label="Width" value={el.width} min={1} onChange={(v) => up({ width: v })} />
         <Num label="Height" value={el.height} min={0} onChange={(v) => up({ height: v })} />
         <Num label="Rotation°" value={el.rotation ?? 0} min={-360} max={360} onChange={(v) => up({ rotation: v || undefined })} />
-        <Num label="Opacity %" value={Math.round((el.opacity ?? 1) * 100)} min={0} max={100} onChange={(v) => up({ opacity: v >= 100 ? undefined : v / 100 })} />
+        <label className="grid gap-1 text-xs text-muted-foreground">Opacity <span className="flex items-center gap-2"><input aria-label="Layer opacity" className="min-w-0 flex-1 accent-primary" type="range" min={0} max={100} value={Math.round((el.opacity ?? 1) * 100)} onChange={(event) => { const value = Number(event.target.value); up({ opacity: value >= 100 ? undefined : value / 100 }); }} /><output className="w-10 text-right text-foreground">{Math.round((el.opacity ?? 1) * 100)}%</output></span></label>
+        <label className="grid gap-1 text-xs text-muted-foreground">Blend mode <select aria-label="Layer blend mode" className={sel} value={el.blendMode ?? "normal"} onChange={(event) => up({ blendMode: event.target.value === "normal" ? undefined : event.target.value as typeof el.blendMode })}>{BLEND_MODES.map((mode) => <option key={mode} value={mode}>{mode.replaceAll("-", " ").replace(/\b\w/g, (char) => char.toUpperCase())}</option>)}</select></label>
       </div>
     </div>
   );

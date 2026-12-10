@@ -84,6 +84,36 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
       return s;
     });
 
+  const linkMatchingText = (selected: DesignElement) => {
+    if (selected.type !== "text") return;
+    apply((s) => {
+      const matches = s.doc.pages.flatMap((p) => p.elements)
+        .filter((item): item is Extract<DesignElement, { type: "text" }> => item.type === "text" && item.text.trim() === selected.text.trim())
+        .slice(0, 20);
+      const owned = (elementId: string) => s.fields.find((field) => field.targets.some((target) => target.elementId === elementId && target.property === "text"));
+      const current = owned(selected.id);
+      const additions = matches.filter((item) => !current?.targets.some((target) => target.elementId === item.id && target.property === "text") && (!owned(item.id) || owned(item.id)?.key === current?.key));
+      if (current) {
+        current.targets.push(...additions.map((item) => ({ elementId: item.id, property: "text" as const })));
+      } else {
+        const value = selected.text;
+        const type: FieldType = value.includes("\n") || selected.semicolonNewLines ? "multiline" : "text";
+        s.fields.push({
+          key: uniqueFieldKey(s.fields, selected.id), label: "Text", type,
+          targets: [selected, ...additions].map((item) => ({ elementId: item.id, property: "text" as const })),
+          default: value, required: false, step: 1, maxLength: Math.max(20, Math.ceil(value.length * 1.5)),
+          ...(type === "multiline" ? { maxLines: Math.max(2, value.split(/[;\n]/).length) } : {}),
+          ...(selected.semicolonNewLines ? { help: SEMICOLON_NEW_LINE_HELP } : {}),
+        });
+      }
+      return s;
+    });
+  };
+
+  const identicalTextPages = el?.type === "text"
+    ? new Set(doc.pages.flatMap((p, pageIndex) => el.text.trim() && p.elements.some((item) => item.type === "text" && item.text.trim() === el.text.trim()) ? [pageIndex + 1] : [])).size
+    : 0;
+
   const disable = (el: DesignElement, property: Property) =>
     apply((s) => {
       for (const f of s.fields) f.targets = f.targets.filter((t) => !(t.elementId === el.id && t.property === property));
@@ -97,6 +127,29 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
       if (i >= 0) s.fields[i] = { ...s.fields[i]!, ...patch } as TemplateField;
       return s;
     }, `field:${key}:${Object.keys(patch).join(",")}`);
+
+  const setGroup = (key: string, group: string) => apply((s) => {
+    const field = s.fields.find((item) => item.key === key);
+    if (!field) return s;
+    const name = group.trim().slice(0, 40) || undefined;
+    const existing = name ? s.fields.find((item) => item.group === name) : undefined;
+    field.group = name;
+    if (name) {
+      field.layoutColumns = existing?.layoutColumns ?? 1;
+      field.layoutGap = existing?.layoutGap ?? 12;
+      field.allowLayoutChoice = existing?.allowLayoutChoice ?? true;
+    } else {
+      field.layoutColumns = undefined;
+      field.layoutGap = undefined;
+      field.allowLayoutChoice = undefined;
+    }
+    return s;
+  });
+
+  const patchGroupLayout = (group: string, patch: Partial<TemplateField>) => apply((s) => {
+    s.fields = s.fields.map((field) => field.group === group ? { ...field, ...patch } : field);
+    return s;
+  });
 
   const move = (key: string, dir: -1 | 1) =>
     apply((s) => {
@@ -137,6 +190,7 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
               </div>
             );
           })}
+          {el.type === "text" && identicalTextPages > 1 && <Button type="button" variant="secondary" className="justify-start text-xs" onClick={() => linkMatchingText(el)}>Link this text across {identicalTextPages} pages</Button>}
           <p className="text-xs text-muted-foreground">Everything not ticked stays locked for customers.</p>
         </div>
       ) : (
@@ -149,7 +203,7 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
         {fields.map((f, i) => (
           <details key={f.key} className="rounded-md border p-3" open={!!el && f.targets.some((t) => t.elementId === el.id)}>
             <summary className="flex cursor-pointer items-center justify-between gap-2 text-sm">
-              <span>{f.label} <span className="text-xs text-muted-foreground">({f.type}, {f.targets.length} target{f.targets.length > 1 ? "s" : ""})</span></span>
+              <span>{f.label} <span className="text-xs text-muted-foreground">({f.type}, page{new Set(f.targets.map((target) => doc.pages.findIndex((p) => p.elements.some((item) => item.id === target.elementId)) + 1)).size > 1 ? "s" : ""} {Array.from(new Set(f.targets.map((target) => doc.pages.findIndex((p) => p.elements.some((item) => item.id === target.elementId)) + 1))).sort((a, b) => a - b).join(", ")})</span></span>
               <span className="flex gap-1" onClick={(e) => e.preventDefault()}>
                 <Button size="icon" variant="ghost" className="size-7" aria-label="Move up" disabled={i === 0} onClick={() => move(f.key, -1)}><ArrowUp /></Button>
                 <Button size="icon" variant="ghost" className="size-7" aria-label="Move down" disabled={i === fields.length - 1} onClick={() => move(f.key, 1)}><ArrowDown /></Button>
@@ -192,6 +246,26 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
               <div className="grid gap-1">
                 <Label className="text-xs text-muted-foreground" htmlFor={`fh-${f.key}`}>Help text (optional)</Label>
                 <Input id={`fh-${f.key}`} className="h-8" value={f.help ?? ""} maxLength={200} onChange={(e) => patchField(f.key, { help: e.target.value || undefined })} />
+              </div>
+              <div className="grid gap-2 rounded-md bg-surface p-3">
+                <div className="grid gap-1">
+                  <Label className="text-xs text-muted-foreground" htmlFor={`fg-${f.key}`}>Flex section (optional)</Label>
+                  <Input id={`fg-${f.key}`} className="h-8" value={f.group ?? ""} maxLength={40} placeholder="e.g. Contact details" onChange={(e) => setGroup(f.key, e.target.value)} />
+                  <span className="text-xs text-muted-foreground">Fields with the same section name appear together in the customer form.</span>
+                </div>
+                {f.group && <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="grid gap-1 text-xs text-muted-foreground">Columns
+                      <select className="h-8 rounded bg-secondary px-2 text-sm text-foreground" value={f.layoutColumns ?? 1} onChange={(e) => patchGroupLayout(f.group!, { layoutColumns: Number(e.target.value) as 1 | 2 | 3 })}>
+                        <option value={1}>1 column</option><option value={2}>2 columns</option><option value={3}>3 columns</option>
+                      </select>
+                    </label>
+                    <label className="grid gap-1 text-xs text-muted-foreground">Field spacing ({f.layoutGap ?? 12}px)
+                      <input aria-label="Field spacing" type="range" min={0} max={48} step={4} value={f.layoutGap ?? 12} onChange={(e) => patchGroupLayout(f.group!, { layoutGap: Number(e.target.value) })} />
+                    </label>
+                  </div>
+                  <Label className="font-normal"><Checkbox checked={f.allowLayoutChoice ?? true} onCheckedChange={(checked) => patchGroupLayout(f.group!, { allowLayoutChoice: checked === true })} /> Let customers adjust columns and spacing</Label>
+                </>}
               </div>
               <div className="grid gap-1">
                 <Label className="text-xs text-muted-foreground" htmlFor={`fs-${f.key}`}>Customer form step</Label>

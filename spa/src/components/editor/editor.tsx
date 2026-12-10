@@ -141,6 +141,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
   const [infoOpen, setInfoOpen] = useState(false);
   const [handoffError, setHandoffError] = useState<string | null>(null);
   const [mobileStep, setMobileStep] = useState(0);
+  const [formLayouts, setFormLayouts] = useState<Record<string, { columns: number; gap: number }>>({});
   const inFlight = useRef<Promise<boolean> | null>(null);
   const physical = design.document.physical;
   const orientation = physical.width === physical.height ? "Square" : physical.width > physical.height ? "Landscape" : "Portrait";
@@ -322,6 +323,15 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
   const stepSignature = stepNumbers.join(",");
   const currentStepNumber = stepNumbers[Math.min(mobileStep, Math.max(stepNumbers.length - 1, 0))] ?? 1;
   const currentStepFields = visibleFields.filter((field) => (field.step ?? 1) === currentStepNumber);
+  const formSections = currentStepFields.reduce<Array<{ name?: string; fields: typeof currentStepFields }>>((sections, field) => {
+    if (!field.group) sections.push({ fields: [field] });
+    else {
+      const section = sections.find((item) => item.name === field.group);
+      if (section) section.fields.push(field);
+      else sections.push({ name: field.group, fields: [field] });
+    }
+    return sections;
+  }, []);
   const isFirstStep = mobileStep === 0;
   const isFinalStep = mobileStep >= stepNumbers.length - 1;
   const canAdvance = currentStepFields.every((field) => !errors[field.key]);
@@ -394,7 +404,21 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
         <fieldset disabled={readOnly} className="grid gap-6">
           <legend className="sr-only">Editable fields</legend>
           {stepNumbers.length > 1 && <StepProgress steps={stepNumbers.length} activeStep={mobileStep} />}
-          {currentStepFields.length > 0 ? currentStepFields.map(renderField) : <p className="text-sm text-muted-foreground">No editable fields in this design.</p>}
+          {currentStepFields.length > 0 ? formSections.map((section, index) => {
+            if (!section.name) return <div key={section.fields[0]?.key ?? index}>{section.fields.map(renderField)}</div>;
+            const first = section.fields[0]!;
+            const layout = formLayouts[section.name] ?? { columns: first.layoutColumns ?? 1, gap: first.layoutGap ?? 12 };
+            return <section key={section.name} className="grid" style={{ gap: layout.gap }}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-medium">{section.name}</h3>
+                {first.allowLayoutChoice && <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <label className="flex items-center gap-1">Columns <select aria-label={`${section.name} columns`} className="h-7 rounded border bg-background px-1 text-foreground" value={layout.columns} onChange={(event) => setFormLayouts((current) => ({ ...current, [section.name!]: { ...layout, columns: Number(event.target.value) } }))}><option value={1}>1</option><option value={2}>2</option><option value={3}>3</option></select></label>
+                  <label className="flex items-center gap-1">Spacing <input aria-label={`${section.name} spacing`} type="range" min={0} max={48} step={4} value={layout.gap} onChange={(event) => setFormLayouts((current) => ({ ...current, [section.name!]: { ...layout, gap: Number(event.target.value) } }))} /></label>
+                </div>}
+              </div>
+              <div className="grid" style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`, gap: layout.gap }}>{section.fields.map(renderField)}</div>
+            </section>;
+          }) : <p className="text-sm text-muted-foreground">No editable fields in this design.</p>}
         </fieldset>
 
         <div className="hidden grid-cols-2 gap-3 border-t pt-4 lg:grid">

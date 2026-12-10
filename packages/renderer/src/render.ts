@@ -15,6 +15,7 @@ export const FONT_STACKS: Record<TextElement["fontFamily"], string> = {
   sans: "Inter, 'Segoe UI', Arial, sans-serif",
   serif: "Lora, Georgia, 'Times New Roman', serif",
   display: "Inter, 'Segoe UI', Arial, sans-serif",
+  arial: "Arial, 'Helvetica Neue', sans-serif",
   poppins: "Poppins, Inter, sans-serif",
   montserrat: "Montserrat, Inter, sans-serif",
   roboto: "Roboto, Arial, sans-serif",
@@ -46,6 +47,12 @@ export const FONT_STACKS: Record<TextElement["fontFamily"], string> = {
   teko: "Teko, 'Arial Narrow', sans-serif",
   archivo: "Archivo, Arial, sans-serif",
   archivoBlack: "'Archivo Black', Arial, sans-serif",
+  bigShouldersDisplay: "'Big Shoulders Display', 'Arial Narrow', sans-serif",
+  sairaCondensed: "'Saira Condensed', 'Arial Narrow', sans-serif",
+  robotoCondensed: "'Roboto Condensed', 'Arial Narrow', sans-serif",
+  fjallaOne: "'Fjalla One', 'Arial Narrow', sans-serif",
+  leagueSpartan: "'League Spartan', Impact, sans-serif",
+  archivoNarrow: "'Archivo Narrow', 'Arial Narrow', sans-serif",
   urbanist: "Urbanist, Arial, sans-serif",
   quicksand: "Quicksand, Arial, sans-serif",
   comfortaa: "Comfortaa, Arial, sans-serif",
@@ -84,6 +91,7 @@ const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(3).repla
 function commonAttrs(el: DesignElement): string {
   const parts: string[] = [];
   if (el.opacity !== undefined && el.opacity < 1) parts.push(`opacity="${num(el.opacity)}"`);
+  if (el.blendMode && el.blendMode !== "normal") parts.push(`style="mix-blend-mode:${el.blendMode}"`);
   if (el.rotation) {
     const cx = el.x + el.width / 2;
     const cy = el.y + el.height / 2;

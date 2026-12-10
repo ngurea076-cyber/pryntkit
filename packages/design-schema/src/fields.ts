@@ -48,6 +48,10 @@ export const templateField = z.object({
   /** Show this field only when another checkbox/select field has a given value. */
   visibleWhen: z.object({ field: fieldKey, equals: z.string() }).optional(),
   group: z.string().max(40).optional(),
+  /** Customer form layout for fields sharing a group name. */
+  layoutColumns: z.number().int().min(1).max(3).optional(),
+  layoutGap: z.number().int().min(0).max(48).optional(),
+  allowLayoutChoice: z.boolean().optional(),
   /** Customer editor step. Omitted values belong to the first step. */
   step: z.number().int().min(1).max(10).optional(),
 });
