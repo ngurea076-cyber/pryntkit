@@ -184,6 +184,7 @@ Route::middleware(['web', 'auth:web'])->group(function () {
     Route::get('me/designs', [DesignController::class, 'index']);
     Route::post('designs', [DesignController::class, 'store']);
     Route::post('designs/{design}/duplicate', [DesignController::class, 'duplicate'])->middleware('throttle:10,1');
+    Route::get('designs/slug/{slug}', [DesignController::class, 'showBySlug']);
     Route::get('designs/{design}', [DesignController::class, 'show']);
     Route::put('designs/{design}', [DesignController::class, 'update']);
     Route::patch('designs/{design}', [DesignController::class, 'update']);

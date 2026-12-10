@@ -9,6 +9,7 @@ import { api, apiFetch, ApiError } from "@/lib/api";
 import { getTemplate } from "@/lib/catalog";
 import { publicCache } from "@/lib/public-cache";
 import { useAuth } from "@/lib/auth";
+import { designEditPath } from "@/lib/design-url";
 
 function Loading({ label = "Loading…" }: { label?: string }) {
   return (
@@ -88,16 +89,18 @@ export function BuilderPage() {
   return <TemplateBuilder key={data.template.id} data={data} />;
 }
 
-/** A customer's saved design: /designs/:id */
+/** A customer's saved design: /designs/edit/:slug (legacy UUID links still resolve). */
 export function DesignEditorPage() {
-  const { id } = useParams();
+  const { id, slug } = useParams();
   const { user, loading } = useAuth();
   const location = useLocation();
-  const { data, error } = useApiData<EditorDesign>(user && id ? `/designs/${id}` : null);
+  const navigate = useNavigate();
+  const apiPath = user ? (slug ? `/designs/slug/${encodeURIComponent(slug)}` : id ? `/designs/${encodeURIComponent(id)}` : null) : null;
+  const { data, error } = useApiData<EditorDesign>(apiPath);
   const [resolvingTemplate, setResolvingTemplate] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (!id || loading) return;
+    if (!id || slug || loading) return;
     const isGuestLookup = !user;
     const isMissingDesign = !!user && error instanceof ApiError && error.status === 404;
     if (!isGuestLookup && !isMissingDesign) return;
@@ -111,10 +114,16 @@ export function DesignEditorPage() {
         if (live) setResolvingTemplate(false);
       });
     return () => { live = false; };
-  }, [loading, user, id, error]);
+  }, [loading, user, id, slug, error]);
+
+  useEffect(() => {
+    if (!data) return;
+    const canonical = designEditPath(data);
+    if (location.pathname !== canonical) navigate(canonical, { replace: true });
+  }, [data, location.pathname, navigate]);
 
   if (loading) return <Loading />;
-  if (!user) return resolvingTemplate !== false ? <Loading label="Opening template…" /> : <Navigate to={`/sign-in?next=${encodeURIComponent(location.pathname)}`} replace />;
+  if (!user) return slug ? <Navigate to={`/sign-in?next=${encodeURIComponent(location.pathname)}`} replace /> : resolvingTemplate !== false ? <Loading label="Opening template…" /> : <Navigate to={`/sign-in?next=${encodeURIComponent(location.pathname)}`} replace />;
   if (error && resolvingTemplate) return <Loading label="Opening template…" />;
   if (error) return <Problem message={error instanceof ApiError && error.status === 404 ? "This design doesn't exist or isn't yours." : error.message} />;
   if (!data) return <Loading label="Loading editor…" />;
@@ -132,8 +141,8 @@ export function DuplicateDesignPage() {
   useEffect(() => {
     if (!id || started.current) return;
     started.current = true;
-    api.post<{ id: string }>(`/designs/${encodeURIComponent(id)}/duplicate`)
-      .then((copy) => navigate(`/designs/${encodeURIComponent(copy.id)}`, { replace: true }))
+    api.post<{ id: string; slug: string }>(`/designs/${encodeURIComponent(id)}/duplicate`)
+      .then((copy) => navigate(designEditPath(copy), { replace: true }))
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "The design could not be duplicated."));
   }, [id, navigate]);
   if (error) return <div className="mx-auto grid min-h-[50vh] max-w-lg content-center justify-items-center gap-4 px-4 text-center"><p role="alert" className="text-sm text-destructive">{error}</p><Link to="/dashboard/designs" className="text-sm font-medium text-primary-text">Return to My designs</Link></div>;
@@ -164,11 +173,11 @@ export function GuestEditPage() {
     premiumStart.current = key;
     setStartingPremium(true);
     getTemplate(slug)
-      .then((template) => apiFetch<{ id: string }>("/designs", {
+      .then((template) => apiFetch<{ id: string; slug: string }>("/designs", {
         method: "POST",
         body: JSON.stringify({ templateId: template.id }),
       }))
-      .then(({ id }) => navigate(`/designs/${id}`, { replace: true }))
+      .then((design) => navigate(designEditPath(design), { replace: true }))
       .catch(() => navigate(`/templates/${slug}`, { replace: true }));
   }, [error, loading, navigate, slug, user]);
 

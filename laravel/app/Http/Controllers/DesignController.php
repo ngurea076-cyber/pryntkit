@@ -125,6 +125,14 @@ class DesignController extends Controller
         return response()->json($this->detail($request, $design->load('template')));
     }
 
+    /** Resolve a readable, owner-scoped URL for a saved design. */
+    public function showBySlug(Request $request, string $slug): JsonResponse
+    {
+        $design = Design::query()->where('user_id', $request->user()->id)->where('slug', $slug)->firstOrFail();
+
+        return response()->json($this->detail($request, $design->load('template')));
+    }
+
     /** Save field values with optimistic concurrency (must send the current revision). */
     public function update(Request $request, Design $design): JsonResponse
     {
@@ -193,6 +201,7 @@ class DesignController extends Controller
     {
         return [
             'id' => $design->id,
+            'slug' => $design->slug,
             'templateId' => $design->template_id,
             'title' => $design->title,
             'revision' => $design->revision,

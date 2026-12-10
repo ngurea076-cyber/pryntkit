@@ -7,9 +7,11 @@ import type { TemplateCardData } from "../lib/types";
 import { TemplateCard } from "../components/TemplateCard";
 import { Uploads } from "../components/Uploads";
 import { Card, Section, Spinner } from "../components/ui";
+import { designEditPath } from "../lib/design-url";
 
 interface DesignSummary {
   id: string;
+  slug: string;
   title: string;
   revision: number;
   updatedAt: string;
@@ -72,7 +74,7 @@ export function Dashboard() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {designs.map((d) => (
-            <Link key={d.id} to={`/designs/${d.id}`} className="rounded-2xl border border-border bg-card p-4 shadow-card hover:shadow-float">
+            <Link key={d.id} to={designEditPath(d)} className="rounded-2xl border border-border bg-card p-4 shadow-card hover:shadow-float">
               <p className="font-medium">{d.title}</p>
               <p className="text-xs text-muted-foreground">{d.template?.title} · edited {new Date(d.updatedAt).toLocaleDateString()}</p>
             </Link>

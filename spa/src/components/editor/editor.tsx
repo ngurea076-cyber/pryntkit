@@ -24,6 +24,7 @@ import { createEditorStore, type SaveStatus } from "./store";
 
 export interface EditorDesign {
   id: string;
+  slug: string;
   title: string;
   revision: number;
   values: FieldValues;

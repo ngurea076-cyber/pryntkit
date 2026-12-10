@@ -2,6 +2,7 @@ import { Button } from "@pryntkit/ui/components/button";
 import { useState, useTransition } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError, apiFetch } from "@/lib/api";
+import { designEditPath } from "@/lib/design-url";
 
 export function CustomizeButton({ templateId, slug }: { templateId: string; slug: string }) {
   const navigate = useNavigate();
@@ -18,11 +19,11 @@ export function CustomizeButton({ templateId, slug }: { templateId: string; slug
           startTransition(async () => {
             setError(null);
             try {
-              const { id } = await apiFetch<{ id: string }>("/designs", {
+              const design = await apiFetch<{ id: string; slug: string }>("/designs", {
                 method: "POST",
                 body: JSON.stringify({ templateId }),
               });
-              navigate(`/designs/${id}`);
+              navigate(designEditPath(design));
             } catch (e) {
               if (e instanceof ApiError && e.status === 401) {
                 navigate(`/sign-in?next=${encodeURIComponent(`/templates/${slug}`)}`);

@@ -13,6 +13,7 @@ import { DashboardBannerCarousel } from "@/components/marketing/banners";
 import { getDashboardBanners, type Banner } from "@/lib/banners";
 import { getBundles, type Bundle } from "@/lib/bundles";
 import { api } from "@/lib/api";
+import { designEditPath } from "@/lib/design-url";
 import type { TemplateCard } from "@/lib/catalog";
 import { DesignCardSkeletons, TemplateCardSkeletons } from "@/components/loading/skeletons";
 import {
@@ -186,7 +187,7 @@ function DesignCards({
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
       {designs.map((design) => (
         <li key={design.id} className="group relative overflow-hidden rounded-2xl border border-[#e8eaf2] bg-white transition-shadow hover:shadow-card">
-          <Link to={`/designs/${design.id}`} className="block">
+          <Link to={designEditPath(design)} className="block">
             <div className="flex aspect-[4/4.8] items-center justify-center overflow-hidden bg-[#f0f2f8] p-4 sm:p-6">
               <img src={design.previewUrl} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full object-contain shadow-sm transition-transform duration-300 group-hover:scale-[1.025]" />
             </div>
@@ -194,7 +195,7 @@ function DesignCards({
           {design.expiryLabel && <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-[10px] font-semibold text-slate-700 shadow-sm"><Clock3 className="size-3" aria-hidden />{design.expiryLabel}</span>}
           <div className="flex min-w-0 items-start gap-2 px-3.5 py-3 sm:px-4">
             <div className="min-w-0 flex-1">
-              <Link to={`/designs/${design.id}`} className="block min-w-0">
+              <Link to={designEditPath(design)} className="block min-w-0">
               <p className="truncate text-sm font-medium group-hover:text-primary-text">{design.title}</p>
               </Link>
               <p className="mt-1 truncate text-xs text-muted-foreground">
@@ -344,8 +345,8 @@ export function Designs() {
     setDuplicatingDesignId(design.id);
     setDesignDeleteError(null);
     try {
-      const copy = await api.post<{ id: string }>(`/designs/${encodeURIComponent(design.id)}/duplicate`);
-      setDesigns((current) => current ? [{ ...design, id: copy.id, title: `${design.title} (Copy)`, updatedAt: new Date().toISOString() }, ...current] : current);
+      const copy = await api.post<{ id: string; slug: string }>(`/designs/${encodeURIComponent(design.id)}/duplicate`);
+      setDesigns((current) => current ? [{ ...design, id: copy.id, slug: copy.slug, title: `${design.title} (Copy)`, updatedAt: new Date().toISOString() }, ...current] : current);
     } catch {
       setDesignDeleteError("This design could not be duplicated. Please try again.");
     } finally {

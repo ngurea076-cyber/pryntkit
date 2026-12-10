@@ -7,6 +7,7 @@ import { RecentlyViewedRow } from "@/components/dashboard/recently-viewed-row";
 import type { DesignSummary, RecentlyViewedItem } from "@/lib/dashboard";
 import { getDesigns, getRecentlyViewed } from "@/lib/dashboard";
 import { useAuth } from "@/lib/auth";
+import { designEditPath } from "@/lib/design-url";
 
 const dateFormat = new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeZone: "Africa/Nairobi" });
 
@@ -79,7 +80,7 @@ export function DashboardOverview() {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
             {designs.slice(0, 8).map((design) => (
               <li key={design.id}>
-                <Link to={`/designs/${design.id}`} className="group block overflow-hidden rounded-2xl border border-[#e8eaf2] bg-white transition-shadow hover:shadow-card">
+                <Link to={designEditPath(design)} className="group block overflow-hidden rounded-2xl border border-[#e8eaf2] bg-white transition-shadow hover:shadow-card">
                   <div className="flex aspect-[4/4.8] items-center justify-center overflow-hidden bg-[#f0f2f8] p-4 sm:p-6">
                     <img src={design.previewUrl} alt="" loading="lazy" className="max-h-full max-w-full object-contain shadow-sm transition-transform duration-300 group-hover:scale-[1.025]" />
                   </div>

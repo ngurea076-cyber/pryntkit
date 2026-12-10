@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch, apiUpload } from "@/lib/api";
+import { designEditPath } from "@/lib/design-url";
 import { Editor, type EditorDesign, type GuestDraft } from "./editor";
 
 export interface GuestTemplate {
@@ -39,6 +40,7 @@ export function GuestEditor({ data }: { data: GuestTemplate }) {
   const next = encodeURIComponent(`/templates/${template.slug}/edit`);
   const design: EditorDesign = {
     id: "guest",
+    slug: template.slug,
     title: draft?.title ?? template.title,
     revision: 1,
     values: { ...defaultValues(data.fields), ...draft?.values },
@@ -87,18 +89,18 @@ export function ClaimGuestDraft({ templateId, slug, fields }: { templateId: stri
           // Keep the full handoff until the design is created successfully.
         }
       }
-      return apiFetch<{ id: string }>("/designs", {
+      return apiFetch<{ id: string; slug: string }>("/designs", {
         method: "POST",
         body: JSON.stringify(draft ? { templateId, values, title: draft.title } : { templateId }),
       });
     };
     transferDraft()
-      .then(({ id }) => {
+      .then((design) => {
         try {
           sessionStorage.removeItem(guestDraftKey(templateId));
           sessionStorage.removeItem(handoffKey);
         } catch {}
-        navigate(`/designs/${id}`, { replace: true });
+        navigate(designEditPath(design), { replace: true });
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : "Something went wrong"));
   }, [templateId, slug, fields, navigate]);

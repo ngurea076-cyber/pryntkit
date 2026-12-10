@@ -84,6 +84,7 @@ export default function App() {
             <Route path="/templates/:slug/edit" element={<GuestEditPage />} />
             <Route path="/shared/:slug" element={<SharedTemplate />} />
             <Route path="/designs/:id/duplicate" element={<DuplicateDesignPage />} />
+            <Route path="/designs/edit/:slug" element={<DesignEditorPage />} />
             <Route path="/designs/:id" element={<DesignEditorPage />} />
             <Route path="/builder/:id" element={<BuilderPage />} />
             <Route path="/design-studio/:id" element={<DesignStudioPage />} />

@@ -5,6 +5,7 @@ import { PurchaseBox } from "@/components/checkout/purchase-box";
 import { api, ApiError } from "@/lib/api";
 import { formatPrice, getTemplate } from "@/lib/catalog";
 import { useAuth } from "@/lib/auth";
+import { designEditPath } from "@/lib/design-url";
 
 interface SharedTemplateData {
   id: string;
@@ -38,8 +39,8 @@ export function SharedTemplate() {
     setState({ kind: "loading" });
 
     async function startDesign(templateId: string) {
-      const design = await api.post<{ id: string }>("/designs", { templateId });
-      if (active) navigate(`/designs/${design.id}`, { replace: true });
+      const design = await api.post<{ id: string; slug: string }>("/designs", { templateId });
+      if (active) navigate(designEditPath(design), { replace: true });
     }
 
     async function openInvitation() {
