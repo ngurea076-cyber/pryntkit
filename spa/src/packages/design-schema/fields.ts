@@ -21,6 +21,43 @@ export function parseRichTextValue(value: string): RichTextPayload {
 }
 export function serializeRichTextValue(value: RichTextPayload): string { return JSON.stringify(value); }
 
+/** Convert simple asterisk emphasis into formatted spans while preserving line breaks. */
+export function parseAsteriskText(value: string, existingSpans: RichTextPayload["spans"] = []): RichTextPayload {
+  const characters: Array<{ char: string; style: Omit<RichTextPayload["spans"][number], "start" | "end"> }> = [];
+  const styleAt = (index: number) => {
+    const style: Omit<RichTextPayload["spans"][number], "start" | "end"> = {};
+    for (const span of existingSpans) if (span.start <= index && index < span.end) {
+      if (span.color) style.color = span.color;
+      if (span.fontWeight) style.fontWeight = span.fontWeight;
+      if (span.italic !== undefined) style.italic = span.italic;
+    }
+    return style;
+  };
+  for (let index = 0; index < value.length;) {
+    const marker = value.startsWith("***", index) ? "***" : value.startsWith("**", index) ? "**" : value[index] === "*" ? "*" : "";
+    const end = marker ? value.indexOf(marker, index + marker.length) : -1;
+    if (!marker || end <= index + marker.length) {
+      characters.push({ char: value[index]!, style: styleAt(index) });
+      index++;
+      continue;
+    }
+    const format = { ...(marker.length >= 2 ? { fontWeight: 700 as const } : {}), ...(marker.length !== 2 ? { italic: true } : {}) };
+    for (let source = index + marker.length; source < end; source++) characters.push({ char: value[source]!, style: { ...styleAt(source), ...format } });
+    index = end + marker.length;
+  }
+  const text = characters.map((item) => item.char).join("");
+  const spans: RichTextPayload["spans"] = [];
+  const same = (a: typeof characters[number]["style"], b: typeof characters[number]["style"]) => a.color === b.color && a.fontWeight === b.fontWeight && a.italic === b.italic;
+  for (let start = 0; start < characters.length;) {
+    const style = characters[start]!.style;
+    let end = start + 1;
+    while (end < characters.length && same(style, characters[end]!.style)) end++;
+    if (style.color || style.fontWeight !== undefined || style.italic !== undefined) spans.push({ start, end, ...style });
+    start = end;
+  }
+  return { text, spans };
+}
+
 export const SEMICOLON_NEW_LINE_HELP = "Separate each item with a semicolon (;) to put it on a new line.";
 
 /** Properties a field may write, per element type. */
@@ -257,10 +294,15 @@ export function applyFields(doc: DesignDocument, fields: TemplateField[], values
         const img = parseImageValue(value);
         el.src = img ? (isInlineImageValue(img) ? img.dataUrl : `upload:${img.upload}`) : "";
         if (img) el.crop = { zoom: img.zoom, x: img.x, y: img.y, rotate: img.rotate, flipX: img.flipX, aspect: img.aspect };
+      } else if ((field.type === "text" || field.type === "multiline") && target.property === "text" && el.type === "text" && value.includes("*")) {
+        const formatted = parseAsteriskText(value);
+        el.text = formatted.text;
+        el.textSpanStyles = formatted.spans.length ? formatted.spans : undefined;
       } else if (field.type === "richtext" && target.property === "text" && el.type === "text") {
         const rich = parseRichTextValue(raw);
-        el.text = rich.text;
-        el.textSpanStyles = rich.spans.length ? rich.spans : undefined;
+        const formatted = rich.text.includes("*") ? parseAsteriskText(rich.text, rich.spans) : rich;
+        el.text = formatted.text;
+        el.textSpanStyles = formatted.spans.length ? formatted.spans : undefined;
       } else el[target.property] = value;
     }
   }

@@ -4,7 +4,7 @@ import { Checkbox, Label } from "@pryntkit/ui/components/primitives";
 import { cn } from "@pryntkit/ui/lib/utils";
 import { Bold, Check, Italic } from "lucide-react";
 import { AiWrite, type AiContext } from "@/components/ai/ai-write";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ImageField, type UploadTarget } from "./image-field";
 import { QrField } from "./qr-field";
 
@@ -36,6 +36,9 @@ export function FieldInput({
 }) {
   const id = `field-${field.key}`;
   const rich = field.type === "richtext" ? parseRichTextValue(value) : null;
+  const multilineRef = useRef<HTMLTextAreaElement>(null);
+  const listMatch = field.type === "multiline" ? /^(\s*)([•*-]|\d+[.)])\s+/m.exec(field.default) : null;
+  const listPrefix = listMatch ? `${listMatch[1]}${listMatch[2]} ` : null;
   const describedBy = error ? `${id}-error` : field.help ? `${id}-help` : undefined;
   const counter =
     field.maxLength && (field.type === "text" || field.type === "multiline" || field.type === "richtext") ? `${rich?.text.length ?? value.length}/${field.maxLength}` : null;
@@ -56,12 +59,54 @@ export function FieldInput({
     case "multiline":
       control = (
         <Textarea
+          ref={multilineRef}
           id={id}
           value={value}
           rows={Math.min(field.maxLines ?? 3, 6)}
           aria-invalid={!!error}
           aria-describedby={describedBy}
-          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || !listPrefix) return;
+            const input = e.currentTarget;
+            const start = input.selectionStart;
+            const end = input.selectionEnd;
+            const lineStart = input.value.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+            const lineEndAt = input.value.indexOf("\n", start);
+            const lineEnd = lineEndAt < 0 ? input.value.length : lineEndAt;
+            const currentLine = input.value.slice(lineStart, lineEnd);
+            const currentMarker = /^(\s*)([•*-]|\d+[.)])\s+/.exec(currentLine);
+            if (!currentMarker) return;
+            e.preventDefault();
+            const content = currentLine.slice(currentMarker[0].length).trim();
+            if (!content && start === end) {
+              const next = `${input.value.slice(0, lineStart)}${input.value.slice(lineEnd)}`;
+              onChange(next);
+              requestAnimationFrame(() => input.setSelectionRange(lineStart, lineStart));
+              return;
+            }
+            const nextPrefix = /^\d+[.)]$/.test(currentMarker[2])
+              ? `${currentMarker[1]}${Number.parseInt(currentMarker[2], 10) + 1}. `
+              : `${currentMarker[1]}${currentMarker[2]} `;
+            const insertion = `\n${nextPrefix}`;
+            const next = `${input.value.slice(0, start)}${insertion}${input.value.slice(end)}`;
+            if (field.maxLength && next.length > field.maxLength) return;
+            onChange(next);
+            const caret = start + insertion.length;
+            requestAnimationFrame(() => input.setSelectionRange(caret, caret));
+          }}
+          onChange={(e) => {
+            const input = e.currentTarget;
+            let next = input.value;
+            const firstLine = next.split("\n", 1)[0] ?? "";
+            if (listPrefix && field.defaultAsCanvasPlaceholder && next.trim() && !/^(\s*(?:[•*-]|\d+[.)])\s+)/.test(firstLine)) {
+              next = `${listPrefix}${next}`;
+              const caret = input.selectionStart + listPrefix.length;
+              onChange(next);
+              requestAnimationFrame(() => input.setSelectionRange(caret, caret));
+              return;
+            }
+            onChange(next);
+          }}
         />
       );
       break;
@@ -163,6 +208,7 @@ export function FieldInput({
         )}
       </div>
       {control}
+      {field.type === "multiline" && listPrefix && <p className="text-xs text-muted-foreground">Press Enter to continue the list.</p>}
       {ai && (field.type === "text" || field.type === "multiline" || field.type === "richtext") && (
         <AiWrite
           context={{ ...ai, fieldLabel: field.label, currentValue: rich?.text ?? value, maxLength: field.maxLength, maxLines: field.type === "multiline" || field.type === "richtext" ? (field.maxLines ?? 3) : 1 }}
