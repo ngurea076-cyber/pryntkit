@@ -23,6 +23,10 @@ export async function prepareImageUpload(
   try {
     let width = bitmap.width;
     let height = bitmap.height;
+    const nativePhotoType = ["image/jpeg", "image/png", "image/webp"].includes(file.type.toLowerCase());
+    if (nativePhotoType && file.size <= options.targetBytes && Math.max(width, height) <= options.maxDimension) {
+      return file;
+    }
     const scale = Math.min(1, options.maxDimension / Math.max(width, height));
     width = Math.max(1, Math.round(width * scale));
     height = Math.max(1, Math.round(height * scale));
@@ -31,12 +35,12 @@ export async function prepareImageUpload(
     if (!context) throw new Error("This browser could not prepare the image.");
 
     let blob: Blob | undefined;
-    for (let resizePass = 0; resizePass < 5; resizePass += 1) {
+    for (let resizePass = 0; resizePass < 3; resizePass += 1) {
       canvas.width = width;
       canvas.height = height;
       context.clearRect(0, 0, width, height);
       context.drawImage(bitmap, 0, 0, width, height);
-      for (const quality of [0.84, 0.76, 0.68, 0.6]) {
+      for (const quality of [0.82, 0.68]) {
         blob = await new Promise<Blob>((resolve, reject) => {
           canvas.toBlob((value) => value ? resolve(value) : reject(new Error("This browser could not prepare the image.")), "image/webp", quality);
         });
