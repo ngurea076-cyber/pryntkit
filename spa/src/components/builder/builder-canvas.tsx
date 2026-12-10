@@ -16,6 +16,7 @@ type Rect = { x: number; y: number; width: number; height: number };
 type Drag =
   | { mode: "move"; startX: number; startY: number; orig: Map<string, { x: number; y: number }>; box: Rect }
   | { mode: "resize"; id: string; corner: Corner; startX: number; startY: number; orig: Rect }
+  | { mode: "resize-group"; corner: Corner; startX: number; startY: number; orig: Rect; members: Map<string, DesignElement> }
   | { mode: "marquee"; startX: number; startY: number; x: number; y: number; additive: boolean; base: string[] };
 
 /** Snaps an edge/centre value to the canvas edges or centre; returns the adjustment and guide position. */
@@ -88,6 +89,10 @@ export function BuilderCanvas({ store, zoom }: { store: BuilderStore; zoom: numb
     const p = toCanvas(e);
     overlay.current!.setPointerCapture(e.pointerId);
     const corner = (e.target as Element).getAttribute("data-corner") as Corner | null;
+    if (corner && selectionBox) {
+      setDrag({ mode: "resize-group", corner, startX: p.x, startY: p.y, orig: selectionBox, members: new Map(selected.map((el) => [el.id, structuredClone(el)])) });
+      return;
+    }
     if (corner && single) {
       setDrag({ mode: "resize", id: single.id, corner, startX: p.x, startY: p.y, orig: { x: single.x, y: single.y, width: single.width, height: single.height } });
       return;
@@ -138,6 +143,51 @@ export function BuilderCanvas({ store, zoom }: { store: BuilderStore; zoom: numb
         }
         return s;
       }, "drag-selection");
+      return;
+    }
+    if (drag.mode === "resize-group") {
+      const o = drag.orig;
+      let { x, y, width, height } = o;
+      if (drag.corner.includes("e")) width = Math.max(4, o.width + dx);
+      if (drag.corner.includes("s")) height = Math.max(4, o.height + dy);
+      if (drag.corner.includes("w")) { width = Math.max(4, o.width - dx); x = o.x + o.width - width; }
+      if (drag.corner.includes("n")) { height = Math.max(4, o.height - dy); y = o.y + o.height - height; }
+      if (e.shiftKey && o.width > 0 && o.height > 0) {
+        const ratio = o.width / o.height;
+        if (width / height > ratio) width = height * ratio;
+        else height = width / ratio;
+        if (drag.corner.includes("w")) x = o.x + o.width - width;
+        if (drag.corner.includes("n")) y = o.y + o.height - height;
+      }
+      const sx = width / Math.max(o.width, 1);
+      const sy = height / Math.max(o.height, 1);
+      const fontScale = Math.min(sx, sy);
+      store.getState().apply((s) => {
+        for (const el of s.doc.pages[page]!.elements) {
+          const source = drag.members.get(el.id);
+          if (!source) continue;
+          el.x = r(x + (source.x - o.x) * sx);
+          el.y = r(y + (source.y - o.y) * sy);
+          el.width = r(Math.max(1, source.width * sx));
+          el.height = r(Math.max(1, source.height * sy));
+          if (el.type === "text" && source.type === "text") {
+            el.fontSize = r(Math.max(1, source.fontSize * fontScale));
+            el.letterSpacing = r(source.letterSpacing * fontScale);
+            if (source.boxes && el.boxes) {
+              el.boxes.strokeWidth = r(source.boxes.strokeWidth * fontScale);
+              el.boxes.gap = r(source.boxes.gap * fontScale);
+              el.boxes.radius = r(source.boxes.radius * fontScale);
+            }
+          }
+          if ((el.type === "rect" || el.type === "ellipse" || el.type === "path") && (source.type === "rect" || source.type === "ellipse" || source.type === "path") && source.strokeWidth !== undefined) {
+            el.strokeWidth = r(source.strokeWidth * fontScale);
+          }
+          if (el.type === "rect" && source.type === "rect" && source.radius !== undefined) el.radius = r(source.radius * fontScale);
+          if (el.type === "image" && source.type === "image" && source.frameStrokeWidth !== undefined) el.frameStrokeWidth = r(source.frameStrokeWidth * fontScale);
+          if (el.type === "calendar" && source.type === "calendar") el.gridWidth = r(source.gridWidth * fontScale);
+        }
+        return s;
+      }, "resize-group");
       return;
     }
     const o = drag.orig;
@@ -216,21 +266,21 @@ export function BuilderCanvas({ store, zoom }: { store: BuilderStore; zoom: numb
         {selectionBox && (
           <rect x={selectionBox.x} y={selectionBox.y} width={selectionBox.width} height={selectionBox.height} fill="none" stroke={SELECT} strokeWidth={1.5 / zoom} />
         )}
-        {single &&
-          (["nw", "ne", "sw", "se"] as const).map((c) => (
-            <rect
-              key={c}
-              data-corner={c}
-              x={(c.includes("w") ? single.x : single.x + single.width) - handle / 2}
-              y={(c.includes("n") ? single.y : single.y + single.height) - handle / 2}
-              width={handle}
-              height={handle}
-              fill="#ffffff"
-              stroke={SELECT}
-              strokeWidth={1.5 / zoom}
-              style={{ cursor: c === "nw" || c === "se" ? "nwse-resize" : "nesw-resize" }}
-            />
-          ))}
+        {(single || selectionBox) && (["nw", "ne", "sw", "se"] as const).map((c) => {
+          const box = selectionBox ?? single!;
+          return <rect
+            key={c}
+            data-corner={c}
+            x={(c.includes("w") ? box.x : box.x + box.width) - handle / 2}
+            y={(c.includes("n") ? box.y : box.y + box.height) - handle / 2}
+            width={handle}
+            height={handle}
+            fill="#ffffff"
+            stroke={SELECT}
+            strokeWidth={1.5 / zoom}
+            style={{ cursor: c === "nw" || c === "se" ? "nwse-resize" : "nesw-resize" }}
+          />;
+        })}
         {drag?.mode === "marquee" && (
           <rect
             x={Math.min(drag.startX, drag.x)}

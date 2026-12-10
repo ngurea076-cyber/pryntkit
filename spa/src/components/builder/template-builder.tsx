@@ -286,6 +286,21 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
         for (const f of s.fields) f.targets = f.targets.filter((t) => t.elementId !== id);
         s.fields = s.fields.filter((f) => f.targets.length > 0);
         queueMicrotask(() => store.getState().select(null));
+      } else if (action === "duplicate-group") {
+        const groupId = els[i]!.groupId;
+        if (!groupId) return s;
+        const members = els.filter((el) => el.groupId === groupId);
+        const newGroupId = uniqueGroupId(s.doc);
+        const insertAt = Math.max(...members.map((member) => els.indexOf(member))) + 1;
+        const copies: DesignElement[] = [];
+        for (const source of members) {
+          const copy = { ...structuredClone(source), id: uniqueId(s.doc, source.type), groupId: newGroupId, x: source.x + 12, y: source.y + 12 } as DesignElement;
+          els.push(copy);
+          copies.push(copy);
+        }
+        els.splice(els.length - copies.length, copies.length);
+        els.splice(insertAt, 0, ...copies);
+        queueMicrotask(() => store.getState().setSelection(copies.map((copy) => copy.id)));
       } else if (action === "duplicate") {
         const copy = { ...structuredClone(els[i]!), id: uniqueId(s.doc, els[i]!.type), x: els[i]!.x + 12, y: els[i]!.y + 12 };
         els.splice(i + 1, 0, copy);

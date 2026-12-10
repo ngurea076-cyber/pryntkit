@@ -6,7 +6,7 @@ import { useStore } from "zustand";
 import { ungroupSelection } from "./align-panel";
 import type { BuilderStore } from "./builder-store";
 
-export type LayerAction = "up" | "down" | "delete" | "duplicate" | "toggle" | "lock";
+export type LayerAction = "up" | "down" | "delete" | "duplicate" | "duplicate-group" | "toggle" | "lock";
 
 type Row = { kind: "element"; el: DesignElement; i: number } | { kind: "group"; groupId: string; members: { el: DesignElement; i: number }[] };
 
@@ -154,6 +154,7 @@ export function LayersPanel({
                 </button>
                 <button type="button" className={iconBtn} aria-label="Bring group forward" disabled={hasLockedMembers || top === elements.length - 1} onClick={() => moveGroup(row.groupId, "up")}><ArrowUp className="size-3.5" /></button>
                 <button type="button" className={iconBtn} aria-label="Send group backward" disabled={hasLockedMembers || bottom === 0} onClick={() => moveGroup(row.groupId, "down")}><ArrowDown className="size-3.5" /></button>
+                <button type="button" className={iconBtn} aria-label={`Duplicate ${row.groupId}`} title="Duplicate group" disabled={hasLockedMembers} onClick={() => onAction(ids[0]!, "duplicate-group")}><Copy className="size-3.5" /></button>
                 <button type="button" className={iconBtn} aria-label={`Ungroup ${row.groupId}`} title="Ungroup" disabled={hasLockedMembers} onClick={() => { store.getState().setSelection(ids); ungroupSelection(store); }}><Ungroup className="size-3.5" /></button>
                 <button type="button" className={iconBtn} aria-label={`Delete ${row.groupId}`} title="Delete group" disabled={hasLockedMembers} onClick={() => { store.getState().setSelection(ids); onDeleteSelection(); }}><Trash2 className="size-3.5" /></button>
               </div>
