@@ -30,7 +30,7 @@ class Design extends Model
 
     public function template(): BelongsTo
     {
-        return $this->belongsTo(Template::class);
+        return $this->belongsTo(Template::class)->withTrashed();
     }
 
     public function templateVersion(): BelongsTo

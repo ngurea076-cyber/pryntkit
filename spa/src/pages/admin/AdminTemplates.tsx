@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Archive, Eye, Lock, Plus, Rocket, Star, Wand2 } from "lucide-react";
+import { Archive, Copy, Eye, Lock, Plus, Rocket, Star, Wand2 } from "lucide-react";
 import { api, formatKsh } from "../../lib/api";
 import type { Paginated } from "../../lib/types";
 import { Button, Input, Spinner } from "../../components/ui";
@@ -29,10 +29,16 @@ export function AdminTemplates() {
     try { await api.post(`/admin/templates/${id}/${action}`); reload(); } catch (e) { alert(errorText(e)); }
   }
   async function remove(t: AdminTpl) {
-    if (!window.confirm(`Delete “${t.title}”? This cannot be undone.`)) return;
+    if (!window.confirm(`Remove “${t.title}” from the catalogue? Existing customer designs and purchase history will be preserved.`)) return;
     try { await api.del(`/admin/templates/${t.id}`); reload(); } catch (e) { alert(errorText(e)); }
   }
   async function feature(t: AdminTpl) { await api.patch(`/admin/templates/${t.id}`, { is_featured: !t.isFeatured }); reload(); }
+  async function duplicate(t: AdminTpl) {
+    try {
+      const copy = await api.post<{ id: string }>(`/admin/templates/${t.id}/duplicate`, {});
+      navigate(`/builder/${copy.id}`);
+    } catch (e) { alert(errorText(e)); }
+  }
 
   if (loading) return <Spinner />;
 
@@ -52,7 +58,7 @@ export function AdminTemplates() {
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {data.data.map((t) => (
             <li key={t.id}>
-              <TemplateTile tpl={t} onFeature={() => feature(t)} onBuilder={() => navigate(`/builder/${t.id}`)} onEdit={() => setMeta(t)} onPublish={() => act(t.id, "publish")} onArchive={() => act(t.id, "archive")} onDelete={() => remove(t)} />
+              <TemplateTile tpl={t} onFeature={() => feature(t)} onBuilder={() => navigate(`/builder/${t.id}`)} onDuplicate={() => duplicate(t)} onEdit={() => setMeta(t)} onPublish={() => act(t.id, "publish")} onArchive={() => act(t.id, "archive")} onDelete={() => remove(t)} />
             </li>
           ))}
         </ul>
@@ -159,9 +165,9 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 /** One template in the admin grid: live design preview, status, price and actions. */
-function TemplateTile({ tpl: t, onFeature, onBuilder, onEdit, onPublish, onArchive, onDelete }: {
+function TemplateTile({ tpl: t, onFeature, onBuilder, onDuplicate, onEdit, onPublish, onArchive, onDelete }: {
   tpl: AdminTpl;
-  onFeature: () => void; onBuilder: () => void; onEdit: () => void; onPublish: () => void; onArchive: () => void; onDelete: () => void;
+  onFeature: () => void; onBuilder: () => void; onDuplicate: () => void; onEdit: () => void; onPublish: () => void; onArchive: () => void; onDelete: () => void;
 }) {
   // Published preview image when there is one; otherwise draw the draft with the design renderer.
   const hasImage = !!t.previewUrl && !t.previewUrl.endsWith("placeholder.svg");
@@ -228,12 +234,17 @@ function TemplateTile({ tpl: t, onFeature, onBuilder, onEdit, onPublish, onArchi
           </p>
         </div>
 
-        <div className="mt-auto flex flex-wrap gap-1.5">
-          <button type="button" onClick={onBuilder} className={`${action} bg-primary text-primary-foreground hover:bg-primary-hover`}><Wand2 className="size-3.5" /> Builder</button>
-          {canPublish && <button type="button" onClick={onPublish} className={`${action} bg-success-soft text-success hover:bg-success hover:text-white`}><Rocket className="size-3.5" /> {t.status === "PUBLISHED" ? "Publish changes" : "Publish"}</button>}
-          {t.status !== "ARCHIVED" && <button type="button" onClick={onArchive} className={`${action} ml-auto text-muted-foreground hover:bg-secondary hover:text-destructive`} title="Deactivate template"><Archive className="size-3.5" /> Deactivate</button>}
-          <button type="button" onClick={onEdit} className={`${action} text-muted-foreground hover:bg-secondary hover:text-foreground`}>Edit</button>
-          <button type="button" onClick={onDelete} className={`${action} text-muted-foreground hover:bg-destructive/10 hover:text-destructive`}>Delete</button>
+        <div className="mt-auto grid gap-2.5 border-t border-border/70 pt-3">
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={onBuilder} className={`${action} bg-primary text-primary-foreground hover:bg-primary-hover`}><Wand2 className="size-3.5" /> Builder</button>
+            {canPublish && <button type="button" onClick={onPublish} className={`${action} bg-success-soft text-success hover:bg-success hover:text-white`}><Rocket className="size-3.5" /> {t.status === "PUBLISHED" ? "Publish changes" : "Publish"}</button>}
+          </div>
+          <div className="grid grid-cols-4 items-center gap-1 border-t border-border/50 pt-2">
+            <button type="button" onClick={onDuplicate} className={`${action} justify-center whitespace-nowrap px-2 text-muted-foreground hover:bg-secondary hover:text-foreground`} title="Duplicate template"><Copy className="size-3.5" /><span className="sr-only">Duplicate</span></button>
+            {t.status !== "ARCHIVED" && <button type="button" onClick={onArchive} className={`${action} justify-center whitespace-nowrap px-2 text-muted-foreground hover:bg-secondary hover:text-destructive`} title="Deactivate template"><Archive className="size-3.5" /><span className="sr-only">Deactivate</span></button>}
+            <button type="button" onClick={onEdit} className={`${action} justify-center whitespace-nowrap px-2 text-muted-foreground hover:bg-secondary hover:text-foreground`}>Edit</button>
+            <button type="button" onClick={onDelete} className={`${action} justify-center whitespace-nowrap px-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive`}>Delete</button>
+          </div>
         </div>
       </div>
     </article>

@@ -474,6 +474,24 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
               <option value="contain">Fit inside the frame</option>
             </select>
           </div>
+          {el.src && el.fit === "cover" && <div className="grid gap-3 rounded-md border p-3">
+            <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">Crop image</p><Button type="button" size="sm" variant="ghost" onClick={() => up({ crop: undefined })}>Reset</Button></div>
+            <label className="grid gap-1 text-xs text-muted-foreground">Zoom ({(el.crop?.zoom ?? 1).toFixed(1)}×)
+              <input aria-label="Crop zoom" type="range" min={1} max={5} step={0.1} value={el.crop?.zoom ?? 1} onChange={(event) => up({ crop: { zoom: Number(event.target.value), x: el.crop?.x ?? 0, y: el.crop?.y ?? 0, rotate: el.crop?.rotate ?? 0, flipX: el.crop?.flipX ?? false, ...(el.crop?.aspect ? { aspect: el.crop.aspect } : {}) } })} />
+            </label>
+            <label className="grid gap-1 text-xs text-muted-foreground">Horizontal position
+              <input aria-label="Crop horizontal position" type="range" min={-1} max={1} step={0.01} value={el.crop?.x ?? 0} onChange={(event) => up({ crop: { zoom: el.crop?.zoom ?? 1, x: Number(event.target.value), y: el.crop?.y ?? 0, rotate: el.crop?.rotate ?? 0, flipX: el.crop?.flipX ?? false, ...(el.crop?.aspect ? { aspect: el.crop.aspect } : {}) } })} />
+            </label>
+            <label className="grid gap-1 text-xs text-muted-foreground">Vertical position
+              <input aria-label="Crop vertical position" type="range" min={-1} max={1} step={0.01} value={el.crop?.y ?? 0} onChange={(event) => up({ crop: { zoom: el.crop?.zoom ?? 1, x: el.crop?.x ?? 0, y: Number(event.target.value), rotate: el.crop?.rotate ?? 0, flipX: el.crop?.flipX ?? false, ...(el.crop?.aspect ? { aspect: el.crop.aspect } : {}) } })} />
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="grid gap-1 text-xs text-muted-foreground">Rotate
+                <select aria-label="Crop rotation" className={sel} value={el.crop?.rotate ?? 0} onChange={(event) => up({ crop: { zoom: el.crop?.zoom ?? 1, x: el.crop?.x ?? 0, y: el.crop?.y ?? 0, rotate: Number(event.target.value) as 0 | 90 | 180 | 270, flipX: el.crop?.flipX ?? false, ...(el.crop?.aspect ? { aspect: el.crop.aspect } : {}) } })}><option value={0}>0°</option><option value={90}>90°</option><option value={180}>180°</option><option value={270}>270°</option></select>
+              </label>
+              <Label className="self-end"><Checkbox checked={el.crop?.flipX ?? false} onCheckedChange={(checked) => up({ crop: { zoom: el.crop?.zoom ?? 1, x: el.crop?.x ?? 0, y: el.crop?.y ?? 0, rotate: el.crop?.rotate ?? 0, flipX: checked === true, ...(el.crop?.aspect ? { aspect: el.crop.aspect } : {}) } })} /> Flip horizontal</Label>
+            </div>
+          </div>}
         </>
       )}
 

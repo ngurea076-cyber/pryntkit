@@ -6,8 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Template;
 use App\Models\TemplateSlugRedirect;
 use App\Models\TemplateVersion;
-use App\Models\Design;
-use App\Models\OrderItem;
 use App\Support\DesignSchema;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -378,14 +376,70 @@ class AdminTemplateController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** Duplicate the current editable design and metadata into a new, unpublished draft. */
+    public function duplicate(Template $template): JsonResponse
+    {
+        $version = $template->currentVersion()->first();
+        $document = $template->draft_document ?? $version?->document;
+        abort_if(! $document, 422, 'This template has no design to duplicate yet.');
+
+        $title = mb_substr(trim($template->title), 0, 112).' (Copy)';
+        $baseSlug = Str::slug($title) ?: 'template-copy';
+        $slug = mb_substr($baseSlug, 0, 80);
+        $suffix = 2;
+        while (Template::where('slug', $slug)->exists() || TemplateSlugRedirect::where('slug', $slug)->exists()) {
+            $tail = '-'.$suffix++;
+            $slug = mb_substr($baseSlug, 0, 80 - mb_strlen($tail)).$tail;
+        }
+
+        $copy = Template::create([
+            'slug' => $slug,
+            'title' => $title,
+            'description' => $template->description,
+            'seo_title' => $template->seo_title,
+            'seo_description' => $template->seo_description,
+            'seo_keywords' => $template->seo_keywords,
+            'category_id' => $template->category_id,
+            'status' => 'DRAFT',
+            'access' => $template->access,
+            'price_cents' => $template->price_cents,
+            'currency' => $template->currency,
+            'width' => $template->width,
+            'height' => $template->height,
+            'unit' => $template->unit,
+            'size_label' => $template->size_label,
+            'orientation' => $template->orientation,
+            'page_count' => count($document['pages'] ?? []),
+            'tags' => $template->tags ?? [],
+            'preview_url' => '/placeholder.svg',
+            'draft_document' => $document,
+            'draft_fields' => $template->draft_fields ?? $version?->fields ?? [],
+            'draft_updated_at' => now(),
+            'is_featured' => false,
+            'featured_rank' => null,
+            'view_count' => 0,
+            'is_private' => $template->is_private,
+            'allow_guest_download' => $template->allow_guest_download,
+            'access_days' => $template->access_days,
+            'available_formats' => $template->available_formats,
+            'available_sizes' => $template->available_sizes,
+        ]);
+
+        if ($template->thumbnail_key && Storage::disk('local')->exists($template->thumbnail_key)) {
+            $thumbnailKey = "template-thumbnails/{$copy->id}-copy.jpg";
+            if (Storage::disk('local')->copy($template->thumbnail_key, $thumbnailKey)) {
+                $copy->forceFill(['thumbnail_key' => $thumbnailKey])->save();
+            }
+        }
+
+        return response()->json(['id' => $copy->id, 'slug' => $copy->slug], 201);
+    }
+
     public function destroy(Template $template): JsonResponse
     {
-        abort_if(Design::query()->where('template_id', $template->id)->exists() || OrderItem::query()->where('template_id', $template->id)->exists() || $template->entitlements()->exists() || $template->shares()->exists(), 409,
-            'This template has customer designs, purchases, or shares. Deactivate it instead to preserve those records.');
-
         $template->delete();
 
-        return response()->json(['ok' => true]);
+        return response()->json(['ok' => true, 'message' => 'Template removed from the catalogue. Existing customer designs and purchase history are preserved.']);
     }
 
     private function row(Template $t): array
