@@ -58,6 +58,8 @@ class DesignController extends Controller
 
         $existing = Design::query()->where('user_id', $request->user()->id)->where('template_id', $template->id)->orderByDesc('updated_at')->first();
         if ($existing) {
+            $this->syncSharedDesignVersion($request, $existing);
+
             return response()->json($this->detail($request, $existing->load('template')));
         }
 
@@ -121,6 +123,7 @@ class DesignController extends Controller
     public function show(Request $request, Design $design): JsonResponse
     {
         $this->authorizeOwner($request, $design);
+        $this->syncSharedDesignVersion($request, $design);
 
         return response()->json($this->detail($request, $design->load('template')));
     }
@@ -129,8 +132,39 @@ class DesignController extends Controller
     public function showBySlug(Request $request, string $slug): JsonResponse
     {
         $design = Design::query()->where('user_id', $request->user()->id)->where('slug', $slug)->firstOrFail();
+        $this->syncSharedDesignVersion($request, $design);
 
         return response()->json($this->detail($request, $design->load('template')));
+    }
+
+    /**
+     * Shared template users keep an editable copy, but reopening it should pick up the owner's
+     * latest published layout (including added pages). Keep their values for fields that still
+     * exist, and fill newly added fields from the latest template defaults.
+     */
+    private function syncSharedDesignVersion(Request $request, Design $design): void
+    {
+        $template = $design->template;
+        $user = $request->user();
+        if (! $template || ! $user || ! $template->is_private
+            || $this->access->sharePermission($user->email, $template->id) !== 'USE') {
+            return;
+        }
+
+        $latest = $template->currentVersion()->first();
+        if (! $latest?->document || $latest->id === $design->template_version_id) {
+            return;
+        }
+
+        $fields = $latest->fields ?? [];
+        $keys = array_fill_keys(array_column($fields, 'key'), true);
+        $values = array_intersect_key((array) ($design->values ?? []), $keys);
+        $design->forceFill([
+            'template_version_id' => $latest->id,
+            'values' => (object) array_merge(DesignSchema::defaultValues($fields), $values),
+            'revision' => $design->revision + 1,
+        ])->save();
+        $design->unsetRelation('templateVersion');
     }
 
     /** Save field values with optimistic concurrency (must send the current revision). */
