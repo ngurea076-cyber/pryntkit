@@ -263,6 +263,9 @@ final class DesignSchema
                 if (isset($el['semicolonNewLines']) && ! is_bool($el['semicolonNewLines'])) {
                     $this->add("$path.semicolonNewLines", 'Must be true or false');
                 }
+                if (isset($el['flexText']) && ! is_bool($el['flexText'])) {
+                    $this->add("$path.flexText", 'Must be true or false');
+                }
                 $this->hex($el, 'color', $path);
                 if (isset($el['boxes']) && is_array($el['boxes'])) {
                     $this->hex($el['boxes'], 'fill', "$path.boxes", nullable: true, optional: true);

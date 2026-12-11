@@ -1,4 +1,4 @@
-import { EDITABLE_PROPERTIES, SEMICOLON_NEW_LINE_HELP, type DesignElement, type FieldType, type TemplateField } from "@pryntkit/design-schema";
+import { EDITABLE_PROPERTIES, MARKED_TEXT_HELP, SEMICOLON_NEW_LINE_HELP, type DesignElement, type FieldType, type TemplateField } from "@pryntkit/design-schema";
 import { Button } from "@pryntkit/ui/components/button";
 import { Input } from "@pryntkit/ui/components/input";
 import { Checkbox, Label } from "@pryntkit/ui/components/primitives";
@@ -41,6 +41,10 @@ function currentValue(el: DesignElement, property: Property): string {
 
 const isTextField = (type: FieldType) => type === "text" || type === "multiline" || type === "richtext";
 const compatible = (a: FieldType, b: FieldType) => a === b || (isTextField(a) && isTextField(b));
+const hasMarkedText = (text: string) => /\*(?=\S)[^*\n]*\S\*/.test(text);
+const textFieldHelp = (el: DesignElement, property: Property) => property === "text" && el.type === "text"
+  ? [el.semicolonNewLines ? SEMICOLON_NEW_LINE_HELP : null, hasMarkedText(el.text) ? MARKED_TEXT_HELP : null].filter(Boolean).join(" ") || undefined
+  : undefined;
 
 export function FieldsPanel({ store }: { store: BuilderStore }) {
   const doc = useStore(store, (s) => s.doc);
@@ -58,8 +62,9 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
       if (linkTo) {
         const field = s.fields.find((f) => f.key === linkTo);
         field?.targets.push({ elementId: el.id, property });
-        if (property === "text" && el.type === "text" && el.semicolonNewLines && field && !field.help?.includes(SEMICOLON_NEW_LINE_HELP)) {
-          field.help = field.help ? `${field.help} ${SEMICOLON_NEW_LINE_HELP}` : SEMICOLON_NEW_LINE_HELP;
+        const help = textFieldHelp(el, property);
+        if (field && help && !field.help?.includes(help)) {
+          field.help = field.help ? `${field.help} ${help}` : help;
         }
         return s;
       }
@@ -79,7 +84,7 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
         step: 1,
         ...(type === "text" || type === "multiline" ? { maxLength: Math.max(20, Math.ceil(value.length * 1.5)) } : {}),
         ...(type === "multiline" ? { maxLines: Math.max(2, value.split(/[;\n]/).length) } : {}),
-        ...(property === "text" && el.type === "text" && el.semicolonNewLines ? { help: SEMICOLON_NEW_LINE_HELP } : {}),
+        ...(textFieldHelp(el, property) ? { help: textFieldHelp(el, property) } : {}),
         ...(type === "color" && value ? { allowedColors: [value, "#171a20", "#0f766e", "#1d4ed8", "#be185d", "#c2410c", "#166534"].filter((c, i, a) => a.indexOf(c) === i) } : {}),
       });
       return s;
@@ -104,7 +109,7 @@ export function FieldsPanel({ store }: { store: BuilderStore }) {
           targets: [selected, ...additions].map((item) => ({ elementId: item.id, property: "text" as const })),
           default: value, required: false, step: 1, maxLength: Math.max(20, Math.ceil(value.length * 1.5)),
           ...(type === "multiline" ? { maxLines: Math.max(2, value.split(/[;\n]/).length) } : {}),
-          ...(selected.semicolonNewLines ? { help: SEMICOLON_NEW_LINE_HELP } : {}),
+          ...(textFieldHelp(selected, "text") ? { help: textFieldHelp(selected, "text") } : {}),
         });
       }
       return s;

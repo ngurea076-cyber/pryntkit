@@ -1,5 +1,5 @@
 import { imageUrl } from "@/lib/export";
-import { BLEND_MODES, EDITABLE_PROPERTIES, FONT_FAMILIES, FONT_LABELS, SEMICOLON_NEW_LINE_HELP, type DesignElement, type DesignPage } from "@pryntkit/design-schema";
+import { BLEND_MODES, EDITABLE_PROPERTIES, FONT_FAMILIES, FONT_LABELS, MARKED_TEXT_HELP, SEMICOLON_NEW_LINE_HELP, type DesignElement, type DesignPage } from "@pryntkit/design-schema";
 import { Input, Textarea } from "@pryntkit/ui/components/input";
 import { AiWrite } from "@/components/ai/ai-write";
 import { Checkbox, Label } from "@pryntkit/ui/components/primitives";
@@ -38,6 +38,24 @@ function spanStylesForRange(text: string, spans: TextElement["textSpanStyles"], 
     runStart = runEnd;
   }
   return out;
+}
+
+function remapTextSpans(text: string, nextText: string, spans: TextElement["textSpanStyles"]): TextElement["textSpanStyles"] {
+  if (!spans?.length) return undefined;
+  let prefix = 0;
+  while (prefix < text.length && prefix < nextText.length && text[prefix] === nextText[prefix]) prefix++;
+  let suffix = 0;
+  while (suffix < text.length - prefix && suffix < nextText.length - prefix && text[text.length - 1 - suffix] === nextText[nextText.length - 1 - suffix]) suffix++;
+  const oldEnd = text.length - suffix;
+  const nextEnd = nextText.length - suffix;
+  const delta = nextEnd - oldEnd;
+  return spans.map((span) => {
+    if (span.end <= prefix) return span;
+    if (span.start >= oldEnd) return { ...span, start: span.start + delta, end: span.end + delta };
+    const start = span.start < prefix ? span.start : prefix;
+    const end = span.end > oldEnd ? span.end + delta : Math.max(start + 1, span.end + delta);
+    return { ...span, start, end };
+  }).map((span) => ({ ...span, end: Math.min(span.end, nextText.length) })).filter((span) => span.end > span.start);
 }
 
 function spanFormatAt(el: TextElement, index: number): SpanFormat {
@@ -298,8 +316,19 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
             <Label htmlFor="p-text" className="text-xs text-muted-foreground">Text</Label>
             <Textarea id="p-text" rows={3} value={el.text} maxLength={2000} onSelect={(e) => setTextSelection([e.currentTarget.selectionStart, e.currentTarget.selectionEnd])} onChange={(e) => {
               const text = e.target.value;
-              const textSpanStyles = el.textSpanStyles?.map((span) => ({ ...span, end: Math.min(span.end, text.length) })).filter((span) => span.end > span.start);
-              up({ text, textSpanStyles: textSpanStyles?.length ? textSpanStyles : undefined });
+              const textSpanStyles = remapTextSpans(el.text, text, el.textSpanStyles);
+              store.getState().apply((s) => {
+                const current = s.doc.pages[page]!.elements.find((item) => item.id === el.id);
+                if (current?.type === "text") {
+                  current.text = text;
+                  current.textSpanStyles = textSpanStyles?.length ? textSpanStyles : undefined;
+                }
+                const field = s.fields.find((item) => item.targets.some((target) => target.elementId === el.id && target.property === "text"));
+                if (field && /\*(?=\S)[^*\n]*\S\*/.test(text) && !field.help?.includes(MARKED_TEXT_HELP)) {
+                  field.help = field.help ? `${field.help} ${MARKED_TEXT_HELP}` : MARKED_TEXT_HELP;
+                }
+                return s;
+              });
             }} />
             <div className="grid gap-1">
               <Button type="button" size="sm" variant="secondary" className="w-fit" disabled={el.text.length - (textSelection[1] - textSelection[0]) + 8 > 2000} onClick={() => {
@@ -395,6 +424,10 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
               </select>
             </div>
             <Num label="Size" value={el.fontSize} min={4} max={600} onChange={(v) => up({ fontSize: v })} />
+            <div className="col-span-2 grid gap-1 rounded-md bg-surface p-2.5">
+              <Label className="font-normal"><Checkbox checked={el.flexText ?? false} disabled={!!el.boxes} onCheckedChange={(checked) => up({ flexText: checked === true })} />Flex text size to fill its box</Label>
+              <p className="pl-6 text-xs text-muted-foreground">Text grows or shrinks with the number of lines. Admin formatting inside *markers* applies to matching customer text.</p>
+            </div>
             <div className="col-span-2 grid gap-1">
               <Label className="text-xs text-muted-foreground">Text alignment</Label>
               <div className="flex flex-wrap items-center gap-2">

@@ -120,6 +120,8 @@ export const textElement = z.object({
   uppercase: z.boolean().default(false),
   /** Interpret semicolons in customer supplied text as line breaks. */
   semicolonNewLines: z.boolean().optional(),
+  /** Scale text to use the available box height based on the current line count. */
+  flexText: z.boolean().optional(),
   /**
    * "Boxed letters" style: every character sits centred in its own square cell with a background
    * and/or outline. Cells are sized from the font size, so layout needs no font metrics.

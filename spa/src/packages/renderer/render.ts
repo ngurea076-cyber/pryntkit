@@ -1,4 +1,4 @@
-import type { CalendarElement, DesignDocument, DesignElement, DesignPage, QrElement, TextElement } from "@pryntkit/design-schema";
+import { parseMarkedText, type CalendarElement, type DesignDocument, type DesignElement, type DesignPage, type QrElement, type TextElement } from "@pryntkit/design-schema";
 type ImageElement = Extract<DesignElement, { type: "image" }>;
 import qrcode from "qrcode-generator";
 
@@ -322,22 +322,40 @@ function wrappedTextLines(text: string, el: TextElement): string[] {
   return lines.length ? lines : [""];
 }
 
+/** Find the largest font size that fits the text's current wrapped line count in its box. */
+function flexFontSize(el: TextElement, text: string): number {
+  if (!el.flexText || el.boxes || !text.trim()) return el.fontSize;
+  let low = 1;
+  let high = 600;
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const size = (low + high) / 2;
+    const candidate = { ...el, fontSize: size };
+    const lineCount = wrappedTextLines(text, candidate).length;
+    const height = size * (1 + Math.max(0, lineCount - 1) * el.lineHeight);
+    if (height <= el.height) low = size;
+    else high = size;
+  }
+  return Math.max(1, low);
+}
+
 function renderText(el: TextElement, clipId: string, fontResolver?: FontResolver): string {
   if (el.boxes) return renderBoxedText(el, fontResolver);
   const sourceText = el.semicolonNewLines ? el.text.replace(/;/g, "\n") : el.text;
-  const displayText = el.uppercase ? sourceText.toUpperCase() : sourceText;
-  const lines = wrappedTextLines(displayText, el);
+  const marked = parseMarkedText(sourceText, el.textSpanStyles ?? []);
+  const displayText = el.uppercase ? marked.text.toUpperCase() : marked.text;
+  const renderElement = { ...el, fontSize: flexFontSize(el, displayText) };
+  const lines = wrappedTextLines(displayText, renderElement);
   const anchor = el.align === "center" ? "middle" : el.align === "right" ? "end" : "start";
   const x = el.align === "center" ? el.x + el.width / 2 : el.align === "right" ? el.x + el.width : el.x;
-  const lineGap = el.fontSize * el.lineHeight;
-  const blockHeight = el.fontSize + Math.max(0, lines.length - 1) * lineGap;
+  const lineGap = renderElement.fontSize * el.lineHeight;
+  const blockHeight = renderElement.fontSize + Math.max(0, lines.length - 1) * lineGap;
   const verticalOffset = el.verticalAlign === "middle" ? (el.height - blockHeight) / 2 : el.verticalAlign === "bottom" ? el.height - blockHeight : 0;
-  const firstBaseline = el.y + verticalOffset + el.fontSize * ASCENT_RATIO;
+  const firstBaseline = el.y + verticalOffset + renderElement.fontSize * ASCENT_RATIO;
   const attrs = [
     `x="${num(x)}"`,
     `y="${num(firstBaseline)}"`,
     `font-family="${escapeXml(fontResolver ? fontResolver(el.fontFamily, el.fontWeight, el.italic) : FONT_STACKS[el.fontFamily])}"`,
-    `font-size="${num(el.fontSize)}"`,
+    `font-size="${num(renderElement.fontSize)}"`,
     `font-weight="${el.fontWeight}"`,
     `fill="${escapeXml(el.color)}"`,
     `text-anchor="${anchor}"`,
@@ -358,7 +376,7 @@ function renderText(el: TextElement, clipId: string, fontResolver?: FontResolver
       const char = String.fromCodePoint(code);
       const position = start + offset;
       const style: { color?: string; fontWeight?: number; italic?: boolean } = {};
-      for (const span of el.textSpanStyles ?? []) {
+      for (const span of marked.spans) {
         if (span.start <= position && position < span.end) {
           if (span.color) style.color = span.color;
           if (span.fontWeight) style.fontWeight = span.fontWeight;
@@ -643,10 +661,13 @@ export function textWarnings(doc: DesignDocument, pageIndex?: number): TextWarni
         continue;
       }
       const sourceText = el.semicolonNewLines ? el.text.replace(/;/g, "\n") : el.text;
-      const lines = wrappedTextLines(el.uppercase ? sourceText.toUpperCase() : sourceText, el);
-      const widest = Math.max(...lines.map((line) => approximateTextWidth(line, el)));
+      const marked = parseMarkedText(sourceText, el.textSpanStyles ?? []);
+      const displayText = el.uppercase ? marked.text.toUpperCase() : marked.text;
+      const measureEl = { ...el, fontSize: flexFontSize(el, displayText) };
+      const lines = wrappedTextLines(displayText, measureEl);
+      const widest = Math.max(...lines.map((line) => approximateTextWidth(line, measureEl)));
       if (widest > el.width * 1.05) warnings.push({ elementId: el.id, kind: "too_wide" });
-      const height = el.fontSize * (1 + (lines.length - 1) * el.lineHeight);
+      const height = measureEl.fontSize * (1 + (lines.length - 1) * el.lineHeight);
       if (height > el.height * 1.1) warnings.push({ elementId: el.id, kind: "too_tall" });
     }
   }

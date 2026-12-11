@@ -22,8 +22,16 @@ export function parseRichTextValue(value: string): RichTextPayload {
 export function serializeRichTextValue(value: RichTextPayload): string { return JSON.stringify(value); }
 
 /** Convert simple asterisk emphasis into formatted spans while preserving line breaks. */
-export function parseAsteriskText(value: string, existingSpans: RichTextPayload["spans"] = []): RichTextPayload {
+export interface MarkedTextPayload extends RichTextPayload { markedRanges: Array<{ start: number; end: number }> }
+
+/** Remove admin-authored *markers*, remap existing styles, and apply the admin's marker style to marked words. */
+export function parseMarkedText(
+  value: string,
+  existingSpans: RichTextPayload["spans"] = [],
+  markerStyle: Omit<RichTextPayload["spans"][number], "start" | "end"> = {},
+): MarkedTextPayload {
   const characters: Array<{ char: string; style: Omit<RichTextPayload["spans"][number], "start" | "end"> }> = [];
+  const markedRanges: MarkedTextPayload["markedRanges"] = [];
   const styleAt = (index: number) => {
     const style: Omit<RichTextPayload["spans"][number], "start" | "end"> = {};
     for (const span of existingSpans) if (span.start <= index && index < span.end) {
@@ -34,16 +42,16 @@ export function parseAsteriskText(value: string, existingSpans: RichTextPayload[
     return style;
   };
   for (let index = 0; index < value.length;) {
-    const marker = value.startsWith("***", index) ? "***" : value.startsWith("**", index) ? "**" : value[index] === "*" ? "*" : "";
-    const end = marker ? value.indexOf(marker, index + marker.length) : -1;
-    if (!marker || end <= index + marker.length) {
+    const end = value[index] === "*" ? value.indexOf("*", index + 1) : -1;
+    if (end <= index + 1 || /\s/.test(value[index + 1] ?? "") || /\s/.test(value[end - 1] ?? "")) {
       characters.push({ char: value[index]!, style: styleAt(index) });
       index++;
       continue;
     }
-    const format = { ...(marker.length >= 2 ? { fontWeight: 700 as const } : {}), ...(marker.length !== 2 ? { italic: true } : {}) };
-    for (let source = index + marker.length; source < end; source++) characters.push({ char: value[source]!, style: { ...styleAt(source), ...format } });
-    index = end + marker.length;
+    const rangeStart = characters.length;
+    for (let source = index + 1; source < end; source++) characters.push({ char: value[source]!, style: { ...styleAt(source), ...markerStyle } });
+    if (characters.length > rangeStart) markedRanges.push({ start: rangeStart, end: characters.length });
+    index = end + 1;
   }
   const text = characters.map((item) => item.char).join("");
   const spans: RichTextPayload["spans"] = [];
@@ -55,10 +63,11 @@ export function parseAsteriskText(value: string, existingSpans: RichTextPayload[
     if (style.color || style.fontWeight !== undefined || style.italic !== undefined) spans.push({ start, end, ...style });
     start = end;
   }
-  return { text, spans };
+  return { text, spans, markedRanges };
 }
 
 export const SEMICOLON_NEW_LINE_HELP = "Separate each item with a semicolon (;) to put it on a new line.";
+export const MARKED_TEXT_HELP = "Wrap words in *asterisks* to apply the formatting set in the template.";
 
 /** Properties a field may write, per element type. */
 export const EDITABLE_PROPERTIES = {
@@ -294,15 +303,23 @@ export function applyFields(doc: DesignDocument, fields: TemplateField[], values
         const img = parseImageValue(value);
         el.src = img ? (isInlineImageValue(img) ? img.dataUrl : `upload:${img.upload}`) : "";
         if (img) el.crop = { zoom: img.zoom, x: img.x, y: img.y, rotate: img.rotate, flipX: img.flipX, aspect: img.aspect };
-      } else if ((field.type === "text" || field.type === "multiline") && target.property === "text" && el.type === "text" && value.includes("*")) {
-        const formatted = parseAsteriskText(value);
+      } else if ((field.type === "text" || field.type === "multiline" || field.type === "richtext") && target.property === "text" && el.type === "text" && value.includes("*")) {
+        const authoredText = parseMarkedText(el.text, el.textSpanStyles ?? []);
+        const firstMarked = authoredText.markedRanges[0];
+        const styleRange = firstMarked && authoredText.spans.find((span) => span.start < firstMarked.end && span.end > firstMarked.start);
+        const markerStyle = {
+          color: styleRange?.color ?? el.color,
+          fontWeight: styleRange?.fontWeight ?? el.fontWeight,
+          italic: styleRange?.italic ?? el.italic,
+        };
+        const rich = field.type === "richtext" ? parseRichTextValue(raw) : { text: value, spans: [] };
+        const formatted = parseMarkedText(rich.text, rich.spans, markerStyle);
         el.text = formatted.text;
         el.textSpanStyles = formatted.spans.length ? formatted.spans : undefined;
       } else if (field.type === "richtext" && target.property === "text" && el.type === "text") {
         const rich = parseRichTextValue(raw);
-        const formatted = rich.text.includes("*") ? parseAsteriskText(rich.text, rich.spans) : rich;
-        el.text = formatted.text;
-        el.textSpanStyles = formatted.spans.length ? formatted.spans : undefined;
+        el.text = rich.text;
+        el.textSpanStyles = rich.spans.length ? rich.spans : undefined;
       } else el[target.property] = value;
     }
   }
