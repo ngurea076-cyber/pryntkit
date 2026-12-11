@@ -253,11 +253,24 @@ export const designElement = z.discriminatedUnion("type", [
   calendarElement,
 ]);
 
+export const responsiveSection = z.object({
+  id,
+  name: z.string().max(60).default("Responsive section"),
+  x: finite,
+  y: finite,
+  width: finite.positive(),
+  height: finite.positive(),
+  elementIds: z.array(id).min(1).max(500),
+  textElementIds: z.array(id).max(500).default([]),
+  referenceCharacters: z.number().int().positive().max(2000 * 500).default(1),
+});
+
 export const designPage = z.object({
   id,
   name: z.string().max(60).optional(),
   background: hexColor,
   elements: z.array(designElement).max(500),
+  sections: z.array(responsiveSection).max(64).default([]),
 });
 
 export const designDocument = z

@@ -515,7 +515,7 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
                     const ids = new Set(s.doc.pages.map((p) => p.id));
                     let n = s.doc.pages.length + 1;
                     while (ids.has(`page-${n}`)) n++;
-                    s.doc.pages.push({ id: `page-${n}`, background: "#ffffff", elements: [] });
+                    s.doc.pages.push({ id: `page-${n}`, background: "#ffffff", elements: [], sections: [] });
                     queueMicrotask(() => store.getState().setPage(s.doc.pages.length - 1));
                     return s;
                   })
@@ -541,16 +541,19 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
                   let n = s.doc.pages.length + 1;
                   while (pageIds.has(`page-${n}`)) n++;
                   const groupMap = new Map<string, string>();
-                  const copy = { ...structuredClone(src), id: `page-${n}`, elements: [] as typeof src.elements };
+                  const elementMap = new Map<string, string>();
+                  const copy = { ...structuredClone(src), id: `page-${n}`, elements: [] as typeof src.elements, sections: [] as typeof src.sections };
                   s.doc.pages.splice(page + 1, 0, copy);
                   for (const el of src.elements) {
                     const c = { ...structuredClone(el), id: uniqueId(s.doc, el.type) };
+                    elementMap.set(el.id, c.id);
                     if (el.groupId) {
                       if (!groupMap.has(el.groupId)) groupMap.set(el.groupId, uniqueGroupId(s.doc));
                       c.groupId = groupMap.get(el.groupId);
                     }
                     copy.elements.push(c);
                   }
+                  copy.sections = (src.sections ?? []).map((section) => ({ ...structuredClone(section), id: `section-${uniqueId(s.doc, "section")}`, elementIds: section.elementIds.map((id) => elementMap.get(id)).filter((id): id is string => !!id), textElementIds: section.textElementIds.map((id) => elementMap.get(id)).filter((id): id is string => !!id) }));
                   queueMicrotask(() => store.getState().setPage(page + 1));
                   return s;
                 })

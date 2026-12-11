@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useStore } from "zustand";
-import { align, type AlignMode, distribute, units } from "./align";
+import { align, bounds, expandToGroups, type AlignMode, distribute, units } from "./align";
 import { type BuilderStore, uniqueGroupId } from "./builder-store";
 
 const ALIGN_BUTTONS: { mode: AlignMode; label: string; icon: typeof AlignStartVertical }[] = [
@@ -53,6 +53,45 @@ export function ungroupSelection(store: BuilderStore) {
   });
 }
 
+function createResponsiveSection(store: BuilderStore) {
+  const { doc, page, selectedIds, fields } = store.getState();
+  const currentPage = doc.pages[page];
+  if (!currentPage || selectedIds.length === 0) return;
+  const elements = currentPage.elements;
+  const ids = expandToGroups(elements, selectedIds);
+  const members = elements.filter((element) => ids.includes(element.id));
+  if (!members.length) return;
+  const box = bounds(members);
+  const width = Math.max(1, box.width * 1.5);
+  const height = Math.max(1, box.height * 1.5);
+  const editableTextIds = members.filter((element) => element.type === "text" && fields.some((field) => field.targets.some((target) => target.elementId === element.id && target.property === "text"))).map((element) => element.id);
+  const referenceCharacters = members.filter((element) => element.type === "text" && editableTextIds.includes(element.id)).reduce((sum, element) => {
+    if (element.type !== "text") return sum;
+    const maxLength = fields.find((field) => field.targets.some((target) => target.elementId === element.id && target.property === "text"))?.maxLength ?? 1;
+    return sum + (element.text.replace(/\*([^*]+)\*/g, "$1").replace(/\s/g, "").length || maxLength);
+  }, 0);
+  store.getState().apply((snapshot) => {
+    const targetPage = snapshot.doc.pages[page]!;
+    let serial = targetPage.sections.length + 1;
+    while (targetPage.sections.some((section) => section.id === `section-${serial}`)) serial++;
+    const sectionId = `section-${serial}`;
+    for (const section of targetPage.sections ?? []) section.elementIds = section.elementIds.filter((id) => !ids.includes(id));
+    targetPage.sections = (targetPage.sections ?? []).filter((section) => section.elementIds.length > 0);
+    targetPage.sections.push({
+      id: sectionId,
+      name: `Section ${targetPage.sections.length + 1}`,
+      x: box.x + box.width / 2 - width / 2,
+      y: box.y + box.height / 2 - height / 2,
+      width,
+      height,
+      elementIds: ids,
+      textElementIds: editableTextIds,
+      referenceCharacters: Math.max(1, referenceCharacters),
+    });
+    return snapshot;
+  });
+}
+
 /** Alignment, distribution and grouping for the current selection. */
 export function AlignPanel({ store }: { store: BuilderStore }) {
   const doc = useStore(store, (s) => s.doc);
@@ -60,12 +99,14 @@ export function AlignPanel({ store }: { store: BuilderStore }) {
   const selectedIds = useStore(store, (s) => s.selectedIds);
   const [reference, setReference] = useState<"selection" | "page">("selection");
   const elements = doc.pages[page]?.elements ?? [];
+  const sections = doc.pages[page]?.sections ?? [];
   if (selectedIds.length === 0) return null;
 
   const unitCount = units(elements, selectedIds).length;
   const effective = unitCount < 2 ? "page" : reference;
   const grouped = elements.some((e) => selectedIds.includes(e.id) && e.groupId);
   const allOneGroup = unitCount === 1 && selectedIds.length > 1;
+  const selectedSection = sections.find((section) => selectedIds.some((id) => section.elementIds.includes(id)));
 
   const applyMoves = (moves: Map<string, { x: number; y: number }>) =>
     store.getState().apply((s) => {
@@ -133,6 +174,11 @@ export function AlignPanel({ store }: { store: BuilderStore }) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
+        {selectedIds.length > 0 && !selectedSection && (
+          <Button type="button" size="sm" variant="secondary" onClick={() => createResponsiveSection(store)}>
+            Create responsive section
+          </Button>
+        )}
         {selectedIds.length >= 2 && !allOneGroup && (
           <Button type="button" size="sm" variant="secondary" onClick={() => groupSelection(store)}>
             <Group /> Group
@@ -144,6 +190,28 @@ export function AlignPanel({ store }: { store: BuilderStore }) {
           </Button>
         )}
       </div>
+      {selectedSection && (
+        <div className="grid gap-2 rounded-md border bg-surface p-2.5">
+          <p className="text-xs font-medium">{selectedSection.name} · fits content to this area</p>
+          <div className="grid grid-cols-2 gap-2">
+            {(["width", "height"] as const).map((key) => <label key={key} className="grid gap-1 text-[11px] capitalize text-muted-foreground">Area {key}<input type="number" min={1} value={Math.round(selectedSection[key])} onChange={(event) => {
+              const value = Number(event.target.value);
+              if (!Number.isFinite(value) || value < 1) return;
+              store.getState().apply((snapshot) => {
+                const section = snapshot.doc.pages[page]!.sections.find((item) => item.id === selectedSection.id);
+                if (section) section[key] = value;
+                return snapshot;
+              }, `section:${selectedSection.id}:${key}`);
+            }} className="h-8 rounded-md border bg-background px-2 text-sm text-foreground" /></label>)}
+          </div>
+          <p className="text-[11px] text-muted-foreground">Text and images scale together as customer text changes.</p>
+          <Button type="button" size="sm" variant="ghost" className="w-fit text-destructive hover:text-destructive" onClick={() => store.getState().apply((snapshot) => {
+            const targetPage = snapshot.doc.pages[page]!;
+            targetPage.sections = targetPage.sections.filter((item) => item.id !== selectedSection.id);
+            return snapshot;
+          }, `remove-section:${selectedSection.id}`)}>Remove responsive section</Button>
+        </div>
+      )}
     </div>
   );
 }

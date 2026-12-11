@@ -51,12 +51,12 @@ export function BuilderCanvas({ store, zoom }: { store: BuilderStore; zoom: numb
   // Real renderer output: the builder shows exactly what customers and exports will get.
   const preview = useStore(store, (s) => s.preview);
   const svg = useMemo(() => {
-    if (!preview) return renderSvg(doc, { page, imageResolver: imageUrl });
+    if (!preview) return renderSvg(doc, { page, imageResolver: imageUrl, fitSections: false });
     const shown = structuredClone(doc);
     const els = shown.pages[page]?.elements ?? [];
     const i = els.findIndex((e) => e.id === preview.id);
     if (i >= 0) els[i] = { ...els[i], ...preview.patch } as DesignElement;
-    return renderSvg(shown, { page, imageResolver: imageUrl });
+    return renderSvg(shown, { page, imageResolver: imageUrl, fitSections: false });
   }, [doc, page, preview]);
   const elements = useMemo(() => doc.pages[page]?.elements ?? [], [doc, page]);
   const selected = elements.filter((e) => selectedIds.includes(e.id));
@@ -248,6 +248,9 @@ export function BuilderCanvas({ store, zoom }: { store: BuilderStore; zoom: numb
         role="application"
         aria-label="Design canvas. Click to select, Shift-click or drag a box to select several."
       >
+        {(doc.pages[page]?.sections ?? []).filter((section) => selectedIds.some((id) => section.elementIds.includes(id))).map((section) => (
+          <rect key={`section-${section.id}`} x={section.x} y={section.y} width={section.width} height={section.height} fill="rgba(4,171,239,.035)" stroke="#04ABEF" strokeWidth={1 / zoom} strokeDasharray={`${6 / zoom} ${4 / zoom}`} pointerEvents="none" />
+        ))}
         {/* Outline every selected element; group members get a dashed outline. */}
         {selected.map((el) => (
           <rect

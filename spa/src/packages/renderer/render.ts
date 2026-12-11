@@ -340,6 +340,57 @@ function flexFontSize(el: TextElement, text: string): number {
   return Math.max(1, low);
 }
 
+function scaleSectionElement(el: DesignElement, factor: number, cx: number, cy: number): DesignElement {
+  const scaled = {
+    ...el,
+    x: cx + (el.x - cx) * factor,
+    y: cy + (el.y - cy) * factor,
+    width: el.width * factor,
+    height: el.height * factor,
+  } as DesignElement;
+  if (scaled.type === "text") {
+    scaled.fontSize *= factor;
+    scaled.letterSpacing *= factor;
+    scaled.textSpanStyles = scaled.textSpanStyles?.map((span) => span.fontSize ? { ...span, fontSize: span.fontSize * factor } : span);
+    if (scaled.boxes) scaled.boxes = { ...scaled.boxes, strokeWidth: scaled.boxes.strokeWidth * factor, gap: scaled.boxes.gap * factor, radius: scaled.boxes.radius * factor };
+  } else if (scaled.type === "rect" || scaled.type === "ellipse" || scaled.type === "path") {
+    if (scaled.strokeWidth !== undefined) scaled.strokeWidth *= factor;
+    if (scaled.type === "rect" && scaled.radius !== undefined) scaled.radius *= factor;
+  } else if (scaled.type === "image") {
+    if (scaled.frameStrokeWidth !== undefined) scaled.frameStrokeWidth *= factor;
+    if (scaled.clip?.shape === "rect") scaled.clip.radius *= factor;
+  } else if (scaled.type === "calendar") {
+    scaled.gridWidth *= factor;
+  }
+  return scaled;
+}
+
+/** Fit all selected layers together into the saved section area based on edited text length. */
+function fitResponsiveSections(page: DesignPage): DesignElement[] {
+  const elements = page.elements.map((element) => structuredClone(element));
+  for (const section of page.sections ?? []) {
+    const members = elements.filter((element) => section.elementIds.includes(element.id));
+    if (!members.length) continue;
+    const left = Math.min(...members.map((element) => element.x));
+    const top = Math.min(...members.map((element) => element.y));
+    const right = Math.max(...members.map((element) => element.x + element.width));
+    const bottom = Math.max(...members.map((element) => element.y + element.height));
+    const contentWidth = Math.max(1, right - left);
+    const contentHeight = Math.max(1, bottom - top);
+    const centerX = (left + right) / 2;
+    const centerY = (top + bottom) / 2;
+    const editableText = members.filter((element): element is TextElement => element.type === "text" && section.textElementIds.includes(element.id));
+    const currentCharacters = editableText.reduce((sum, element) => sum + parseMarkedText(element.text, element.textSpanStyles ?? []).text.replace(/\s/g, "").length, 0);
+    const contentScale = currentCharacters > 0 ? section.referenceCharacters / currentCharacters : 1;
+    const maxFit = Math.min(section.width / contentWidth, section.height / contentHeight);
+    const factor = Math.max(0.01, Math.min(maxFit, contentScale));
+    if (!Number.isFinite(factor) || Math.abs(factor - 1) < 0.001) continue;
+    const ids = new Set(section.elementIds);
+    for (let i = 0; i < elements.length; i++) if (ids.has(elements[i]!.id)) elements[i] = scaleSectionElement(elements[i]!, factor, centerX, centerY);
+  }
+  return elements;
+}
+
 function renderText(el: TextElement, clipId: string, fontResolver?: FontResolver, linkedFontSize?: number): string {
   if (el.boxes) return renderBoxedText(el, fontResolver);
   const sourceText = el.semicolonNewLines ? el.text.replace(/;/g, "\n") : el.text;
@@ -593,6 +644,8 @@ export interface RenderOptions {
   imageResolver?: ImageResolver;
   /** Exports: omit "Add a photo" placeholders for empty optional images. */
   hidePlaceholders?: boolean;
+  /** Builder editing view keeps source layer coordinates aligned to selection handles. */
+  fitSections?: boolean;
 }
 
 function watermarkLayer(text: string, w: number, h: number): string {
@@ -625,9 +678,10 @@ export function renderSvg(doc: DesignDocument, options: RenderOptions = {}): str
   const clipId = `c${pageIndex}`;
   // Page 1 is the master for repeating footer layers. Header layers stay on page 1 unless
   // explicitly marked for repetition. Page-number tokens resolve per output page.
+  const pageElementsForRender = (target: DesignPage) => options.fitSections === false ? target.elements : fitResponsiveSections(target);
   const pageElements = pageIndex === 0
-    ? page.elements
-    : [...page.elements, ...doc.pages[0]!.elements.filter((el) => el.repeatOnPages)];
+    ? pageElementsForRender(page)
+    : [...pageElementsForRender(page), ...pageElementsForRender(doc.pages[0]!).filter((el) => el.repeatOnPages)];
   const linkedFontSizes = new Map<string, number>();
   for (const linked of doc.pages.flatMap((item) => item.elements).filter((item): item is TextElement => item.type === "text" && !!item.linkedTextGroup && item.flexText === true)) {
     const text = linked.semicolonNewLines ? linked.text.replace(/;/g, "\n") : linked.text;

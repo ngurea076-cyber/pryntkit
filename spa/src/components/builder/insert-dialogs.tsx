@@ -14,7 +14,7 @@ function addToPage(store: BuilderStore, make: (newId: (prefix: string) => string
     const els = s.doc.pages[page]!.elements;
     const made: DesignElement[] = [];
     // Ids must be unique across the whole document, including elements made in this call.
-    const newId = (prefix: string) => uniqueId({ ...s.doc, pages: [...s.doc.pages, { id: "_", background: "#ffffff", elements: made }] }, prefix);
+    const newId = (prefix: string) => uniqueId({ ...s.doc, pages: [...s.doc.pages, { id: "_", background: "#ffffff", elements: made, sections: [] }] }, prefix);
     for (const el of make(newId, () => uniqueGroupId(s.doc))) made.push(el);
     els.push(...made);
     const ids = made.map((e) => e.id);
