@@ -8,6 +8,7 @@ import { errorText, Field, Modal } from "./shared";
 export interface EditableTemplate {
   id: string; slug: string; title: string; description?: string; status: string; access: string; priceCents: number;
   isFeatured: boolean; featuredRank?: number | null; isPrivate: boolean; tags?: string[]; categoryId?: string;
+  layoutMode?: "SIZES" | "PAGES";
   seoTitle?: string | null; seoDescription?: string | null; seoKeywords?: string | null;
   previewUrl: string | null; uploadedThumbnailUrl?: string | null;
 }
@@ -32,6 +33,7 @@ export function EditTemplateDialog({ tpl, cats, onClose, onDone }: { tpl: Editab
     featured_rank: tpl.featuredRank ?? "",
     is_private: tpl.isPrivate,
     tags: (tpl.tags ?? []).join(", "),
+    layoutMode: tpl.layoutMode ?? "PAGES",
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,6 +58,7 @@ export function EditTemplateDialog({ tpl, cats, onClose, onDone }: { tpl: Editab
         is_featured: f.is_private ? false : f.is_featured,
         featured_rank: f.is_featured && f.featured_rank !== "" ? Number(f.featured_rank) : null,
         tags: f.tags.split(",").map((t) => t.trim()).filter(Boolean),
+        layout_mode: f.layoutMode,
       });
       onDone();
     } catch (e) {
@@ -77,6 +80,13 @@ export function EditTemplateDialog({ tpl, cats, onClose, onDone }: { tpl: Editab
           {f.slug !== tpl.slug && <p className="-mt-1 text-xs text-muted-foreground">The old URL /templates/{tpl.slug} will keep working (it redirects here).</p>}
           <Field label="Description">
             <textarea rows={4} maxLength={2000} value={f.description} onChange={(e) => set("description", e.target.value)} className="w-full rounded-xl border border-border px-3 py-2 text-sm" />
+          </Field>
+          <Field label="Template layout">
+            <select value={f.layoutMode} onChange={(e) => set("layoutMode", e.target.value as "SIZES" | "PAGES")} className={select}>
+              <option value="SIZES">One page with size variations</option>
+              <option value="PAGES">Multiple pages at one size</option>
+            </select>
+            <p className="mt-1 text-xs text-muted-foreground">Size variations are separately arranged layouts that share customer fields. Multi-page templates keep one fixed size. Switching may be blocked if the current design already has conflicting pages or variations.</p>
           </Field>
           <details className="rounded-xl border border-border px-3 py-2">
             <summary className="cursor-pointer text-sm font-medium">Search engine details</summary>

@@ -334,7 +334,27 @@ class AdminTemplateController extends Controller
             'available_sizes.*.width' => ['required', 'numeric', 'min:1', 'max:10000'],
             'available_sizes.*.height' => ['required', 'numeric', 'min:1', 'max:10000'],
             'available_sizes.*.unit' => ['required', Rule::in(['mm', 'px'])],
+            'layout_mode' => ['sometimes', Rule::in(['SIZES', 'PAGES'])],
         ], ['slug.regex' => 'Use lowercase letters, numbers and single hyphens.']);
+
+        if (isset($data['layout_mode'])) {
+            $document = $template->draft_document ?? $template->currentVersion?->document;
+            if (is_array($document)) {
+                $pages = $document['pages'] ?? [];
+                $variants = $document['sizeVariants'] ?? [];
+                if ($data['layout_mode'] === 'SIZES' && (count($pages) !== 1 || count($variants) > 0 && ($document['variantMode'] ?? null) !== 'SIZES')) {
+                    throw ValidationException::withMessages(['layout_mode' => ['Size variations require a single-page layout. Remove extra pages or variations in the builder before switching.']]);
+                }
+                if ($data['layout_mode'] === 'PAGES' && count($variants) > 0) {
+                    throw ValidationException::withMessages(['layout_mode' => ['Remove the size variations in the builder before switching to a multi-page layout.']]);
+                }
+                $document['variantMode'] = $data['layout_mode'];
+                $template->draft_document = $document;
+                if ($template->draft_fields === null) $template->draft_fields = $template->currentVersion?->fields ?? [];
+                $template->draft_updated_at = now();
+            }
+            unset($data['layout_mode']);
+        }
 
         // Free templates are always zero-priced; premium ones need a price.
         if (($data['access'] ?? $template->access) === 'FREE') {
@@ -485,6 +505,7 @@ class AdminTemplateController extends Controller
             'availableSizes' => $t->downloadSizes(),
             'viewCount' => $t->view_count,
             'hasDraft' => $t->draft_document !== null,
+            'layoutMode' => ($t->draft_document ?? $t->currentVersion?->document)['variantMode'] ?? (count(($t->draft_document ?? $t->currentVersion?->document)['pages'] ?? []) > 1 ? 'PAGES' : 'SIZES'),
             // True when the saved draft differs from what is live (same hash publish() stores).
             'hasUnpublishedChanges' => $this->hasUnpublishedChanges($t, $t->currentVersion),
             'currentVersionId' => $t->current_version_id,
