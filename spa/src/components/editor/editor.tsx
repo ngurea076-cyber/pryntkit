@@ -10,6 +10,7 @@ import {
 } from "@pryntkit/design-schema";
 import { renderSvg, textWarnings } from "@pryntkit/renderer";
 import { exportDocx, exportPdf, exportRaster, imageUrl, saveBlob } from "@/lib/export";
+import { zipSync } from "fflate";
 import { Button } from "@pryntkit/ui/components/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@pryntkit/ui/components/dialog";
 import { cn } from "@pryntkit/ui/lib/utils";
@@ -303,19 +304,33 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
     setDownloadOpen(false);
     setExporting(true);
     try {
+      const files: Record<string, { data: Uint8Array; type: string }> = {};
+      const addFile = async (name: string, blob: Blob) => { files[name] = { data: new Uint8Array(await blob.arrayBuffer()), type: blob.type }; };
       for (const format of selectedFormats) {
         if (format === "PDF" || format === "PDF_BLEED") {
           const withBleed = format === "PDF_BLEED";
-          saveBlob(await exportPdf(exportDocument, { bleed: withBleed, cropMarks: withBleed, title: design.title }), `${base}-${sizeSuffix}${withBleed ? "-bleed" : ""}.pdf`);
+          await addFile(`${base}-${sizeSuffix}${withBleed ? "-bleed" : ""}.pdf`, await exportPdf(exportDocument, { bleed: withBleed, cropMarks: withBleed, title: design.title }));
         } else if (format === "PNG") {
           for (let pageIndex = 0; pageIndex < exportDocument.pages.length; pageIndex++) {
             const printSize = exportDocument.physical.unit === "mm";
             const blob = await exportRaster(exportDocument, { page: pageIndex, dpi: printSize ? 600 : undefined, scale: printSize ? undefined : 3, format: "png" });
-            saveBlob(blob, `${base}-${sizeSuffix}${exportDocument.pages.length > 1 ? `-page-${selectedPageIndices[pageIndex]! + 1}` : ""}.png`);
+            await addFile(`${base}-${sizeSuffix}${exportDocument.pages.length > 1 ? `-page-${selectedPageIndices[pageIndex]! + 1}` : ""}.png`, blob);
           }
         } else if (format === "DOCX") {
-          saveBlob(await exportDocx(exportDocument, design.title), `${base}-${sizeSuffix}.docx`);
+          await addFile(`${base}-${sizeSuffix}.docx`, await exportDocx(exportDocument, design.title));
         }
+      }
+      const entries = Object.entries(files);
+      if (entries.length === 1) {
+        const [filename, file] = entries[0]!;
+        const fileBuffer = new ArrayBuffer(file.data.byteLength);
+        new Uint8Array(fileBuffer).set(file.data);
+        saveBlob(new Blob([fileBuffer], { type: file.type }), filename);
+      } else if (entries.length > 1) {
+        const archive = zipSync(Object.fromEntries(entries.map(([filename, file]) => [filename, file.data])), { level: 0 });
+        const archiveBuffer = new ArrayBuffer(archive.byteLength);
+        new Uint8Array(archiveBuffer).set(archive);
+        saveBlob(new Blob([archiveBuffer], { type: "application/zip" }), `${base}-${sizeSuffix}.zip`);
       }
     } catch (e) {
       alert(e instanceof Error ? e.message : "Download failed");
@@ -560,6 +575,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
                   <span><span className="block font-medium">{format.label}</span><span className="block text-xs text-muted-foreground">{format.help}</span></span>
                 </label>
               ))}
+              {(selectedFormats.length > 1 || selectedPageIndices.length > 1 && selectedFormats.includes("PNG")) && <p className="text-xs text-muted-foreground">Multiple files will be bundled into one ZIP download.</p>}
             </fieldset>
           </div>
           <DialogFooter>
