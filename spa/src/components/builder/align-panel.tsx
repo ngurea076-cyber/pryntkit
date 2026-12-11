@@ -174,9 +174,9 @@ export function AlignPanel({ store }: { store: BuilderStore }) {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        {selectedIds.length > 0 && !selectedSection && (
-          <Button type="button" size="sm" variant="secondary" onClick={() => createResponsiveSection(store)}>
-            Create responsive section
+        {selectedIds.length > 0 && (
+          <Button type="button" size="sm" variant={selectedSection ? "default" : "secondary"} aria-pressed={!!selectedSection} disabled={!!selectedSection} className={selectedSection ? "bg-[#04ABEF] text-white hover:bg-[#0399d6] disabled:opacity-100" : undefined} onClick={() => createResponsiveSection(store)}>
+            {selectedSection ? "Responsive section active" : "Create responsive section"}
           </Button>
         )}
         {selectedIds.length >= 2 && !allOneGroup && (
