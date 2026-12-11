@@ -51,12 +51,12 @@ export function BuilderCanvas({ store, zoom }: { store: BuilderStore; zoom: numb
   // Real renderer output: the builder shows exactly what customers and exports will get.
   const preview = useStore(store, (s) => s.preview);
   const svg = useMemo(() => {
-    if (!preview) return renderSvg(doc, { page, imageResolver: imageUrl, fitSections: false });
+    if (!preview) return renderSvg(doc, { page, imageResolver: imageUrl, fitSections: true });
     const shown = structuredClone(doc);
     const els = shown.pages[page]?.elements ?? [];
     const i = els.findIndex((e) => e.id === preview.id);
     if (i >= 0) els[i] = { ...els[i], ...preview.patch } as DesignElement;
-    return renderSvg(shown, { page, imageResolver: imageUrl, fitSections: false });
+    return renderSvg(shown, { page, imageResolver: imageUrl, fitSections: true });
   }, [doc, page, preview]);
   const elements = useMemo(() => doc.pages[page]?.elements ?? [], [doc, page]);
   const selected = elements.filter((e) => selectedIds.includes(e.id));

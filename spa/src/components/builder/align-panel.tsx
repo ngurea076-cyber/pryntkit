@@ -53,14 +53,14 @@ export function ungroupSelection(store: BuilderStore) {
   });
 }
 
-function createResponsiveSection(store: BuilderStore) {
+function createResponsiveSection(store: BuilderStore): string | null {
   const { doc, page, selectedIds, fields } = store.getState();
   const currentPage = doc.pages[page];
-  if (!currentPage || selectedIds.length === 0) return;
+  if (!currentPage || selectedIds.length === 0) return null;
   const elements = currentPage.elements;
   const ids = expandToGroups(elements, selectedIds);
   const members = elements.filter((element) => ids.includes(element.id));
-  if (!members.length) return;
+  if (!members.length) return null;
   const box = bounds(members);
   const width = Math.max(1, box.width * 1.5);
   const height = Math.max(1, box.height * 1.5);
@@ -76,11 +76,11 @@ function createResponsiveSection(store: BuilderStore) {
     const lines = element.text.split(/[;\n]/).filter((line) => line.trim()).length;
     return sum + (lines || field?.maxLines || 1);
   }, 0);
+  let serial = currentPage.sections.length + 1;
+  while (currentPage.sections.some((section) => section.id === `section-${serial}`)) serial++;
+  const sectionId = `section-${serial}`;
   store.getState().apply((snapshot) => {
     const targetPage = snapshot.doc.pages[page]!;
-    let serial = targetPage.sections.length + 1;
-    while (targetPage.sections.some((section) => section.id === `section-${serial}`)) serial++;
-    const sectionId = `section-${serial}`;
     for (const section of targetPage.sections ?? []) section.elementIds = section.elementIds.filter((id) => !ids.includes(id));
     targetPage.sections = (targetPage.sections ?? []).filter((section) => section.elementIds.length > 0);
     targetPage.sections.push({
@@ -97,6 +97,7 @@ function createResponsiveSection(store: BuilderStore) {
     });
     return snapshot;
   });
+  return sectionId;
 }
 
 /** Alignment, distribution and grouping for the current selection. */
@@ -105,6 +106,7 @@ export function AlignPanel({ store }: { store: BuilderStore }) {
   const page = useStore(store, (s) => s.page);
   const selectedIds = useStore(store, (s) => s.selectedIds);
   const [reference, setReference] = useState<"selection" | "page">("selection");
+  const [createdSectionId, setCreatedSectionId] = useState<string | null>(null);
   const elements = doc.pages[page]?.elements ?? [];
   const sections = doc.pages[page]?.sections ?? [];
   if (selectedIds.length === 0) return null;
@@ -113,7 +115,8 @@ export function AlignPanel({ store }: { store: BuilderStore }) {
   const effective = unitCount < 2 ? "page" : reference;
   const grouped = elements.some((e) => selectedIds.includes(e.id) && e.groupId);
   const allOneGroup = unitCount === 1 && selectedIds.length > 1;
-  const selectedSection = sections.find((section) => selectedIds.some((id) => section.elementIds.includes(id)));
+  const selectedSection = sections.find((section) => selectedIds.some((id) => section.elementIds.includes(id)))
+    ?? sections.find((section) => section.id === createdSectionId);
 
   const applyMoves = (moves: Map<string, { x: number; y: number }>) =>
     store.getState().apply((s) => {
@@ -182,9 +185,12 @@ export function AlignPanel({ store }: { store: BuilderStore }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {selectedIds.length > 0 && (
-          <Button type="button" size="sm" variant="secondary" aria-pressed={!!selectedSection} disabled={!!selectedSection} className={selectedSection ? "!bg-[#04ABEF] !text-white hover:!bg-[#0399d6] disabled:!opacity-100 disabled:!cursor-default" : undefined} onClick={() => createResponsiveSection(store)}>
+          <button type="button" aria-pressed={!!selectedSection} disabled={!!selectedSection} style={selectedSection ? { backgroundColor: "#04ABEF", color: "#ffffff" } : undefined} className={cn("inline-flex h-9 items-center justify-center gap-2 rounded-full px-4 text-xs font-medium transition-colors", selectedSection ? "cursor-default disabled:opacity-100" : "bg-secondary text-secondary-foreground hover:bg-secondary-hover")} onClick={() => {
+            const id = createResponsiveSection(store);
+            if (id) setCreatedSectionId(id);
+          }}>
             {selectedSection ? "Responsive section active" : "Create responsive section"}
-          </Button>
+          </button>
         )}
         {selectedIds.length >= 2 && !allOneGroup && (
           <Button type="button" size="sm" variant="secondary" onClick={() => groupSelection(store)}>
