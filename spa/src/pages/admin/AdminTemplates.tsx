@@ -84,7 +84,7 @@ interface SizePreset { key: string; width: number; height: number; unit: "mm" | 
 /** New template: title, URL, size preset, category and pages; then straight into the builder. */
 function CreateModal({ cats, onClose, onDone }: { cats: Cat[]; onClose: () => void; onDone: (id: string) => void }) {
   const [sizes, setSizes] = useState<SizePreset[]>([]);
-  const [form, setForm] = useState({ title: "", slug: "", seoTitle: "", seoDescription: "", seoKeywords: "", category_id: cats[0]?.id ?? "", size: "A4", customWidth: "210", customHeight: "297", customUnit: "mm" as "mm" | "px", customLabel: "", pages: 1 });
+  const [form, setForm] = useState({ title: "", slug: "", seoTitle: "", seoDescription: "", seoKeywords: "", category_id: cats[0]?.id ?? "", size: "A4", customWidth: "210", customHeight: "297", customUnit: "mm" as "mm" | "px", customLabel: "", pages: 1, variantMode: "SIZES" as "SIZES" | "PAGES" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { api.get<{ data: SizePreset[] }>("/admin/builder/sizes").then((r) => setSizes(r.data)).catch(() => {}); }, []);
@@ -95,8 +95,8 @@ function CreateModal({ cats, onClose, onDone }: { cats: Cat[]; onClose: () => vo
     setError(null);
     try {
       const payload = form.size === "CUSTOM"
-        ? { ...form, seo_title: form.seoTitle || undefined, seo_description: form.seoDescription || undefined, seo_keywords: form.seoKeywords || undefined, custom_width: Number(form.customWidth), custom_height: Number(form.customHeight), custom_unit: form.customUnit, custom_label: form.customLabel || undefined, slug: form.slug || undefined }
-        : { title: form.title, slug: form.slug || undefined, seo_title: form.seoTitle || undefined, seo_description: form.seoDescription || undefined, seo_keywords: form.seoKeywords || undefined, category_id: form.category_id, size: form.size, pages: form.pages };
+        ? { ...form, variant_mode: form.variantMode, pages: form.variantMode === "SIZES" ? 1 : form.pages, seo_title: form.seoTitle || undefined, seo_description: form.seoDescription || undefined, seo_keywords: form.seoKeywords || undefined, custom_width: Number(form.customWidth), custom_height: Number(form.customHeight), custom_unit: form.customUnit, custom_label: form.customLabel || undefined, slug: form.slug || undefined }
+        : { title: form.title, slug: form.slug || undefined, seo_title: form.seoTitle || undefined, seo_description: form.seoDescription || undefined, seo_keywords: form.seoKeywords || undefined, category_id: form.category_id, size: form.size, variant_mode: form.variantMode, pages: form.variantMode === "SIZES" ? 1 : form.pages };
       const res = await api.post<{ id: string }>("/admin/templates", payload);
       onDone(res.id);
     } catch (e) {
@@ -137,6 +137,17 @@ function CreateModal({ cats, onClose, onDone }: { cats: Cat[]; onClose: () => vo
             </select>
           </Field>
         </div>
+        <fieldset className="grid gap-2">
+          <legend className="text-sm font-medium">Template layout</legend>
+          <label className="flex items-start gap-2 rounded-xl border border-border p-3 text-sm">
+            <input type="radio" name="variant-mode" className="mt-1" checked={form.variantMode === "SIZES"} onChange={() => setForm({ ...form, variantMode: "SIZES", pages: 1 })} />
+            <span><strong className="block">One page with size variations</strong><span className="text-xs text-muted-foreground">Design alternate dimensions of the same page. Customers enter the fields once and choose a size at download.</span></span>
+          </label>
+          <label className="flex items-start gap-2 rounded-xl border border-border p-3 text-sm">
+            <input type="radio" name="variant-mode" className="mt-1" checked={form.variantMode === "PAGES"} onChange={() => setForm({ ...form, variantMode: "PAGES" })} />
+            <span><strong className="block">Multiple pages at one size</strong><span className="text-xs text-muted-foreground">Create a multi-page design such as a brochure, menu or programme. Customers can select pages at download.</span></span>
+          </label>
+        </fieldset>
         {form.size === "CUSTOM" && (
           <div className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-2">
             <Field label="Width">
@@ -156,10 +167,10 @@ function CreateModal({ cats, onClose, onDone }: { cats: Cat[]; onClose: () => vo
             </Field>
           </div>
         )}
-        <Field label="Pages">
+        {form.variantMode === "PAGES" && <Field label="Number of pages">
           <Input type="number" min={1} max={32} value={form.pages} onChange={(e) => setForm({ ...form, pages: Math.max(1, Math.min(32, Number(e.target.value) || 1)) })} />
-        </Field>
-        <p className="text-xs text-muted-foreground">Brochures, menus and programmes can have several pages. The template opens in the builder as a draft.</p>
+        </Field>}
+        <p className="text-xs text-muted-foreground">The template opens in the builder as a draft.</p>
         {error && <p className="text-sm text-destructive">{error}</p>}
         <div className="flex justify-end gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button><Button onClick={create} disabled={busy || form.title.trim().length < 3}>{busy ? "Creating…" : "Create & open builder"}</Button></div>
       </div>

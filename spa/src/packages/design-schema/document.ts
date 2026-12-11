@@ -274,6 +274,17 @@ export const designPage = z.object({
   sections: z.array(responsiveSection).max(64).default([]),
 });
 
+/** A separate, re-laid-out design for another output size. Element ids intentionally match
+ * the primary document so the same customer fields can update each size. */
+export const designSizeVariant = z.object({
+  id,
+  label: z.string().min(1).max(60),
+  canvas: z.object({ width: finite.positive(), height: finite.positive() }),
+  physical: z.object({ width: finite.positive(), height: finite.positive(), unit: z.enum(["mm", "px"]) }),
+  bleed: z.number().min(0).max(10).default(0),
+  pages: z.array(designPage).length(1),
+});
+
 export const designDocument = z
   .object({
     schemaVersion: z.literal(1),
@@ -282,6 +293,9 @@ export const designDocument = z
     /** Bleed in physical units (mm), added around the trim when exporting for print. */
     bleed: z.number().min(0).max(10).default(0),
     pages: z.array(designPage).min(1).max(64),
+    /** SIZES = one-page artwork with alternate size layouts; PAGES = multiple pages at one size. */
+    variantMode: z.enum(["SIZES", "PAGES"]).optional(),
+    sizeVariants: z.array(designSizeVariant).max(20).optional(),
   })
   .superRefine((doc, ctx) => {
     // The drawing area must have the same proportions as the paper/screen size, otherwise
@@ -291,6 +305,19 @@ export const designDocument = z
     if (Math.abs(canvasRatio - physicalRatio) / physicalRatio > 0.005) {
       ctx.addIssue({ code: "custom", message: "Canvas proportions must match the physical size", path: ["canvas"] });
     }
+    if (doc.variantMode === "SIZES" && doc.pages.length !== 1) {
+      ctx.addIssue({ code: "custom", message: "A size-variation template must have one page per size", path: ["pages"] });
+    }
+    if (doc.variantMode === "PAGES" && (doc.sizeVariants?.length ?? 0) > 0) {
+      ctx.addIssue({ code: "custom", message: "Multi-page templates use one fixed size", path: ["sizeVariants"] });
+    }
+    (doc.sizeVariants ?? []).forEach((variant, vi) => {
+      const ratio = variant.canvas.width / variant.canvas.height;
+      const physicalVariantRatio = variant.physical.width / variant.physical.height;
+      if (Math.abs(ratio - physicalVariantRatio) / physicalVariantRatio > 0.005) {
+        ctx.addIssue({ code: "custom", message: "Canvas proportions must match the physical size", path: ["sizeVariants", vi, "canvas"] });
+      }
+    });
     const ids = new Set<string>();
     doc.pages.forEach((p, pi) =>
       p.elements.forEach((el, ei) => {
@@ -304,6 +331,7 @@ export const designDocument = z
 
 export type DesignDocument = z.infer<typeof designDocument>;
 export type DesignPage = z.infer<typeof designPage>;
+export type DesignSizeVariant = z.infer<typeof designSizeVariant>;
 export type DesignElement = z.infer<typeof designElement>;
 export type TextElement = z.infer<typeof textElement>;
 export type QrElement = z.infer<typeof qrElement>;

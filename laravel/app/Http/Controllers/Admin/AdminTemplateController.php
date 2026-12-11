@@ -59,6 +59,7 @@ class AdminTemplateController extends Controller
             'seo_description' => ['sometimes', 'nullable', 'string', 'max:170'],
             'seo_keywords' => ['sometimes', 'nullable', 'string', 'max:500'],
             'pages' => ['sometimes', 'integer', 'min:1', 'max:32'],
+            'variant_mode' => ['sometimes', Rule::in(['SIZES', 'PAGES'])],
         ], ['slug.regex' => 'Use lowercase letters, numbers and single hyphens.']);
 
         $slug = $data['slug'] ?? Str::slug($data['title']);
@@ -84,7 +85,10 @@ class AdminTemplateController extends Controller
         } else {
             $size = DesignSchema::SIZE_PRESETS[$data['size']];
         }
-        $pages = $data['pages'] ?? 1;
+        $variantMode = $data['variant_mode'] ?? 'PAGES';
+        $pages = $variantMode === 'SIZES' ? 1 : ($data['pages'] ?? 1);
+        $draftDocument = DesignSchema::blankDocument($size, $pages);
+        $draftDocument['variantMode'] = $variantMode;
         $template = Template::create([
             'slug' => $slug,
             'title' => $data['title'],
@@ -104,7 +108,7 @@ class AdminTemplateController extends Controller
             'page_count' => $pages,
             'tags' => [],
             'preview_url' => '/placeholder.svg',
-            'draft_document' => DesignSchema::blankDocument($size, $pages),
+            'draft_document' => $draftDocument,
             'draft_fields' => [],
             'draft_updated_at' => now(),
         ]);

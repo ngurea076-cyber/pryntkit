@@ -125,6 +125,9 @@ final class DesignSchema
         if (($doc['schemaVersion'] ?? null) !== 1) {
             $this->add('schemaVersion', 'Unsupported design version');
         }
+        if (isset($doc['variantMode']) && ! in_array($doc['variantMode'], ['SIZES', 'PAGES'], true)) {
+            $this->add('variantMode', 'Choose size variations or a fixed-size multi-page layout');
+        }
         $canvas = $doc['canvas'] ?? null;
         $physical = $doc['physical'] ?? null;
         if (! is_array($canvas) || ! self::num($canvas['width'] ?? null) || ! self::num($canvas['height'] ?? null) || $canvas['width'] <= 0 || $canvas['height'] <= 0) {
@@ -186,6 +189,38 @@ final class DesignSchema
                     $ids[$id] = true;
                 }
                 $this->checkElement($el, $path);
+            }
+        }
+        $variants = $doc['sizeVariants'] ?? [];
+        if (($doc['variantMode'] ?? null) === 'SIZES' && count($pages) !== 1) {
+            $this->add('pages', 'A size-variation template must have one page per size');
+        }
+        if (($doc['variantMode'] ?? null) === 'PAGES' && is_array($variants) && count($variants) > 0) {
+            $this->add('sizeVariants', 'Multi-page templates use one fixed size');
+        }
+        if (! is_array($variants) || ! array_is_list($variants) || count($variants) > 20) {
+            $this->add('sizeVariants', 'Up to 20 alternate sizes are allowed');
+        } else {
+            $variantIds = [];
+            foreach ($variants as $vi => $variant) {
+                $path = "sizeVariants.$vi";
+                if (! is_array($variant) || ! is_string($variant['id'] ?? null) || ! preg_match(self::ID, $variant['id'])
+                    || ! is_string($variant['label'] ?? null) || mb_strlen($variant['label']) < 1 || mb_strlen($variant['label']) > 60) {
+                    $this->add($path, 'Invalid alternate size');
+                    continue;
+                }
+                if (isset($variantIds[$variant['id']])) $this->add("$path.id", 'Alternate size ids must be unique');
+                $variantIds[$variant['id']] = true;
+                if (! is_array($variant['pages'] ?? null) || count($variant['pages']) !== 1) $this->add("$path.pages", 'Each size variation contains exactly one designed page');
+                $validator = new self;
+                $validator->checkDocument([
+                    'schemaVersion' => 1,
+                    'canvas' => $variant['canvas'] ?? null,
+                    'physical' => $variant['physical'] ?? null,
+                    'bleed' => $variant['bleed'] ?? 0,
+                    'pages' => $variant['pages'] ?? null,
+                ]);
+                foreach ($validator->issues as $issue) $this->add("$path.{$issue['path']}", $issue['message']);
             }
         }
     }
@@ -417,9 +452,12 @@ final class DesignSchema
     public static function checkFieldTargets(array $doc, array $fields): array
     {
         $elements = [];
-        foreach ($doc['pages'] ?? [] as $page) {
-            foreach ($page['elements'] ?? [] as $el) {
-                $elements[$el['id']] = $el;
+        $documents = [$doc, ...array_map(fn ($variant) => $variant, $doc['sizeVariants'] ?? [])];
+        foreach ($documents as $document) {
+            foreach ($document['pages'] ?? [] as $page) {
+                foreach ($page['elements'] ?? [] as $el) {
+                    $elements[$el['id']] = $el;
+                }
             }
         }
         $problems = [];

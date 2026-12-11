@@ -1,4 +1,4 @@
-import { applyFields, defaultValues, type DesignDocument, type DesignElement, type TemplateField } from "@pryntkit/design-schema";
+import { applyFields, defaultValues, type DesignDocument, type DesignElement, type DesignSizeVariant, type TemplateField } from "@pryntkit/design-schema";
 import { previewJpegDataUrl } from "@/lib/export";
 import { Button } from "@pryntkit/ui/components/button";
 import { cn } from "@pryntkit/ui/lib/utils";
@@ -64,6 +64,26 @@ const STANDARD_EXPORT_SIZES: ExportSize[] = [
   { label: "Instagram story", width: 1080, height: 1920, unit: "px" },
   { label: "Facebook post", width: 1200, height: 630, unit: "px" },
 ];
+const sizeVariantKey = (size: ExportSize) => `${size.label}|${size.width}|${size.height}|${size.unit}`;
+
+function resizeVariantDocument(doc: DesignDocument, size: ExportSize): DesignSizeVariant {
+  const canvasWidth = size.width > size.height ? 850 : 600;
+  const canvasHeight = canvasWidth * size.height / size.width;
+  const sx = canvasWidth / doc.canvas.width;
+  const sy = canvasHeight / doc.canvas.height;
+  const scaled = structuredClone(doc);
+  for (const p of scaled.pages) for (const el of p.elements) {
+    el.x *= sx; el.y *= sy; el.width *= sx; el.height *= sy;
+    if (el.type === "text") {
+      el.fontSize *= Math.min(sx, sy);
+      el.textSpanStyles = el.textSpanStyles?.map((span) => span.fontSize ? { ...span, fontSize: span.fontSize * Math.min(sx, sy) } : span);
+    }
+  }
+  for (const p of scaled.pages) for (const section of p.sections ?? []) {
+    section.x *= sx; section.y *= sy; section.width *= sx; section.height *= sy;
+  }
+  return { id: `size-${crypto.randomUUID()}`, label: size.label, canvas: { width: canvasWidth, height: canvasHeight }, physical: { width: size.width, height: size.height, unit: size.unit }, bleed: scaled.bleed ?? 0, pages: scaled.pages };
+}
 
 const sameSize = (a: ExportSize, b: ExportSize) => a.unit === b.unit && a.width === b.width && a.height === b.height;
 
@@ -86,7 +106,12 @@ function syncDefaults(s: Snapshot): Snapshot {
 const AUTOSAVE_MS = 2000;
 
 export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: BuilderData; endpoints?: BuilderEndpoints }) {
-  const [store] = useState(() => createBuilderStore({ doc: data.document, fields: data.fields }));
+  const [initialPrimary] = useState(() => { const { sizeVariants: _variants, ...primary } = data.document; return primary as DesignDocument; });
+  const [primaryDocument, setPrimaryDocument] = useState<DesignDocument>(initialPrimary);
+  const [sizeVariants, setSizeVariants] = useState<DesignSizeVariant[]>(() => data.document.sizeVariants ?? []);
+  const [activeSizeId, setActiveSizeId] = useState("primary");
+  const [newVariantSize, setNewVariantSize] = useState("");
+  const [store] = useState(() => createBuilderStore({ doc: initialPrimary, fields: data.fields }));
   const doc = useStore(store, (s) => s.doc);
   const page = useStore(store, (s) => s.page);
   const selectedIds = useStore(store, (s) => s.selectedIds);
@@ -96,6 +121,39 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
   const canRedo = useStore(store, (s) => s.future.length > 0);
   const [zoom, setZoom] = useState(() => Math.min(1, 620 / Math.max(data.document.canvas.width, data.document.canvas.height * 0.75)));
   const [tab, setTab] = useState<"design" | "fields" | "settings">("design");
+
+  const variantAsDocument = (variant: DesignSizeVariant): DesignDocument => ({ schemaVersion: 1, canvas: variant.canvas, physical: variant.physical, bleed: variant.bleed, pages: variant.pages, variantMode: data.document.variantMode ?? "SIZES" });
+  function switchSize(id: string) {
+    if (id === activeSizeId) return;
+    const current = store.getState().doc;
+    if (activeSizeId === "primary") {
+      // Keep the base layout current while the author edits alternate sizes.
+      setPrimaryDocument({ ...current });
+    } else {
+      setSizeVariants((items) => items.map((item) => item.id === activeSizeId ? { ...item, canvas: current.canvas, physical: current.physical, bleed: current.bleed, pages: current.pages } : item));
+    }
+    const next = id === "primary" ? primaryDocument : variantAsDocument(sizeVariants.find((item) => item.id === id)!);
+    store.getState().apply((snapshot) => ({ ...snapshot, doc: structuredClone(next) }));
+    store.getState().setPage(0);
+    setActiveSizeId(id);
+  }
+  function addSizeVariant() {
+    const size = STANDARD_EXPORT_SIZES.find((item) => sizeVariantKey(item) === newVariantSize);
+    if (!size) return;
+    const variant = resizeVariantDocument(store.getState().doc, size);
+    setSizeVariants((items) => [...items, variant]);
+    setAccess((current) => ({ ...current, availableSizes: current.availableSizes.some((item) => sameSize(item, size)) ? current.availableSizes : [...current.availableSizes, size] }));
+    if (activeSizeId === "primary") setPrimaryDocument(store.getState().doc);
+    store.getState().apply((snapshot) => ({ ...snapshot, doc: variantAsDocument(variant) }));
+    store.getState().setPage(0);
+    setActiveSizeId(variant.id);
+    setNewVariantSize("");
+  }
+  function documentWithVariants(current: DesignDocument) {
+    const primary = activeSizeId === "primary" ? current : primaryDocument;
+    const variants = sizeVariants.map((item) => activeSizeId === item.id ? { ...item, canvas: current.canvas, physical: current.physical, bleed: current.bleed, pages: current.pages } : item);
+    return { ...primary, sizeVariants: variants } as DesignDocument;
+  }
 
   useEffect(() => { loadDesignFonts(doc); }, [doc]);
   const [shapesOpen, setShapesOpen] = useState(false);
@@ -146,7 +204,7 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
           allow_guest_download: access.visibility === "PUBLIC" && access.tier === "FREE" && access.allowGuestDownload,
           access_days: Number(access.accessDays),
           available_formats: access.availableFormats,
-          available_sizes: access.availableSizes,
+          available_sizes: (doc.variantMode ?? (doc.pages.length > 1 ? "PAGES" : "SIZES")) === "SIZES" ? (sizeVariants.length ? [{ label: data.template.sizeLabel, ...initialPrimary.physical }, ...sizeVariants.map((variant) => ({ label: variant.label, ...variant.physical }))] : access.availableSizes) : [{ label: data.template.sizeLabel, ...initialPrimary.physical }],
         }),
       });
       setAccessMessage("Access settings saved.");
@@ -176,7 +234,7 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
   const save = useCallback(async () => {
     const st = store.getState();
     const rev = st.revision;
-    const snap = syncDefaults({ doc: st.doc, fields: st.fields });
+    const snap = syncDefaults({ doc: documentWithVariants(st.doc), fields: st.fields });
     setSaveState({ kind: "saving" });
     try {
       const res = await apiFetch<{ savedAt: string; problems: string[] }>(`${endpoints.templateBase}/${data.template.id}/draft`, {
@@ -192,7 +250,7 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
       setSaveState({ kind: "error", message: e instanceof ApiError && e.issues?.length ? e.issues.map((i) => `${i.path}: ${i.message}`).join("; ") : (e as Error).message });
       return false;
     }
-  }, [store, data.template.id, endpoints.templateBase]);
+  }, [store, data.template.id, endpoints.templateBase, activeSizeId, primaryDocument, sizeVariants]);
 
   // Autosave after a pause in editing.
   useEffect(() => {
@@ -213,10 +271,11 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
       if (store.getState().dirty && !(await save())) return;
       // Catalogue card image, rendered here with the same renderer, fonts and images customers see.
       const st = store.getState();
+      const fullDoc = documentWithVariants(st.doc);
       const previewJpg = await previewJpegDataUrl(applyFields(st.doc, st.fields, defaultValues(st.fields))).catch(() => null);
       const res = await apiFetch<{ version: number; unchanged: boolean }>(`${endpoints.templateBase}/${data.template.id}/publish`, {
         method: "POST",
-        body: JSON.stringify({ previewJpg }),
+        body: JSON.stringify({ previewJpg, document: fullDoc }),
       });
       setPublished({ version: res.version, pending: false });
       setSaveState({ kind: "saved", message: res.unchanged ? "Already up to date" : `Published version ${res.version}` });
@@ -500,13 +559,35 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
           <ShapesDialog store={store} open={shapesOpen} onOpenChange={setShapesOpen} />
           <IconsDialog store={store} open={iconsOpen} onOpenChange={setIconsOpen} />
           <LayersPanel store={store} onAction={layerAction} onDeleteSelection={removeSelection} />
+          {(doc.variantMode ?? (doc.pages.length > 1 ? "PAGES" : "SIZES")) === "SIZES" && <div className="grid gap-2 border-t pt-4">
+            <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Design size</p>
+            <select aria-label="Active design size" className="h-9 rounded-md border bg-background px-2 text-xs" value={activeSizeId} onChange={(event) => switchSize(event.target.value)}>
+              <option value="primary">{data.template.sizeLabel} (main)</option>
+              {sizeVariants.map((variant) => <option key={variant.id} value={variant.id}>{variant.label} ({variant.physical.width} × {variant.physical.height} {variant.physical.unit})</option>)}
+            </select>
+            <div className="grid grid-cols-[1fr_auto] gap-2">
+              <select aria-label="New design size" className="h-9 min-w-0 rounded-md border bg-background px-2 text-xs" value={newVariantSize} onChange={(event) => setNewVariantSize(event.target.value)}>
+                <option value="">Add another size…</option>
+                {STANDARD_EXPORT_SIZES.filter((size) => size.unit === initialPrimary.physical.unit && !sizeVariants.some((variant) => variant.physical.width === size.width && variant.physical.height === size.height && variant.physical.unit === size.unit) && !(size.width === initialPrimary.physical.width && size.height === initialPrimary.physical.height && size.unit === initialPrimary.physical.unit)).map((size) => <option key={sizeVariantKey(size)} value={sizeVariantKey(size)}>{size.label} ({size.width} × {size.height} {size.unit})</option>)}
+              </select>
+              <Button type="button" size="sm" disabled={!newVariantSize || sizeVariants.length >= 20} onClick={addSizeVariant}><Plus className="size-3.5" /> Add</Button>
+            </div>
+            {activeSizeId !== "primary" && <button type="button" className="justify-self-start text-xs text-destructive underline" onClick={() => {
+              if (!confirm(`Remove the ${sizeVariants.find((item) => item.id === activeSizeId)?.label ?? ""} size variant?`)) return;
+              const removed = sizeVariants.find((item) => item.id === activeSizeId);
+              switchSize("primary");
+              setSizeVariants((items) => items.filter((item) => item.id !== activeSizeId));
+              if (removed) setAccess((current) => ({ ...current, availableSizes: current.availableSizes.filter((item) => !(item.width === removed.physical.width && item.height === removed.physical.height && item.unit === removed.physical.unit)) }));
+            }}>Remove this size</button>}
+            <p className="text-xs text-muted-foreground">Each size has its own layout. Customer fields are shared; keep matching field layers when rearranging a variant.</p>
+          </div>}
           <div className="grid gap-2">
             <p className="text-xs font-medium tracking-wider text-muted-foreground uppercase">Pages</p>
             <div className="flex flex-wrap gap-1">
               {doc.pages.map((p, i) => (
                 <button key={p.id} type="button" onClick={() => store.getState().setPage(i)} className={cn("h-8 min-w-8 rounded px-2 text-xs", i === page ? "bg-ink text-ink-foreground" : "bg-secondary")}>{i + 1}</button>
               ))}
-              <button
+              {(doc.variantMode ?? (doc.pages.length > 1 ? "PAGES" : "SIZES")) === "PAGES" && <button
                 type="button"
                 aria-label="Add page"
                 className="h-8 rounded bg-secondary px-2 text-xs"
@@ -522,7 +603,7 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
                 }
               >
                 <Plus className="size-3.5" />
-              </button>
+              </button>}
             </div>
             {doc.pages.length > 1 && selectedIds.length > 0 && <div className="grid grid-cols-[1fr_auto] gap-2">
               <select aria-label="Copy selected layers to page" className="h-8 min-w-0 rounded-md border bg-background px-2 text-xs" value={resolvedCopyTarget} onChange={(event) => setCopyTargetPage(Number(event.target.value))}>
@@ -530,7 +611,7 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
               </select>
               <Button type="button" size="sm" variant="secondary" onClick={() => copySelectionToPage(resolvedCopyTarget)}><Copy className="size-3.5" /> Copy</Button>
             </div>}
-            <button
+            {(doc.variantMode ?? (doc.pages.length > 1 ? "PAGES" : "SIZES")) === "PAGES" && <button
               type="button"
               className="justify-self-start text-xs underline"
               onClick={() =>
@@ -560,8 +641,8 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
               }
             >
               Duplicate this page
-            </button>
-            {doc.pages.length > 1 && (
+            </button>}
+            {(doc.variantMode ?? (doc.pages.length > 1 ? "PAGES" : "SIZES")) === "PAGES" && doc.pages.length > 1 && (
               <button
                 type="button"
                 className="justify-self-start text-xs text-destructive underline"
@@ -619,7 +700,10 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
                     ))}
                   </div>
                 </section>
-                <section className="grid gap-2 border-t pt-4">
+                {(doc.variantMode ?? (doc.pages.length > 1 ? "PAGES" : "SIZES")) === "SIZES" ? (sizeVariants.length > 0 ? <section className="grid gap-2 border-t pt-4">
+                  <div><h3 className="text-sm font-medium">Download size choices</h3><p className="mt-1 text-xs text-muted-foreground">Customers choose one of these layouts when downloading. Add and edit layouts from the Design panel.</p></div>
+                  {[{ label: data.template.sizeLabel, ...initialPrimary.physical }, ...sizeVariants.map((variant) => ({ label: variant.label, ...variant.physical }))].map((size) => <div key={`${size.label}-${size.width}-${size.height}-${size.unit}`} className="rounded-md border bg-background px-3 py-2 text-sm">{size.label} <span className="text-xs text-muted-foreground">({size.width} × {size.height} {size.unit})</span></div>)}
+                </section> : <section className="grid gap-2 border-t pt-4">
                   <div><h3 className="text-sm font-medium">Available sizes</h3><p className="mt-1 text-xs text-muted-foreground">Customers can choose a size. The first selected size is the default.</p></div>
                   <div className="grid gap-2">
                     {availableSizeChoices.map((size) => {
@@ -631,7 +715,7 @@ export function TemplateBuilder({ data, endpoints = STAFF_BUILDER }: { data: Bui
                       </label>;
                     })}
                   </div>
-                </section>
+                </section>) : <p className="rounded-md border bg-surface p-3 text-xs text-muted-foreground">This multi-page template uses one size: {data.template.sizeLabel} ({initialPrimary.physical.width} × {initialPrimary.physical.height} {initialPrimary.physical.unit}).</p>}
                 {accessMessage && <p className="text-xs text-muted-foreground" role="status">{accessMessage}</p>}
                 <Button className="w-full" loading={accessSaving} onClick={() => void saveAccess()}>Save settings</Button>
               </div>

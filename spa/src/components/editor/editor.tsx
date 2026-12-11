@@ -35,7 +35,7 @@ export interface EditorDesign {
   access: { canEdit: boolean; canDownload: boolean; reason: string | null; expiresAt: string | null };
 }
 
-interface ExportSize { label: string; width: number; height: number; unit: "mm" | "px" }
+interface ExportSize { label: string; width: number; height: number; unit: "mm" | "px"; variantId?: string }
 const FORMAT_CHOICES = [
   { id: "PDF", label: "PDF without bleed", help: "Standard PDF at the selected size, without bleed or crop marks." },
   { id: "PDF_BLEED", label: "PDF with bleed", help: "Includes bleed and crop marks for the print shop." },
@@ -43,7 +43,7 @@ const FORMAT_CHOICES = [
   { id: "DOCX", label: "Word document", help: "Opens in Microsoft Word with each design page included." },
 ] as const;
 
-const exportSizeKey = (size: ExportSize) => `${size.label}|${size.width}|${size.height}|${size.unit}`;
+const exportSizeKey = (size: ExportSize) => `${size.variantId ?? "scaled"}|${size.label}|${size.width}|${size.height}|${size.unit}`;
 
 function parsePageSelection(value: string, pageCount: number): { pages: number[]; error: string | null } {
   if (!value.trim()) return { pages: [], error: "Enter at least one page number." };
@@ -101,27 +101,37 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
     }
     return selected;
   }, [design.template.availableFormats, design.document.physical.unit]);
-  const availableSizes = useMemo<ExportSize[]>(() => design.template.availableSizes?.length ? design.template.availableSizes : [{
+  const availableSizes = useMemo<ExportSize[]>(() => design.document.variantMode === "PAGES" ? [{
+    label: design.template.sizeLabel, width: design.document.physical.width, height: design.document.physical.height, unit: design.document.physical.unit,
+  }] : design.document.sizeVariants?.length ? [
+    { label: design.template.sizeLabel, width: design.document.physical.width, height: design.document.physical.height, unit: design.document.physical.unit, variantId: "primary" },
+    ...design.document.sizeVariants.map((variant) => ({ label: variant.label, width: variant.physical.width, height: variant.physical.height, unit: variant.physical.unit, variantId: variant.id })),
+  ] : design.template.availableSizes?.length ? design.template.availableSizes : [{
     label: design.template.sizeLabel,
     width: design.document.physical.width,
     height: design.document.physical.height,
     unit: design.document.physical.unit,
-  }], [design.template.availableSizes, design.template.sizeLabel, design.document.physical]);
+  }], [design.document, design.template.availableSizes, design.template.sizeLabel]);
   const [selectedFormats, setSelectedFormats] = useState<string[]>(() => {
     const formats = design.template.availableFormats ?? (design.document.physical.unit === "mm" ? ["PDF_BLEED", "PNG"] : ["PNG"]);
     const visible = formats.filter((format) => FORMAT_CHOICES.some((choice) => choice.id === format));
     return visible.length ? visible : [design.document.physical.unit === "mm" ? "PDF_BLEED" : "PNG"];
   });
-  const [selectedSizeKey, setSelectedSizeKey] = useState(() => exportSizeKey(design.template.availableSizes?.[0] ?? {
+  const [selectedSizeKey, setSelectedSizeKey] = useState(() => exportSizeKey({
     label: design.template.sizeLabel,
     width: design.document.physical.width,
     height: design.document.physical.height,
     unit: design.document.physical.unit,
+    variantId: design.document.sizeVariants?.length ? "primary" : undefined,
   }));
+  const selectedSize = availableSizes.find((size) => exportSizeKey(size) === selectedSizeKey) ?? availableSizes[0]!;
+  const selectedSizeDocument = selectedSize.variantId === "primary" ? design.document : selectedSize.variantId
+    ? (() => { const variant = design.document.sizeVariants?.find((item) => item.id === selectedSize.variantId); return variant ? { schemaVersion: 1 as const, canvas: variant.canvas, physical: variant.physical, bleed: variant.bleed, pages: variant.pages } : design.document; })()
+    : design.document;
   const [downloadAllPages, setDownloadAllPages] = useState(true);
   const [specificPageText, setSpecificPageText] = useState("1");
-  const pageSelection = useMemo(() => parsePageSelection(specificPageText, design.document.pages.length), [specificPageText, design.document.pages.length]);
-  const selectedPageIndices = downloadAllPages ? design.document.pages.map((_, index) => index) : pageSelection.pages;
+  const pageSelection = useMemo(() => parsePageSelection(specificPageText, selectedSizeDocument.pages.length), [specificPageText, selectedSizeDocument.pages.length]);
+  const selectedPageIndices = downloadAllPages ? selectedSizeDocument.pages.map((_, index) => index) : pageSelection.pages;
   const [pageByPagePreview, setPageByPagePreview] = useState(false);
   useEffect(() => {
     setSelectedFormats((current) => {
@@ -288,7 +298,8 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
     const base = (design.title || design.template.slug).replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "") || "design";
     const size = availableSizes.find((item) => exportSizeKey(item) === selectedSizeKey) ?? availableSizes[0]!;
     const sizeSuffix = size.label.replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "");
-    const exportDocument: DesignDocument = { ...resolved, pages: resolved.pages.filter((_, index) => selectedPageIndices.includes(index)), physical: { width: size.width, height: size.height, unit: size.unit } };
+    const sizeDesign = size.variantId ? applyFields(selectedSizeDocument, design.fields, store.getState().values) : resolved;
+    const exportDocument: DesignDocument = { ...sizeDesign, pages: sizeDesign.pages.filter((_, index) => selectedPageIndices.includes(index)), physical: { width: size.width, height: size.height, unit: size.unit } };
     setDownloadOpen(false);
     setExporting(true);
     try {
@@ -533,7 +544,7 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
             <DialogDescription>Choose pages, a size and one or more file formats for this design.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-5 py-2">
-            {design.document.pages.length > 1 && <fieldset className="grid gap-2"><legend className="mb-1 text-sm font-medium">Pages to download</legend><label className="flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"><input type="radio" name="download-pages" checked={downloadAllPages} onChange={() => setDownloadAllPages(true)} />All pages</label><label className="flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"><input type="radio" name="download-pages" checked={!downloadAllPages} onChange={() => setDownloadAllPages(false)} />Select specific pages</label>{!downloadAllPages && <label className="grid gap-1.5 text-sm"><span className="font-medium">Page numbers</span><input type="text" value={specificPageText} onChange={(event) => setSpecificPageText(event.target.value)} placeholder="1-3, 5" aria-invalid={!!pageSelection.error} className="h-10 rounded-lg border bg-background px-3 aria-[invalid=true]:border-destructive" /><span className="text-xs text-muted-foreground">Examples: 1-3, 1,3 or 1-4,7. This design has {design.document.pages.length} pages.</span>{pageSelection.error && <span role="alert" className="text-xs text-destructive">{pageSelection.error}</span>}</label>}</fieldset>}
+            {selectedSizeDocument.pages.length > 1 && <fieldset className="grid gap-2"><legend className="mb-1 text-sm font-medium">Pages to download</legend><label className="flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"><input type="radio" name="download-pages" checked={downloadAllPages} onChange={() => setDownloadAllPages(true)} />All pages</label><label className="flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm"><input type="radio" name="download-pages" checked={!downloadAllPages} onChange={() => setDownloadAllPages(false)} />Select specific pages</label>{!downloadAllPages && <label className="grid gap-1.5 text-sm"><span className="font-medium">Page numbers</span><input type="text" value={specificPageText} onChange={(event) => setSpecificPageText(event.target.value)} placeholder="1-3, 5" aria-invalid={!!pageSelection.error} className="h-10 rounded-lg border bg-background px-3 aria-[invalid=true]:border-destructive" /><span className="text-xs text-muted-foreground">Examples: 1-3, 1,3 or 1-4,7. This size has {selectedSizeDocument.pages.length} pages.</span>{pageSelection.error && <span role="alert" className="text-xs text-destructive">{pageSelection.error}</span>}</label>}</fieldset>}
             <label className="grid gap-1.5 text-sm">
               <span className="font-medium">Design size</span>
               <select className="h-10 rounded-lg border bg-background px-3" value={selectedSizeKey} disabled={availableSizes.length <= 1} onChange={(event) => setSelectedSizeKey(event.target.value)}>
