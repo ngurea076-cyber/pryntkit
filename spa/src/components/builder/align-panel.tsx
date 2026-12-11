@@ -70,6 +70,12 @@ function createResponsiveSection(store: BuilderStore) {
     const maxLength = fields.find((field) => field.targets.some((target) => target.elementId === element.id && target.property === "text"))?.maxLength ?? 1;
     return sum + (element.text.replace(/\*([^*]+)\*/g, "$1").replace(/\s/g, "").length || maxLength);
   }, 0);
+  const referenceLines = members.filter((element) => element.type === "text" && editableTextIds.includes(element.id)).reduce((sum, element) => {
+    if (element.type !== "text") return sum;
+    const field = fields.find((item) => item.targets.some((target) => target.elementId === element.id && target.property === "text"));
+    const lines = element.text.split(/[;\n]/).filter((line) => line.trim()).length;
+    return sum + (lines || field?.maxLines || 1);
+  }, 0);
   store.getState().apply((snapshot) => {
     const targetPage = snapshot.doc.pages[page]!;
     let serial = targetPage.sections.length + 1;
@@ -87,6 +93,7 @@ function createResponsiveSection(store: BuilderStore) {
       elementIds: ids,
       textElementIds: editableTextIds,
       referenceCharacters: Math.max(1, referenceCharacters),
+      referenceLines: Math.max(1, referenceLines),
     });
     return snapshot;
   });

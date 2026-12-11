@@ -380,8 +380,14 @@ function fitResponsiveSections(page: DesignPage): DesignElement[] {
     const centerX = (left + right) / 2;
     const centerY = (top + bottom) / 2;
     const editableText = members.filter((element): element is TextElement => element.type === "text" && section.textElementIds.includes(element.id));
-    const currentCharacters = editableText.reduce((sum, element) => sum + parseMarkedText(element.text, element.textSpanStyles ?? []).text.replace(/\s/g, "").length, 0);
-    const contentScale = currentCharacters > 0 ? section.referenceCharacters / currentCharacters : 1;
+    const currentTextMetrics = editableText.reduce((sum, element) => {
+      const text = parseMarkedText(element.semicolonNewLines ? element.text.replace(/;/g, "\n") : element.text, element.textSpanStyles ?? []).text;
+      const lineCount = text.split("\n").filter((line) => line.trim()).length || 1;
+      return { characters: sum.characters + text.replace(/\s/g, "").length, lines: sum.lines + lineCount };
+    }, { characters: 0, lines: 0 });
+    const characterScale = currentTextMetrics.characters > 0 ? section.referenceCharacters / currentTextMetrics.characters : 1;
+    const lineScale = section.referenceLines ? section.referenceLines / Math.max(1, currentTextMetrics.lines) : 1;
+    const contentScale = Math.min(characterScale, lineScale);
     const maxFit = Math.min(section.width / contentWidth, section.height / contentHeight);
     const factor = Math.max(0.01, Math.min(maxFit, contentScale));
     if (!Number.isFinite(factor) || Math.abs(factor - 1) < 0.001) continue;
@@ -391,12 +397,12 @@ function fitResponsiveSections(page: DesignPage): DesignElement[] {
   return elements;
 }
 
-function renderText(el: TextElement, clipId: string, fontResolver?: FontResolver, linkedFontSize?: number): string {
+function renderText(el: TextElement, clipId: string, fontResolver?: FontResolver, linkedFontSize?: number, sectionFontSize?: number): string {
   if (el.boxes) return renderBoxedText(el, fontResolver);
   const sourceText = el.semicolonNewLines ? el.text.replace(/;/g, "\n") : el.text;
   const marked = parseMarkedText(sourceText, el.textSpanStyles ?? []);
   const displayText = el.uppercase ? marked.text.toUpperCase() : marked.text;
-  const renderElement = { ...el, fontSize: linkedFontSize ?? flexFontSize(el, displayText) };
+  const renderElement = { ...el, fontSize: sectionFontSize ?? linkedFontSize ?? flexFontSize(el, displayText) };
   const lines = wrappedTextLines(displayText, renderElement);
   const anchor = el.align === "center" ? "middle" : el.align === "right" ? "end" : "start";
   const x = el.align === "center" ? el.x + el.width / 2 : el.align === "right" ? el.x + el.width : el.x;
@@ -531,7 +537,7 @@ function renderElement(el: DesignElement, clipId: string, fontResolver?: FontRes
       return attrs ? `<g${attrs}>${path}</g>` : path;
     }
     case "text":
-      return renderText(el, clipId, fontResolver, ctx.linkedFontSize);
+      return renderText(el, clipId, fontResolver, ctx.linkedFontSize, ctx.sectionFontSize);
     case "qr":
       return renderQr(el);
     case "image":
@@ -548,6 +554,7 @@ interface RenderContext {
   imageResolver?: ImageResolver;
   hidePlaceholders?: boolean;
   linkedFontSize?: number;
+  sectionFontSize?: number;
 }
 
 /** The frame's outline shape (rectangle, ellipse or stretched path) with the given paint attributes. */
@@ -679,9 +686,10 @@ export function renderSvg(doc: DesignDocument, options: RenderOptions = {}): str
   // Page 1 is the master for repeating footer layers. Header layers stay on page 1 unless
   // explicitly marked for repetition. Page-number tokens resolve per output page.
   const pageElementsForRender = (target: DesignPage) => options.fitSections === false ? target.elements : fitResponsiveSections(target);
+  const fittedPages = doc.pages.map(pageElementsForRender);
   const pageElements = pageIndex === 0
-    ? pageElementsForRender(page)
-    : [...pageElementsForRender(page), ...pageElementsForRender(doc.pages[0]!).filter((el) => el.repeatOnPages)];
+    ? fittedPages[pageIndex]!
+    : [...fittedPages[pageIndex]!, ...fittedPages[0]!.filter((el) => el.repeatOnPages)];
   const linkedFontSizes = new Map<string, number>();
   for (const linked of doc.pages.flatMap((item) => item.elements).filter((item): item is TextElement => item.type === "text" && !!item.linkedTextGroup && item.flexText === true)) {
     const text = linked.semicolonNewLines ? linked.text.replace(/;/g, "\n") : linked.text;
@@ -689,11 +697,26 @@ export function renderSvg(doc: DesignDocument, options: RenderOptions = {}): str
     const previous = linkedFontSizes.get(linked.linkedTextGroup!);
     linkedFontSizes.set(linked.linkedTextGroup!, previous === undefined ? size : Math.min(previous, size));
   }
+  const sectionFontSizes = new Map<string, number>();
+  if (options.fitSections !== false) {
+    doc.pages.forEach((sourcePage, sourcePageIndex) => {
+      for (const section of sourcePage.sections ?? []) {
+        const candidates = fittedPages[sourcePageIndex]!.filter((element): element is TextElement => element.type === "text" && section.textElementIds.includes(element.id));
+        if (!candidates.length) continue;
+        const commonSize = Math.min(...candidates.map((element) => {
+          const sourceText = element.semicolonNewLines ? element.text.replace(/;/g, "\n") : element.text;
+          const marked = parseMarkedText(sourceText, element.textSpanStyles ?? []);
+          return flexFontSize({ ...element, flexText: true }, element.uppercase ? marked.text.toUpperCase() : marked.text);
+        }));
+        for (const element of candidates) sectionFontSizes.set(element.id, commonSize);
+      }
+    });
+  }
   const body = pageElements.map((source) => {
     const el = source.type === "text" && (source.text.includes("{{page}}") || source.text.includes("{{pages}}"))
       ? { ...source, text: source.text.replaceAll("{{page}}", String(pageIndex + 1)).replaceAll("{{pages}}", String(doc.pages.length)) }
       : source;
-    return renderElement(extendToBleed(el, doc.canvas, bleed), clipId, options.fontResolver, { imageResolver: options.imageResolver, hidePlaceholders: options.hidePlaceholders, linkedFontSize: el.type === "text" && el.linkedTextGroup ? linkedFontSizes.get(el.linkedTextGroup) : undefined });
+    return renderElement(extendToBleed(el, doc.canvas, bleed), clipId, options.fontResolver, { imageResolver: options.imageResolver, hidePlaceholders: options.hidePlaceholders, linkedFontSize: el.type === "text" && el.linkedTextGroup ? linkedFontSizes.get(el.linkedTextGroup) : undefined, sectionFontSize: el.type === "text" ? sectionFontSizes.get(el.id) : undefined });
   }).join("");
   const background = `<rect x="${num(-bleed)}" y="${num(-bleed)}" width="${num(W + bleed * 2)}" height="${num(H + bleed * 2)}" fill="${escapeXml(page.background)}"/>`;
   // Clip artwork to the artboard (plus bleed) so off-canvas shapes never show.

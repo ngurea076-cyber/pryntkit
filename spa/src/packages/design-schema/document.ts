@@ -263,6 +263,7 @@ export const responsiveSection = z.object({
   elementIds: z.array(id).min(1).max(500),
   textElementIds: z.array(id).max(500).default([]),
   referenceCharacters: z.number().int().positive().max(2000 * 500).default(1),
+  referenceLines: z.number().int().positive().max(2000 * 500).optional(),
 });
 
 export const designPage = z.object({
