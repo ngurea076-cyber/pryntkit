@@ -39,7 +39,7 @@ interface ExportSize { label: string; width: number; height: number; unit: "mm" 
 const FORMAT_CHOICES = [
   { id: "PDF", label: "PDF without bleed", help: "Standard PDF at the selected size, without bleed or crop marks." },
   { id: "PDF_BLEED", label: "PDF with bleed", help: "Includes bleed and crop marks for the print shop." },
-  { id: "PNG", label: "PNG for social media", help: "High-resolution PNG image for sharing." },
+  { id: "PNG", label: "PNG for social media", help: "High-quality PNG: 600 DPI for print sizes or 3× resolution for screen designs." },
   { id: "DOCX", label: "Word document", help: "Opens in Microsoft Word with each design page included." },
 ] as const;
 
@@ -298,8 +298,8 @@ export function Editor({ design, guest }: { design: EditorDesign; guest?: GuestM
           saveBlob(await exportPdf(exportDocument, { bleed: withBleed, cropMarks: withBleed, title: design.title }), `${base}-${sizeSuffix}${withBleed ? "-bleed" : ""}.pdf`);
         } else if (format === "PNG") {
           for (let pageIndex = 0; pageIndex < exportDocument.pages.length; pageIndex++) {
-            const dpi = exportDocument.physical.unit === "mm" ? 300 : undefined;
-            const blob = await exportRaster(exportDocument, { page: pageIndex, dpi, format: "png" });
+            const printSize = exportDocument.physical.unit === "mm";
+            const blob = await exportRaster(exportDocument, { page: pageIndex, dpi: printSize ? 600 : undefined, scale: printSize ? undefined : 3, format: "png" });
             saveBlob(blob, `${base}-${sizeSuffix}${exportDocument.pages.length > 1 ? `-page-${selectedPageIndices[pageIndex]! + 1}` : ""}.png`);
           }
         } else if (format === "DOCX") {

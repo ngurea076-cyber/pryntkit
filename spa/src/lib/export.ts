@@ -236,6 +236,8 @@ export async function exportRaster(doc: DesignDocument, opts: RasterOptions): Pr
     canvas.width = size.width;
     canvas.height = size.height;
     const ctx = canvas.getContext("2d")!;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.fillStyle = "#ffffff"; // JPEG has no transparency; PNG gets the same white paper.
     ctx.fillRect(0, 0, size.width, size.height);
     ctx.drawImage(img, 0, 0, size.width, size.height);
@@ -354,7 +356,7 @@ export async function exportDocx(doc: DesignDocument, title: string): Promise<Bl
   const relations: string[] = [];
 
   for (let page = 0; page < doc.pages.length; page++) {
-    const raster = await exportRaster(doc, { page, dpi: 300, format: "png" });
+      const raster = await exportRaster(doc, { page, dpi: 600, format: "png" });
     const imageName = `page-${page + 1}.png`;
     const relId = `rId${page + 1}`;
     files[`word/media/${imageName}`] = new Uint8Array(await raster.arrayBuffer());
