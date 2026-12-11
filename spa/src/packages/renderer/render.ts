@@ -325,25 +325,27 @@ function wrappedTextLines(text: string, el: TextElement): string[] {
 /** Find the largest font size that fits the text's current wrapped line count in its box. */
 function flexFontSize(el: TextElement, text: string): number {
   if (!el.flexText || el.boxes || !text.trim()) return el.fontSize;
+  const largestInlineScale = Math.max(1, ...(el.textSpanStyles ?? []).map((span) => (span.fontSize ?? el.fontSize) / el.fontSize));
   let low = 1;
   let high = 600;
   for (let attempt = 0; attempt < 24; attempt++) {
     const size = (low + high) / 2;
-    const candidate = { ...el, fontSize: size };
-    const lineCount = wrappedTextLines(text, candidate).length;
-    const height = size * (1 + Math.max(0, lineCount - 1) * el.lineHeight);
-    if (height <= el.height) low = size;
+    const measuredSize = size * largestInlineScale;
+    const candidate = { ...el, fontSize: measuredSize };
+    const lines = wrappedTextLines(text, candidate);
+    const height = measuredSize * (1 + Math.max(0, lines.length - 1) * el.lineHeight);
+    if (height <= el.height && lines.every((line) => approximateTextWidth(line, candidate) <= el.width)) low = size;
     else high = size;
   }
   return Math.max(1, low);
 }
 
-function renderText(el: TextElement, clipId: string, fontResolver?: FontResolver): string {
+function renderText(el: TextElement, clipId: string, fontResolver?: FontResolver, linkedFontSize?: number): string {
   if (el.boxes) return renderBoxedText(el, fontResolver);
   const sourceText = el.semicolonNewLines ? el.text.replace(/;/g, "\n") : el.text;
   const marked = parseMarkedText(sourceText, el.textSpanStyles ?? []);
   const displayText = el.uppercase ? marked.text.toUpperCase() : marked.text;
-  const renderElement = { ...el, fontSize: flexFontSize(el, displayText) };
+  const renderElement = { ...el, fontSize: linkedFontSize ?? flexFontSize(el, displayText) };
   const lines = wrappedTextLines(displayText, renderElement);
   const anchor = el.align === "center" ? "middle" : el.align === "right" ? "end" : "start";
   const x = el.align === "center" ? el.x + el.width / 2 : el.align === "right" ? el.x + el.width : el.x;
@@ -370,26 +372,27 @@ function renderText(el: TextElement, clipId: string, fontResolver?: FontResolver
     const foundAt = displayText.indexOf(line, searchFrom);
     const start = foundAt >= 0 ? foundAt : searchFrom;
     searchFrom = start + line.length;
-    const fragments: Array<{ text: string; style: { color?: string; fontWeight?: number; italic?: boolean } }> = [];
+    const fragments: Array<{ text: string; style: { color?: string; fontSize?: number; fontWeight?: number; italic?: boolean } }> = [];
     for (let offset = 0; offset < line.length;) {
       const code = line.codePointAt(offset)!;
       const char = String.fromCodePoint(code);
       const position = start + offset;
-      const style: { color?: string; fontWeight?: number; italic?: boolean } = {};
+      const style: { color?: string; fontSize?: number; fontWeight?: number; italic?: boolean } = {};
       for (const span of marked.spans) {
         if (span.start <= position && position < span.end) {
           if (span.color) style.color = span.color;
+          if (span.fontSize) style.fontSize = span.fontSize * (renderElement.fontSize / el.fontSize);
           if (span.fontWeight) style.fontWeight = span.fontWeight;
           if (span.italic !== undefined) style.italic = span.italic;
         }
       }
       const last = fragments[fragments.length - 1];
-      if (last && last.style.color === style.color && last.style.fontWeight === style.fontWeight && last.style.italic === style.italic) last.text += char;
+      if (last && last.style.color === style.color && last.style.fontSize === style.fontSize && last.style.fontWeight === style.fontWeight && last.style.italic === style.italic) last.text += char;
       else fragments.push({ text: char, style });
       offset += char.length;
     }
     const content = fragments.map(({ text, style }) => {
-      const attrs = [style.color ? `fill="${escapeXml(style.color)}"` : "", style.fontWeight ? `font-weight="${style.fontWeight}"` : "", style.italic !== undefined ? `font-style="${style.italic ? "italic" : "normal"}"` : ""].filter(Boolean).join(" ");
+      const attrs = [style.color ? `fill="${escapeXml(style.color)}"` : "", style.fontSize ? `font-size="${num(style.fontSize)}"` : "", style.fontWeight ? `font-weight="${style.fontWeight}"` : "", style.italic !== undefined ? `font-style="${style.italic ? "italic" : "normal"}"` : ""].filter(Boolean).join(" ");
       return attrs ? `<tspan ${attrs}>${escapeXml(text)}</tspan>` : escapeXml(text);
     }).join("");
     return `<tspan x="${num(x)}"${i === 0 ? "" : ` dy="${num(lineGap)}"`}>${content}</tspan>`;
@@ -477,7 +480,7 @@ function renderElement(el: DesignElement, clipId: string, fontResolver?: FontRes
       return attrs ? `<g${attrs}>${path}</g>` : path;
     }
     case "text":
-      return renderText(el, clipId, fontResolver);
+      return renderText(el, clipId, fontResolver, ctx.linkedFontSize);
     case "qr":
       return renderQr(el);
     case "image":
@@ -493,6 +496,7 @@ export type ImageResolver = (src: string) => string | null;
 interface RenderContext {
   imageResolver?: ImageResolver;
   hidePlaceholders?: boolean;
+  linkedFontSize?: number;
 }
 
 /** The frame's outline shape (rectangle, ellipse or stretched path) with the given paint attributes. */
@@ -624,11 +628,18 @@ export function renderSvg(doc: DesignDocument, options: RenderOptions = {}): str
   const pageElements = pageIndex === 0
     ? page.elements
     : [...page.elements, ...doc.pages[0]!.elements.filter((el) => el.repeatOnPages)];
+  const linkedFontSizes = new Map<string, number>();
+  for (const linked of doc.pages.flatMap((item) => item.elements).filter((item): item is TextElement => item.type === "text" && !!item.linkedTextGroup && item.flexText === true)) {
+    const text = linked.semicolonNewLines ? linked.text.replace(/;/g, "\n") : linked.text;
+    const size = flexFontSize(linked, text);
+    const previous = linkedFontSizes.get(linked.linkedTextGroup!);
+    linkedFontSizes.set(linked.linkedTextGroup!, previous === undefined ? size : Math.min(previous, size));
+  }
   const body = pageElements.map((source) => {
     const el = source.type === "text" && (source.text.includes("{{page}}") || source.text.includes("{{pages}}"))
       ? { ...source, text: source.text.replaceAll("{{page}}", String(pageIndex + 1)).replaceAll("{{pages}}", String(doc.pages.length)) }
       : source;
-    return renderElement(extendToBleed(el, doc.canvas, bleed), clipId, options.fontResolver, { imageResolver: options.imageResolver, hidePlaceholders: options.hidePlaceholders });
+    return renderElement(extendToBleed(el, doc.canvas, bleed), clipId, options.fontResolver, { imageResolver: options.imageResolver, hidePlaceholders: options.hidePlaceholders, linkedFontSize: el.type === "text" && el.linkedTextGroup ? linkedFontSizes.get(el.linkedTextGroup) : undefined });
   }).join("");
   const background = `<rect x="${num(-bleed)}" y="${num(-bleed)}" width="${num(W + bleed * 2)}" height="${num(H + bleed * 2)}" fill="${escapeXml(page.background)}"/>`;
   // Clip artwork to the artboard (plus bleed) so off-canvas shapes never show.

@@ -98,6 +98,8 @@ export const textSpanStyle = z.object({
   start: z.number().int().min(0).max(2000),
   end: z.number().int().min(1).max(2000),
   color: hexColor.optional(),
+  /** Authored inline size; flex text scales it proportionally with the fitted base size. */
+  fontSize: finite.positive().max(600).optional(),
   fontWeight: z.union([z.literal(400), z.literal(500), z.literal(600), z.literal(700), z.literal(800)]).optional(),
   italic: z.boolean().optional(),
 }).refine((span) => span.end > span.start, "Text span end must follow its start");
@@ -122,6 +124,8 @@ export const textElement = z.object({
   semicolonNewLines: z.boolean().optional(),
   /** Scale text to use the available box height based on the current line count. */
   flexText: z.boolean().optional(),
+  /** Runtime link group assigned while applying a multi-target customer text field. */
+  linkedTextGroup: id.optional(),
   /**
    * "Boxed letters" style: every character sits centred in its own square cell with a background
    * and/or outline. Cells are sized from the font size, so layout needs no font metrics.

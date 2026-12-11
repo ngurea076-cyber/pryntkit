@@ -36,6 +36,7 @@ export function parseMarkedText(
     const style: Omit<RichTextPayload["spans"][number], "start" | "end"> = {};
     for (const span of existingSpans) if (span.start <= index && index < span.end) {
       if (span.color) style.color = span.color;
+      if (span.fontSize) style.fontSize = span.fontSize;
       if (span.fontWeight) style.fontWeight = span.fontWeight;
       if (span.italic !== undefined) style.italic = span.italic;
     }
@@ -55,12 +56,12 @@ export function parseMarkedText(
   }
   const text = characters.map((item) => item.char).join("");
   const spans: RichTextPayload["spans"] = [];
-  const same = (a: typeof characters[number]["style"], b: typeof characters[number]["style"]) => a.color === b.color && a.fontWeight === b.fontWeight && a.italic === b.italic;
+  const same = (a: typeof characters[number]["style"], b: typeof characters[number]["style"]) => a.color === b.color && a.fontSize === b.fontSize && a.fontWeight === b.fontWeight && a.italic === b.italic;
   for (let start = 0; start < characters.length;) {
     const style = characters[start]!.style;
     let end = start + 1;
     while (end < characters.length && same(style, characters[end]!.style)) end++;
-    if (style.color || style.fontWeight !== undefined || style.italic !== undefined) spans.push({ start, end, ...style });
+    if (style.color || style.fontSize !== undefined || style.fontWeight !== undefined || style.italic !== undefined) spans.push({ start, end, ...style });
     start = end;
   }
   return { text, spans, markedRanges };
@@ -290,9 +291,12 @@ export function applyFields(doc: DesignDocument, fields: TemplateField[], values
   for (const field of fields) {
     const raw = values[field.key] ?? (field.defaultAsCanvasPlaceholder ? "" : field.default);
     const value = field.type === "date" ? formatDateValue(raw, field.dateFormat) : raw;
+    const linkedTargets = field.targets.filter((target) => target.property === "text");
+    const linkedTextGroup = linkedTargets.length > 1 ? field.key.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 64) : undefined;
     for (const target of field.targets) {
       const el = index.get(target.elementId) as (DesignElement & Record<string, unknown>) | undefined;
       if (!el) continue;
+      if (el.type === "text" && linkedTextGroup) el.linkedTextGroup = linkedTextGroup;
       // The saved template text is a visual prompt on the canvas; keep it until the customer
       // actually enters replacement text. The corresponding form value intentionally starts empty.
       if (field.defaultAsCanvasPlaceholder && target.property === "text" && !(field.type === "richtext" ? parseRichTextValue(raw).text : raw).trim()) continue;
@@ -309,6 +313,7 @@ export function applyFields(doc: DesignDocument, fields: TemplateField[], values
         const styleRange = firstMarked && authoredText.spans.find((span) => span.start < firstMarked.end && span.end > firstMarked.start);
         const markerStyle = {
           color: styleRange?.color ?? el.color,
+          fontSize: styleRange?.fontSize ?? el.fontSize,
           fontWeight: styleRange?.fontWeight ?? el.fontWeight,
           italic: styleRange?.italic ?? el.italic,
         };

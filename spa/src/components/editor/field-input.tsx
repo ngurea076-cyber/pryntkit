@@ -241,7 +241,7 @@ function RichTextInput({ id, value, maxLength, onChange, describedBy, invalid }:
     const [start, end] = selection;
     if (start >= end) return;
     const styles: Array<Record<string, string | number | boolean>> = Array.from({ length: rich.text.length }, () => ({}));
-    for (const span of rich.spans) for (let i = span.start; i < Math.min(span.end, rich.text.length); i++) styles[i] = { ...styles[i], ...(span.color ? { color: span.color } : {}), ...(span.fontWeight ? { fontWeight: span.fontWeight } : {}), ...(span.italic !== undefined ? { italic: span.italic } : {}) };
+    for (const span of rich.spans) for (let i = span.start; i < Math.min(span.end, rich.text.length); i++) styles[i] = { ...styles[i], ...(span.color ? { color: span.color } : {}), ...(span.fontSize ? { fontSize: span.fontSize } : {}), ...(span.fontWeight ? { fontWeight: span.fontWeight } : {}), ...(span.italic !== undefined ? { italic: span.italic } : {}) };
     for (let i = start; i < Math.min(end, rich.text.length); i++) styles[i] = { ...styles[i], ...patch };
     const spans: RichTextPayload["spans"] = [];
     for (let i = 0; i < styles.length;) {
@@ -281,7 +281,7 @@ function RichTextInput({ id, value, maxLength, onChange, describedBy, invalid }:
     <Textarea id={id} value={rich.text} maxLength={maxLength} rows={4} aria-invalid={invalid} aria-describedby={describedBy} onSelect={(e) => setSelection([e.currentTarget.selectionStart, e.currentTarget.selectionEnd])} onChange={(e) => updateText(e.target.value)} />
     {rich.spans.length > 0 && <div aria-label="Formatted text preview" className="rounded-md border bg-background p-2 text-sm whitespace-pre-wrap">{Array.from(rich.text).map((char, index) => {
       const span = rich.spans.find((item) => item.start <= index && item.end > index);
-      return <span key={index} style={{ color: span?.color, fontWeight: span?.fontWeight, fontStyle: span?.italic ? "italic" : undefined }}>{char}</span>;
+      return <span key={index} style={{ color: span?.color, fontSize: span?.fontSize, fontWeight: span?.fontWeight, fontStyle: span?.italic ? "italic" : undefined }}>{char}</span>;
     })}</div>}
   </div>;
 }

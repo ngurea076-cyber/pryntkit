@@ -17,24 +17,24 @@ import { boxedSize } from "@pryntkit/renderer";
 const sel = "h-9 w-full rounded-md bg-secondary px-2 text-sm";
 type TextElement = Extract<DesignElement, { type: "text" }>;
 type TextSpanStyle = NonNullable<TextElement["textSpanStyles"]>[number];
-type SpanFormat = Pick<TextSpanStyle, "color" | "fontWeight" | "italic">;
+type SpanFormat = Pick<TextSpanStyle, "color" | "fontSize" | "fontWeight" | "italic">;
 
 function spanStylesForRange(text: string, spans: TextElement["textSpanStyles"], start: number, end: number, patch: SpanFormat): TextSpanStyle[] {
   const characters: SpanFormat[] = Array.from({ length: text.length }, () => ({}));
   for (const span of spans ?? []) {
     for (let index = Math.max(0, span.start); index < Math.min(text.length, span.end); index++) {
-      characters[index] = { ...characters[index], ...(span.color ? { color: span.color } : {}), ...(span.fontWeight ? { fontWeight: span.fontWeight } : {}), ...(span.italic !== undefined ? { italic: span.italic } : {}) };
+      characters[index] = { ...characters[index], ...(span.color ? { color: span.color } : {}), ...(span.fontSize ? { fontSize: span.fontSize } : {}), ...(span.fontWeight ? { fontWeight: span.fontWeight } : {}), ...(span.italic !== undefined ? { italic: span.italic } : {}) };
     }
   }
   for (let index = Math.max(0, start); index < Math.min(text.length, end); index++) characters[index] = { ...characters[index], ...patch };
   const out: TextSpanStyle[] = [];
   let runStart = 0;
-  const same = (a: SpanFormat, b: SpanFormat) => a.color === b.color && a.fontWeight === b.fontWeight && a.italic === b.italic;
+  const same = (a: SpanFormat, b: SpanFormat) => a.color === b.color && a.fontSize === b.fontSize && a.fontWeight === b.fontWeight && a.italic === b.italic;
   while (runStart < characters.length) {
     const style = characters[runStart]!;
     let runEnd = runStart + 1;
     while (runEnd < characters.length && same(style, characters[runEnd]!)) runEnd++;
-    if (style.color || style.fontWeight || style.italic !== undefined) out.push({ start: runStart, end: runEnd, ...style });
+    if (style.color || style.fontSize !== undefined || style.fontWeight || style.italic !== undefined) out.push({ start: runStart, end: runEnd, ...style });
     runStart = runEnd;
   }
   return out;
@@ -59,7 +59,7 @@ function remapTextSpans(text: string, nextText: string, spans: TextElement["text
 }
 
 function spanFormatAt(el: TextElement, index: number): SpanFormat {
-  const format: SpanFormat = { color: el.color, fontWeight: el.fontWeight, italic: el.italic };
+  const format: SpanFormat = { color: el.color, fontSize: el.fontSize, fontWeight: el.fontWeight, italic: el.italic };
   for (const span of el.textSpanStyles ?? []) if (span.start <= index && index < span.end) Object.assign(format, span);
   return format;
 }
@@ -75,7 +75,7 @@ function listSelection(text: string, spans: TextElement["textSpanStyles"], start
   const oldStyles: Array<SpanFormat | undefined> = Array.from({ length: text.length });
   for (const span of spans ?? []) {
     for (let i = Math.max(0, span.start); i < Math.min(text.length, span.end); i++) {
-      oldStyles[i] = { ...(oldStyles[i] ?? {}), ...(span.color ? { color: span.color } : {}), ...(span.fontWeight ? { fontWeight: span.fontWeight } : {}), ...(span.italic !== undefined ? { italic: span.italic } : {}) };
+      oldStyles[i] = { ...(oldStyles[i] ?? {}), ...(span.color ? { color: span.color } : {}), ...(span.fontSize ? { fontSize: span.fontSize } : {}), ...(span.fontWeight ? { fontWeight: span.fontWeight } : {}), ...(span.italic !== undefined ? { italic: span.italic } : {}) };
     }
   }
   const mappedStyles: Array<SpanFormat | undefined> = [];
@@ -105,9 +105,9 @@ function listSelection(text: string, spans: TextElement["textSpanStyles"], start
   while (index < mappedStyles.length) {
     const style = mappedStyles[index];
     let endIndex = index + 1;
-    const same = (a?: SpanFormat, b?: SpanFormat) => a?.color === b?.color && a?.fontWeight === b?.fontWeight && a?.italic === b?.italic;
+    const same = (a?: SpanFormat, b?: SpanFormat) => a?.color === b?.color && a?.fontSize === b?.fontSize && a?.fontWeight === b?.fontWeight && a?.italic === b?.italic;
     while (endIndex < mappedStyles.length && same(style, mappedStyles[endIndex])) endIndex++;
-    if (style && (style.color || style.fontWeight || style.italic !== undefined)) nextSpans.push({ start: blockStart + index, end: blockStart + endIndex, ...style });
+    if (style && (style.color || style.fontSize !== undefined || style.fontWeight || style.italic !== undefined)) nextSpans.push({ start: blockStart + index, end: blockStart + endIndex, ...style });
     index = endIndex;
   }
   // Keep styles outside the edited block and shift later ranges by the block's length change.
@@ -375,6 +375,16 @@ export function PropertiesPanel({ store, templateTitle }: { store: BuilderStore;
                     setTextSelection(result.selection);
                   }
                 }} className="inline-flex size-8 items-center justify-center rounded border bg-background disabled:opacity-40"><ListOrdered className="size-4" /></button>
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  Size
+                  <input type="number" min={1} max={600} step={1} aria-label="Selected text size" disabled={textSelection[1] <= textSelection[0]} value={Math.round(spanFormatAt(el, textSelection[0]).fontSize ?? el.fontSize)} onMouseDown={(event) => event.preventDefault()} onChange={(event) => {
+                    const value = Number(event.target.value);
+                    if (!Number.isFinite(value) || value < 1 || value > 600) return;
+                    const [start, end] = textSelection;
+                    const textSpanStyles = spanStylesForRange(el.text, el.textSpanStyles, start, end, { fontSize: value });
+                    up({ textSpanStyles: textSpanStyles.length ? textSpanStyles : undefined });
+                  }} className="h-7 w-14 rounded border bg-background px-1.5 text-center text-xs disabled:opacity-40" />
+                </label>
                 <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   Colour
                   <input type="color" aria-label="Colour selected text" disabled={textSelection[1] <= textSelection[0]} value={spanFormatAt(el, textSelection[0]).color ?? el.color} onChange={(event) => {
