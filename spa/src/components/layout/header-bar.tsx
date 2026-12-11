@@ -118,9 +118,9 @@ export function HeaderBar({
       className="sticky top-0 z-40 w-full border-b border-border/70 bg-white"
       onMouseLeave={scheduleClose}
     >
-      <div className="flex min-h-8 flex-wrap items-center justify-center gap-x-1.5 bg-[#04ABEF] px-3 py-1 text-center text-[11px] font-medium leading-tight text-white sm:text-xs">
-        <span>PryntKit is in beta testing. If you face any issues,</span>
-        <Link to="/contact?topic=other" className="underline underline-offset-2 hover:opacity-80">report them to support</Link>
+      <div className="flex min-h-8 items-center justify-center gap-1 whitespace-nowrap bg-[#292b30] px-2 py-1 text-center text-[10px] font-medium leading-tight text-white sm:gap-1.5 sm:px-3 sm:text-xs">
+        <span>Beta testing: found an issue?</span>
+        <Link to="/contact?topic=other" className="text-[#51BCFF] underline underline-offset-2 hover:text-[#04ABEF]">Report it to support</Link>
         <span>.</span>
       </div>
       {announcement}
