@@ -89,12 +89,23 @@ class ContactController extends Controller
     public function index(): JsonResponse
     {
         return response()->json(
-            ContactMessage::query()->orderByDesc('created_at')->limit(200)->get()->map(fn (ContactMessage $m) => [
-                'id' => $m->id, 'name' => $m->name, 'email' => $m->email, 'phone' => $m->phone,
-                'topic' => $m->topic, 'message' => $m->message, 'status' => $m->status,
-                'attachmentUrl' => $m->attachment_path ? "/api/admin/contact-messages/{$m->id}/attachment" : null,
-                'createdAt' => $m->created_at,
-            ])->all()
+            ContactMessage::query()->orderByDesc('created_at')->limit(200)->get()->map(function (ContactMessage $m) {
+                $isSupportRequest = preg_match('/^(ENQUIRY|REQUEST|COMPLAINT):\s*(.*)$/', $m->topic, $match) === 1;
+
+                return [
+                    'id' => $m->id,
+                    'name' => $m->name,
+                    'email' => $m->email,
+                    'phone' => $m->phone,
+                    'type' => $isSupportRequest ? $match[1] : null,
+                    'subject' => $isSupportRequest ? $match[2] : $m->topic,
+                    'topic' => $m->topic,
+                    'message' => $m->message,
+                    'status' => $m->status,
+                    'attachmentUrl' => $m->attachment_path ? "/api/admin/contact-messages/{$m->id}/attachment" : null,
+                    'createdAt' => $m->created_at,
+                ];
+            })->all()
         );
     }
 

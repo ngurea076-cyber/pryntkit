@@ -113,7 +113,7 @@ export function Support() {
             )}
           </div>
 
-          <p className="text-xs text-muted-foreground">Your image will be attached to the email sent to our support inbox.</p>
+          <p className="text-xs text-muted-foreground">The image is included with your complaint in the admin inbox and support email.</p>
           <Button type="submit" loading={busy} className="justify-self-start">Send to support</Button>
         </form>
       )}
